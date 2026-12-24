@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Proposed**, awaiting Charvit's approval |
+| Status | **Accepted for development** on 2026-12-24. Charvit's instruction: "Do not wait for any approval from now onwards". No line-by-line review was recorded |
 | Module | 1, Product requirements and technical architecture |
 | Date | 2026-12-24 |
 | Companion | `PRODUCT_REQUIREMENTS.md` (requirement IDs, gates A to E, assumptions A-n, questions Q-n) |
@@ -457,7 +457,7 @@ Security logs are kept for a rolling 180 days in India, following a cautious rea
 | D-2 | PostgreSQL only | PostgreSQL with TimescaleDB; NoSQL | Handles the expected volume with less to operate. Large tables may need partitions later | Measured queries miss NF-1 after indexing |
 | D-3 | No Redis | Redis cache | HTTP caching and stored results are enough for one instance | A measured bottleneck, or several instances needing shared state |
 | D-4 | Polling | Server-sent events; WebSockets | Source data changes every few minutes at most. Polling is simple and cacheable | A licensed feed and a user need both call for updates under 10 seconds |
-| D-5 | 5-minute refresh, with the price feed chosen after quotes | Commit now to one feed | The engine accepts any feed. NSE lists ₹1.2 lakh a year for 15-minute delayed, ₹4.2 lakh for 5-minute snapshots and ₹29.2 lakh for real time. The 5-minute feed best fits the live goal; the delayed one costs least | Quotes arrive and Charvit sets a budget |
+| D-5 | 5-minute refresh, starting with delayed prices | 5-minute snapshots; real-time feed | The engine accepts any feed. NSE lists ₹1.2 lakh a year for 15-minute delayed, ₹4.2 lakh for 5-minute snapshots and ₹29.2 lakh for real time. Charvit accepted delayed data on 2026-12-24. The estimate trails the market by at least 15 minutes | Users need fresher data and Charvit sets a budget |
 | D-6 | One estimate per scheme, applied to plans | Calculate for every plan | Less work and consistent results. Needs correct scheme-to-plan grouping | Plans are found to hold different portfolios |
 | D-7 | Decimal strings in JSON | JSON numbers | Protects precision. The client must format strings | Not expected |
 | D-8 | Rights checks in code | Written policy only | Prevents accidental publication. Adds setup work for each source | Not expected |
@@ -596,4 +596,4 @@ Deployment, purchases and enabling a real provider each need Charvit's explicit 
 
 ## 18. Next step
 
-After both documents are approved, the next module is **project setup**, once Charvit submits its prompt. Nothing has been set up or coded in this module.
+The next module is **project setup**. Nothing was set up or coded in this module.

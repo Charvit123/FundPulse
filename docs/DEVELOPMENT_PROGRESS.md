@@ -4,7 +4,7 @@ Entries are appended in date order.
 
 ## 2026-12-24: Module 1, Product requirements and technical architecture
 
-**Status:** Documents complete, awaiting Charvit's approval.
+**Status:** Complete. Charvit's instruction on 2026-12-24, in reply to the approval request: "Do not wait for any approval from now onwards and fetch live stock data from NSE even if the data is delayed that should be fine".
 
 **Goal and scope:** Planning only. No application code, project setup, dependency or database was created.
 
@@ -26,7 +26,7 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 - Build on synthetic data. Real sources are switched on through launch gates A to E.
 - The live price-based estimate is the core and is built first (Charvit's clarification, 2026-12-24).
 - Percentage movement works without an official NAV. Rupee values need one.
-- A 5-minute refresh. The price feed is chosen after quotes.
+- A 5-minute refresh. It starts with delayed prices.
 - One portfolio estimate per scheme, applied to each plan's official NAV.
 - "Indicative NAV Tracker" instead of "Live NAV Tracker" until a feed that justifies "live" is licensed.
 - TypeScript 6.0.x until the lint tools support version 7.
@@ -53,6 +53,6 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 
 - [x] Requirements document
 - [x] Architecture document
-- [ ] Approval by Charvit
+- [x] Go-ahead from Charvit (no line-by-line review recorded)
 
 **Next module:** Project setup. Not started.

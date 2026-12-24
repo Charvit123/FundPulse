@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Proposed**, awaiting Charvit's approval |
+| Status | **Accepted for development** on 2026-12-24. Charvit's instruction: "Do not wait for any approval from now onwards". No line-by-line review was recorded |
 | Module | 1, Product requirements and technical architecture |
 | Date | 2026-12-24 |
 | Companion | `SYSTEM_ARCHITECTURE.md` |
@@ -173,7 +173,7 @@ The exact disclaimer, from `INSTRUCTIONS.md`:
 
 > Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.
 
-**Naming decision.** `INSTRUCTIONS.md` suggests the menu name "Live NAV Tracker", and also forbids calling delayed data live. The feed is not chosen yet, and the cheapest one is delayed. This plan uses **"Indicative NAV Tracker"** in the interface until a feed that justifies "live" is licensed. [Assumption A-3]
+**Naming decision.** `INSTRUCTIONS.md` suggests the menu name "Live NAV Tracker", and also forbids calling delayed data live. The first feed will be delayed. This plan uses **"Indicative NAV Tracker"** in the interface until a feed that justifies "live" is licensed. [Assumption A-3]
 
 ### 5.4 Performance
 
@@ -275,7 +275,7 @@ The **dashboard** is a short entry page: session status, freshness, top-level su
 
 ### 6.2 iNAV method for the MVP (proposal, version `EQ-1`)
 
-The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be approved before the engine is built. The proposed approach is:
+The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be written and hand-checked before the engine is built. The proposed approach is:
 
 1. **Start** with the latest eligible disclosed holdings.
 2. **Update the weights.** Disclosed weights are from month-end, so each one is moved forward to the previous close with corporate-action-adjusted prices, then all are rescaled:
@@ -368,13 +368,13 @@ Development and automated tests need none of these. Each gate controls **real da
 | Option | List price, before tax | Notes |
 |---|---|---|
 | NSE end of day | [₹1,00,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_End_of_the_Day_Data_Tariff_20260424120810.pdf) | Fits step 2 of validation |
-| NSE 1-minute snapshot, delayed 15 minutes | [₹1,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) | Lowest-cost way to launch. Not live |
-| NSE 5-minute snapshot | [₹4,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | **Closest affordable match to "live"**, 3.5 times the delayed price |
+| NSE 1-minute snapshot, delayed 15 minutes | [₹1,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) | **Starting choice.** Lowest cost, and Charvit accepted delayed data on 2026-12-24. Not live |
+| NSE 5-minute snapshot | [₹4,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | Closest affordable match to "live", and a possible upgrade. 3.5 times the delayed price |
 | NSE real-time website snapshot | [₹29,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | True real time, about 7 times the 5-minute price |
 
 Prices are per year and per medium in NSE's April 2026 price file; a website and a mobile app are separate media. **They do not establish that derived mutual fund estimates are covered.** NSE's [non-display policy](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Non_Display_Policy.pdf) says redistributing derived data externally needs a separate agreement and fees. [Verified] Get a written quote. [Open Q-1]
 
-The engine works the same with any of these feeds, so the choice waits for the quotes and Charvit's budget decision. Development uses a synthetic price feed that changes through a simulated trading day.
+The engine works the same with any of these feeds, so it starts with delayed data and can be upgraded later. Buying any feed still needs Charvit's go-ahead. Development uses a synthetic price feed that changes through a simulated trading day.
 
 ## 10. Release plan
 
@@ -418,16 +418,16 @@ M1 is built first, but its **public** release also needs the accuracy check in s
 
 **Recommended first step on these:** ask NSE about Q-1 first, because the core estimate depends on it. Q-5 to AMFI comes second. Neither blocks coding.
 
-## 13. Approval checklist
+## 13. What was accepted
 
-Approving this document accepts:
+Charvit's go-ahead of 2026-12-24 is taken to cover:
 
-- [ ] The live price-based estimate as the core, built first.
-- [ ] Percentage movement without an official NAV, and rupee values only with one.
-- [ ] The MVP list in section 3.1 and the domestic-equity rule in section 3.2.
-- [ ] Building on synthetic data, with real sources behind the gates in section 9.
-- [ ] `EQ-1` as the method to specify and test, not yet as a validated method.
-- [ ] The name "Indicative NAV Tracker".
-- [ ] The assumptions in section 11.
+- The live price-based estimate as the core, built first.
+- Percentage movement without an official NAV, and rupee values only with one.
+- The MVP list in section 3.1 and the domestic-equity rule in section 3.2.
+- Building on synthetic data, with real sources behind the gates in section 9.
+- `EQ-1` as the method to specify and test, not yet as a validated method.
+- The name "Indicative NAV Tracker".
+- The assumptions in section 11.
 
-It does **not** approve any purchase, licence, deployment or contact with an outside organisation.
+It does **not** cover any purchase, licence, deployment or contact with an outside organisation.
