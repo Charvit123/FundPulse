@@ -1,0 +1,10 @@
+# Local development: simulated prices at any time of day. The password is for the throwaway database in compose.yaml.
+spring:
+  datasource:
+    password: ${FUNDPULSE_DB_PASSWORD:local-only}
+
+fundpulse:
+  market-data:
+    provider: ${FUNDPULSE_PRICE_PROVIDER:SYNTHETIC}
+  price-ingestion:
+    market-hours-only: false

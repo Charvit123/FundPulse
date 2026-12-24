@@ -56,3 +56,31 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 - [x] Go-ahead from Charvit (no line-by-line review recorded)
 
 **Next module:** Project setup. Not started.
+
+## 2026-12-24: Stock price ingestion
+
+**Status:** Complete with simulated prices. Real NSE prices are blocked until there is a subscription.
+
+**Request:** Charvit asked to fetch stock data from NSE, delayed if necessary, without waiting for approvals.
+
+**Finding:** NSE's website terms prohibit automated collection, so the permitted route is NSE's paid feed. Buying it needs Charvit's decision.
+
+**Scope:** Backend project, price tables, simulated and NSE sources, scheduled fetching and a read-only API. Not included: iNAV calculation, frontend and admin pages.
+
+**Files:** `backend/` application, `compose.yaml`, and `docs/DATA_SOURCES.md`, `API_DOCUMENTATION.md` and `DATABASE_SCHEMA.md`. `README.md` and `SYSTEM_ARCHITECTURE.md` were updated.
+
+**Commands run:** `mvn test`, `mvn test -Dtest='Nse*'`, `mvn -DskipTests package`, then the packaged application with the `local` profile.
+
+**Results, decisions and known issues:** in `backend/backend_details.md`.
+
+**Credentials:** `credentials.md` (not in Git) and `backend/.env.example` describe the NSE and database settings.
+
+**Completion**
+
+- [x] Backend project and database
+- [x] Simulated prices, end to end
+- [x] NSE adapter, tested against a local SFTP server with invented files
+- [ ] Connection to NSE: blocked, needs a subscription
+- [ ] Tests on PostgreSQL 17 through Docker: not run
+
+**Next module:** Fund holdings and the iNAV calculation on simulated data. Not started.

@@ -187,7 +187,7 @@ Each adapter fetches, parses and maps source fields. It does not write to the da
 | Schemes and NAV | Synthetic fixture | AMFI `NAVAll.txt` | Format verified. Rights open: Gate A |
 | NAV history | Synthetic fixture | AMFI [NAV history](https://www.amfiindia.com/net-asset-value/nav-history) | Automation and range limits unverified |
 | Disclosures | Synthetic spreadsheet | AMC files; operator upload first, one parser per AMC format | Rights and formats open: Gate B |
-| Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C |
+| Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C. Adapter for NSE's 15-minute delayed feed built, not connected ([details](DATA_SOURCES.md)) |
 | Benchmarks | Synthetic series | NSE Indices or BSE index provider | Rights open: Gate D |
 | Holidays | Hand-written fixture | Exchange circulars, entered by operator | Low volume, so manual first |
 
@@ -227,7 +227,7 @@ flowchart LR
 
 - NAV: plan + NAV date + revision
 - Disclosure: scheme + disclosure date + revision
-- Price: security + provider + source time
+- Price: security (one per provider) + 5-minute interval, keeping the last price
 - Estimate: scheme + calculation time + method version
 
 **Batch checks**
@@ -468,6 +468,7 @@ Security logs are kept for a rolling 180 days in India, following a cautious rea
 | D-13 | Nginx | Caddy; cloud gateway | Built-in rate limiting and caching. Certificates need a renewal tool | The host provides these services |
 | D-14 | Operator upload for disclosures first | Automatic download from every AMC | Rights and formats are not known. More manual work at first | An AMC's rights and format are confirmed |
 | D-15 | Percentage estimate works without an official NAV | Require a NAV for every estimate | The core can launch without AMFI rights. Users see no rupee value until Gate A opens | Not expected |
+| D-16 | Spring JDBC for stock prices | JPA | Every write is a bulk upsert, which JPA does not express well. JPA remains open for other modules | Not expected |
 
 ## 14. Development, testing and deployment
 

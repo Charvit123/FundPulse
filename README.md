@@ -8,15 +8,29 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-Repository foundation only. There is no application code yet, so there is nothing to build or run.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). There is no frontend and no iNAV calculation yet.
+
+## Run the backend
+
+Needs Java 21 and Docker. In PowerShell, use `.\mvnw.cmd` instead of `./mvnw`.
+
+```
+docker compose up -d
+cd backend
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Then open http://localhost:8080/api/v1/market-data/prices or http://localhost:8080/swagger-ui.html.
+
+Run the tests with `./mvnw test`. They start their own PostgreSQL in Docker. Without Docker, set `FUNDPULSE_TEST_DB_URL`, `FUNDPULSE_TEST_DB_USERNAME` and `FUNDPULSE_TEST_DB_PASSWORD` for an empty database that the tests may overwrite.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `backend/` | Future Spring Boot backend, and its [change log](backend/backend_details.md) |
+| `backend/` | Spring Boot backend, and its [change log](backend/backend_details.md) |
 | `frontend/` | Future React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
-| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md) |
+| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [API](docs/API_DOCUMENTATION.md) and [database schema](docs/DATABASE_SCHEMA.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline
@@ -33,4 +47,4 @@ Port 5433 avoids a clash with a PostgreSQL server already using the default port
 
 ## Secrets
 
-Never commit secrets. `.env` files and `credentials.md` are ignored by Git; only `.env.example` files with placeholders are committed. No credentials are required yet.
+Never commit secrets. `.env` files and `credentials.md` are ignored by Git; only `.env.example` files with placeholders are committed. Local development needs none. `backend/.env.example` lists what a real price feed needs.
