@@ -1,0 +1,16 @@
+# Store text with LF, whatever the contributor's operating system
+* text=auto eol=lf
+
+# Windows command scripts need CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Never convert binary files
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.jar binary
+*.pdf binary
+*.xls binary
+*.xlsx binary

@@ -1,0 +1,35 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+credentials.md
+*.pem
+*.key
+*.p12
+*.jks
+
+# Backend (Maven)
+target/
+*.class
+hs_err_pid*
+
+# Frontend (Node, Vite, Vitest, Playwright)
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+logs/
+
+# Editors and operating systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
