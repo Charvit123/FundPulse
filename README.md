@@ -16,6 +16,7 @@ Repository foundation only. There is no application code yet, so there is nothin
 |---|---|
 | `backend/` | Future Spring Boot backend, and its [change log](backend/backend_details.md) |
 | `frontend/` | Future React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
+| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md) and [system architecture](docs/SYSTEM_ARCHITECTURE.md), both awaiting approval, and the [progress log](docs/DEVELOPMENT_PROGRESS.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline
