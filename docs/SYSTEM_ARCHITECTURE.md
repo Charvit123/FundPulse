@@ -13,6 +13,7 @@ Assumptions made only in this document are marked **[TA-n]** and listed in secti
 
 ## 1. Architecture in brief
 
+- The core path is **stock prices + disclosed holdings → estimated fund movement**. It is built first and does not depend on official NAV data. An official NAV only converts the percentage into rupees and measures accuracy.
 - One React single-page app, one Spring Boot application and one PostgreSQL database.
 - The backend is a **modular monolith**: one deployable, with module boundaries checked by tests.
 - External data enters only through **provider adapters**. Raw input is kept where the licence permits, validated, and then published to the domain tables.
@@ -26,9 +27,9 @@ Assumptions made only in this document are marked **[TA-n]** and listed in secti
 flowchart LR
     U["Public user<br/>no account"] -->|HTTPS, read only| FP["FundPulse"]
     O["Operator"] -->|HTTPS, admin login| FP
+    MD["Licensed exchange or vendor<br/>stock prices and corporate actions<br/>core, Gate C"] ==> FP
+    AMC["AMC websites<br/>portfolio disclosures<br/>core, Gate B"] ==> FP
     AMFI["AMFI<br/>NAV and scheme data<br/>Gate A"] --> FP
-    AMC["AMC websites<br/>portfolio disclosures<br/>Gate B"] --> FP
-    MD["Licensed exchange or vendor<br/>prices and corporate actions<br/>Gate C"] --> FP
     IDX["Licensed index provider<br/>TRI data<br/>Gate D"] --> FP
     FP --> MON["Logs, metrics, alerts"]
 ```
@@ -142,7 +143,9 @@ erDiagram
     PLAN_ESTIMATE ||--o| ACCURACY_RESULT : "reconciled as"
 ```
 
-Holdings and estimated return are stored once per scheme and applied to each plan's NAV. This avoids repeated work and contradictory results between plans. Public URLs use the AMFI `schemeCode`, which is the plan-level code.
+Holdings and estimated return are stored once per scheme and applied to each plan's NAV. This avoids repeated work and contradictory results between plans.
+
+`PORTFOLIO_ESTIMATE` holds the percentage and has no link to an official NAV. `PLAN_ESTIMATE` holds the rupee value and exists only when the plan has a usable base NAV. Before AMFI data is available, schemes and plans can be created from AMC disclosures and operator input. Public URLs use the AMFI `schemeCode`, which is the plan-level code.
 
 ### 4.4 Data design rules
 
@@ -249,7 +252,7 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | Scheme master | With each NAV file | New, renamed or missing schemes |
 | Disclosure check | Daily 06:00, days 1 to 15; weekly otherwise | New monthly files |
 | Security master and corporate actions | Trading days, 07:00 | Before estimates start |
-| iNAV readiness check | Trading days, 08:45 | Base NAV, disclosure and mapping ready for each scheme |
+| iNAV readiness check | Trading days, 08:45 | Disclosure, mapping and previous closes ready for each scheme; base NAV checked for rupee values |
 | Prices, then iNAV | Every 5 min while the market is open, plus the feed's delay after it closes | One chain, in that order |
 | Final estimate | After the official close is received; first attempt 16:15 | The estimate used for accuracy |
 | Reconciliation | After each NAV publish, plus 11:00 next day | Match estimates and official NAV |
@@ -302,7 +305,7 @@ A stale price is treated as unusable, so it lowers coverage. It is not quietly r
 | Source format changes | Reject the batch, keep old data, alert |
 | Price feed fails | Stop producing estimates. Last one becomes stale. Never reuse old prices as new |
 | Some prices missing | Lower coverage, then partial or withheld by the coverage bands |
-| Previous official NAV missing | Withhold that plan's estimate |
+| Previous official NAV missing or not licensed | Show the percentage only. Produce no rupee value |
 | Corporate action unresolved | Treat that security as unpriced |
 | Official NAV corrected | Add a revision, recalculate dependent results, keep the earlier accuracy result as superseded |
 | Calculation fails for one scheme | Record it and continue with the others |
@@ -311,7 +314,7 @@ A stale price is treated as unusable, so it lowers coverage. It is not quietly r
 
 ### 9.3 Estimate record
 
-Every estimate stores: calculation time, oldest and newest price times, provider, disclosure ID and date, base NAV dates, coverage, counts and weights of missing holdings, status, reasons, method version and an input fingerprint. Exact input prices are kept as long as the licence allows, so an old estimate can be explained.
+Every estimate stores: calculation time, oldest and newest price times, provider, disclosure ID and date, base NAV date if used, coverage, counts and weights of missing holdings, status, reasons, method version and an input fingerprint. Exact input prices are kept as long as the licence allows, so an old estimate can be explained.
 
 ## 10. API principles
 
@@ -329,8 +332,7 @@ Illustrative response with **synthetic values**:
   "data": {
     "schemeCode": "DEMO-001",
     "officialNav": { "value": "100.0000", "navDate": "2026-12-23" },
-    "indicativeNav": {
-      "value": "100.3214",
+    "estimatedMovement": {
       "changePercent": "0.3214",
       "status": "PARTIAL",
       "coveragePercent": "92.10",
@@ -339,7 +341,8 @@ Illustrative response with **synthetic values**:
       "newestPriceAt": "2026-12-24T05:20:00Z",
       "calculatedAt": "2026-12-24T05:36:10Z",
       "methodologyVersion": "EQ-1"
-    }
+    },
+    "indicativeNav": { "value": "100.3214", "baseNavDate": "2026-12-23" }
   },
   "meta": {
     "demo": true,
@@ -348,6 +351,8 @@ Illustrative response with **synthetic values**:
   }
 }
 ```
+
+`officialNav` and `indicativeNav` are `null`, with a reason code, when no official NAV may be used. `estimatedMovement` is still returned.
 
 The endpoint families in `INSTRUCTIONS.md` section 10 are the starting point for the API module.
 
@@ -372,22 +377,22 @@ A feature may use `components` and `lib`, but not another feature's internal fil
 - **Types:** generated from the backend's OpenAPI file, so contract changes fail the build.
 - **Refresh:** the tracker polls every 60 seconds while estimates are being produced and the tab is visible. It stops after the day's last estimate.
 - **Decimals:** strings are formatted for display. No financial result is calculated in the browser. Charts convert to numbers only to place pixels, and tooltips use the original string.
-- **Shared estimate component:** one `IndicativeNavValue` component always renders value, status, times, coverage and disclaimer. Pages cannot show an iNAV without them.
+- **Shared estimate component:** one `IndicativeNavValue` component always renders the percentage, the rupee value if there is one, status, times, coverage and disclaimer. Pages cannot show an iNAV without them.
 - **Charts:** Lightweight Charts for time series. Its Apache-2.0 licence and TradingView attribution notice must be followed. Weights and comparisons use simple HTML and SVG bars.
 
 ### 11.2 Routes
 
 | Route | Page | Gate for real data |
 |---|---|---|
-| `/` | Dashboard | A |
-| `/funds` | Explore Mutual Funds | A |
-| `/funds/:schemeCode` | Fund detail: overview | A |
+| `/` | Dashboard, led by estimated movement | C, A for official NAV parts |
+| `/funds` | Explore Mutual Funds | B for disclosed schemes, A for the full list |
+| `/funds/:schemeCode` | Fund detail: overview | B, A for official NAV |
 | `/funds/:schemeCode/performance` | Performance tab | A |
 | `/funds/:schemeCode/holdings` | Holdings, sectors and changes tab | B |
-| `/funds/:schemeCode/estimate` | Indicative NAV and contribution tab | C |
+| `/funds/:schemeCode/estimate` | Indicative NAV and contribution tab | B and C, A for rupee values |
 | `/funds/:schemeCode/risk` | Risk tab | A, D for benchmark metrics |
 | `/amcs`, `/amcs/:amcId` | AMC list and detail | A |
-| `/inav` | Indicative NAV Tracker | C |
+| `/inav` | Indicative NAV Tracker | B and C, A for rupee values |
 | `/performance` | Historical Performance | A |
 | `/holdings` | Fund Holdings | B |
 | `/compare?schemes=` | Fund Comparison, two to five | A and B |
@@ -395,7 +400,7 @@ A feature may use `components` and `lib`, but not another feature's internal fil
 | `/sectors`, `/sectors/:sectorId` | Sector Analysis | B |
 | `/market` | Market Overview | A, C for movers |
 | `/risk` | Risk & Analytics | A |
-| `/accuracy` | iNAV Accuracy | C |
+| `/accuracy` | iNAV Accuracy | A, B and C |
 | `/methodology`, `/methodology/:topic` | Methods and education | none |
 | `/data-sources`, `/disclaimer`, `/privacy` | Sources and legal | none |
 | `/admin/*` | Operator pages, loaded separately | admin login |
@@ -452,7 +457,7 @@ Security logs are kept for a rolling 180 days in India, following a cautious rea
 | D-2 | PostgreSQL only | PostgreSQL with TimescaleDB; NoSQL | Handles the expected volume with less to operate. Large tables may need partitions later | Measured queries miss NF-1 after indexing |
 | D-3 | No Redis | Redis cache | HTTP caching and stored results are enough for one instance | A measured bottleneck, or several instances needing shared state |
 | D-4 | Polling | Server-sent events; WebSockets | Source data changes every few minutes at most. Polling is simple and cacheable | A licensed feed and a user need both call for updates under 10 seconds |
-| D-5 | Delayed prices, 5-minute refresh | Real-time feed | Lists at ₹1.2 lakh a year instead of ₹29.2 lakh on NSE. The estimate trails the market by at least 15 minutes | Users need fresher data and the budget supports it |
+| D-5 | 5-minute refresh, with the price feed chosen after quotes | Commit now to one feed | The engine accepts any feed. NSE lists ₹1.2 lakh a year for 15-minute delayed, ₹4.2 lakh for 5-minute snapshots and ₹29.2 lakh for real time. The 5-minute feed best fits the live goal; the delayed one costs least | Quotes arrive and Charvit sets a budget |
 | D-6 | One estimate per scheme, applied to plans | Calculate for every plan | Less work and consistent results. Needs correct scheme-to-plan grouping | Plans are found to hold different portfolios |
 | D-7 | Decimal strings in JSON | JSON numbers | Protects precision. The client must format strings | Not expected |
 | D-8 | Rights checks in code | Written policy only | Prevents accidental publication. Adds setup work for each source | Not expected |
@@ -462,6 +467,7 @@ Security logs are kept for a rolling 180 days in India, following a cautious rea
 | D-12 | Server session for admin | JWT in the browser | Easy to revoke, nothing readable by scripts. Sessions end when a single instance restarts | Several instances are needed |
 | D-13 | Nginx | Caddy; cloud gateway | Built-in rate limiting and caching. Certificates need a renewal tool | The host provides these services |
 | D-14 | Operator upload for disclosures first | Automatic download from every AMC | Rights and formats are not known. More manual work at first | An AMC's rights and format are confirmed |
+| D-15 | Percentage estimate works without an official NAV | Require a NAV for every estimate | The core can launch without AMFI rights. Users see no rupee value until Gate A opens | Not expected |
 
 ## 14. Development, testing and deployment
 
@@ -561,8 +567,8 @@ Deployment, purchases and enabling a real provider each need Charvit's explicit 
 
 | Risk | Effect | Response |
 |---|---|---|
-| Price licence does not cover public derived estimates | iNAV cannot launch | Ask before buying; launch the research product without it |
-| AMFI refuses or delays permission | No public site with that data | Ask early; look for an equivalent licensed source |
+| Price licence does not cover public derived estimates | The core feature cannot launch | Ask NSE first and before buying; compare BSE and authorised vendors; research-only launch is a fallback for Charvit to decide |
+| AMFI refuses or delays permission | Percentage estimates only, and no published accuracy | Ask early; look for an equivalent licensed source |
 | Disclosures are old | Larger errors for active funds | Show the date, limit age, validate on index funds first, publish errors |
 | AMC file formats differ | Slow ingestion work | Operator upload, one parser at a time, start with a few AMCs |
 | Wrong ISIN, plan or corporate-action mapping | Wrong estimate that looks plausible | Quarantine, move limits, withhold when unresolved |

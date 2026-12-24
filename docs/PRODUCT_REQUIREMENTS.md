@@ -19,11 +19,21 @@
 
 ## 1. Summary
 
-FundPulse is a public website for researching Indian mutual funds. It shows official NAVs, history, disclosed holdings and transparent analytics without an account. Its differentiator is an **indicative intraday NAV (iNAV)**, an estimate of how a fund may be moving during the trading day.
+**The core of FundPulse is a live estimate.** It takes current stock prices, applies them to the stocks each mutual fund has disclosed, and estimates how the fund's NAV is moving during the trading day. This is the **indicative intraday NAV (iNAV)**. It is built first. Official NAVs, history, holdings and analytics support it on a public website that needs no account.
+
+"Estimate" means the fund's movement *so far today*. FundPulse does not forecast future prices or NAVs.
+
+**What the estimate needs**
+
+| Input | Used for | Without it |
+|---|---|---|
+| Stock prices, current and previous close | Each stock's movement today | No estimate |
+| Latest disclosed holdings and weights | How much each stock matters to the fund | No estimate |
+| Previous official NAV | Turning the movement into rupees | **Percentage movement only**, such as +0.32% |
 
 Three findings from this module shape the MVP:
 
-1. **Permission is needed even for official NAVs.** AMFI publishes them as a free file, but its [terms of use](https://www.amfiindia.com/terms-of-use) limit the site to "personal and non-commercial use only" and bar storing a significant portion of it. [Verified]
+1. **Permission is needed even for official NAVs.** This affects the rupee estimate and accuracy checks, but not the percentage estimate. AMFI publishes them as a free file, but its [terms of use](https://www.amfiindia.com/terms-of-use) limit the site to "personal and non-commercial use only" and bar storing a significant portion of it. [Verified]
 2. **Broker APIs cannot supply iNAV prices.** [Zerodha](https://kite.trade/terms) and [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy) both prohibit public display of their market data. [Verified] An exchange or authorised vendor licence is required.
 3. **Whether the iNAV may be shown publicly is a legal question as well as a cost question.** SEBI restricts [sharing real-time price data with third parties](https://www.taxmann.com/post/blog/market-intermediaries-must-not-share-real-time-price-data-with-third-parties-except-for-regulatory-purposes-sebi). [Verified, secondary source]
 
@@ -51,6 +61,7 @@ A fund's NAV is published once per business day, usually at night. Holdings are 
 | Trustworthy data | 100% of displayed financial values carry a source and an "as of" date |
 | Honest estimates | 100% of iNAV displays include the disclaimer, coverage, disclosure date, price time and calculation time |
 | Measured accuracy | Every published estimate day is reconciled, or has a recorded reason why not |
+| Useful estimate | A user can see any eligible fund's estimated movement today, and the stocks behind it, within two clicks |
 | Useful research | A user can go from search to a five-fund comparison without an account |
 
 No numeric iNAV accuracy target is promised, because nothing has been measured yet. Section 6.3 defines how the go/no-go decision will be made.
@@ -59,6 +70,8 @@ No numeric iNAV accuracy target is promised, because nothing has been measured y
 
 ### 3.1 MVP capabilities
 
+Items 6 and 7 are the core and are **built first**, with the parts of items 1, 3 and 5 that they need. Numbers are references, not build order. Section 10 gives the order.
+
 | # | Capability | Priority | Depends on real data from |
 |---|---|---|---|
 | 1 | Fund explorer and AMC pages | Must | AMFI |
@@ -66,7 +79,7 @@ No numeric iNAV accuracy target is promised, because nothing has been measured y
 | 3 | Official NAV and NAV history | Must | AMFI |
 | 4 | Historical performance | Must | AMFI; benchmark part needs an index licence |
 | 5 | Dated holdings and sector allocation | Must | AMC disclosures |
-| 6 | Indicative NAV tracker and stock contribution | Must, released behind Gate C | Licensed prices |
+| 6 | **Indicative NAV tracker and stock contribution** | **Must, first priority** | Licensed prices and AMC disclosures; AMFI only for rupee values |
 | 7 | iNAV accuracy | Must, released with item 6 | Items 3 and 6 |
 | 8 | Fund comparison, up to five funds | Must | Items 3 to 5 |
 | 9 | Stock overlap between funds | Must | Item 5 |
@@ -101,7 +114,7 @@ Everything that `INSTRUCTIONS.md` section 2 excludes stays excluded, and nothing
 
 **J1. Find and understand a fund.** The user opens *Explore Mutual Funds*, searches by name, filters by AMC and category, and opens a scheme. The page shows the official NAV with its date, performance, risk, and holdings with the disclosure date. Plan (Direct or Regular) and option (Growth or IDCW) can be switched and are always visible. *Success: the user can say which NAV date and disclosure date they are looking at.*
 
-**J2. Follow an estimate during the day.** The user opens the tracker. Each row shows the official NAV and the estimate in separate, differently labelled columns, with movement, coverage and price time. They open a fund to see contributors and holdings without usable prices. If prices are stale, the estimate stays with a "Stale" label and its time, or is withheld. *Success: the user never mistakes the estimate for the official NAV.*
+**J2. Follow an estimate during the day (the main journey).** The user opens the tracker. Each row shows the fund's estimated movement in percent, with coverage and price time. When an official NAV may be used, the row also shows that NAV and the rupee estimate in separate, differently labelled columns. They open a fund to see contributors and holdings without usable prices. If prices are stale, the estimate stays with a "Stale" label and its time, or is withheld. *Success: the user never mistakes the estimate for the official NAV.*
 
 **J3. Compare funds.** The user adds up to five funds. The page aligns all metrics to one common period and warns when categories, benchmarks or plans differ. The URL can be shared. *Success: no metric is shown side by side for different periods.*
 
@@ -145,7 +158,8 @@ Everything that `INSTRUCTIONS.md` section 2 excludes stays excluded, and nothing
 | ID | Requirement | Priority |
 |---|---|---|
 | IN-1 | Show official NAV and iNAV in separate labelled fields; never merge or substitute them | Must |
-| IN-2 | Show estimated movement (amount and percent), base NAV and base NAV date | Must |
+| IN-2 | Always show estimated movement in percent. Show the rupee iNAV, rupee change, base NAV and base NAV date only when the previous official NAV is available and licensed | Must |
+| IN-2a | Without that base NAV, say "Percentage estimate only". Never use a guessed, old or rebuilt base | Must |
 | IN-3 | Show coverage, disclosure date, oldest and newest price time, price source, calculation time and methodology version | Must |
 | IN-4 | Show the mandatory disclaimer next to every iNAV, not only in the footer | Must |
 | IN-5 | List missing, stale, suspended and unmapped holdings | Must |
@@ -159,7 +173,7 @@ The exact disclaimer, from `INSTRUCTIONS.md`:
 
 > Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.
 
-**Naming decision.** `INSTRUCTIONS.md` suggests the menu name "Live NAV Tracker", and also forbids calling delayed data live. The most affordable feed is delayed. This plan uses **"Indicative NAV Tracker"** in the interface. [Assumption A-3]
+**Naming decision.** `INSTRUCTIONS.md` suggests the menu name "Live NAV Tracker", and also forbids calling delayed data live. The feed is not chosen yet, and the cheapest one is delayed. This plan uses **"Indicative NAV Tracker"** in the interface until a feed that justifies "live" is licensed. [Assumption A-3]
 
 ### 5.4 Performance
 
@@ -263,14 +277,15 @@ The **dashboard** is a short entry page: session status, freshness, top-level su
 
 The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be approved before the engine is built. The proposed approach is:
 
-1. **Start** with the plan's official NAV for the previous trading day.
+1. **Start** with the latest eligible disclosed holdings.
 2. **Update the weights.** Disclosed weights are from month-end, so each one is moved forward to the previous close with corporate-action-adjusted prices, then all are rescaled:
    `w_i = w0_i × (P_i,prev / P_i,disclosure) ÷ Σ_j [w0_j × (P_j,prev / P_j,disclosure)]`. Cash-like lines use a price ratio of 1.
 3. **Find each stock's return today** against its adjusted previous close.
 4. **Handle missing prices openly.** The equity part of the fund is assumed to move like the average of its priced holdings:
    `R = W_equity × ( Σ_priced w_i × r_i ÷ Σ_priced w_i )`. This is an explicit proxy, never a silent zero.
 5. **Assume zero intraday return** for cash-like lines, and disclose it.
-6. **Estimate:** `iNAV = previous official NAV × (1 + R)`.
+6. **Percentage estimate:** `R`. Steps 1 to 5 use only prices and holdings, so this needs no official NAV.
+   **Rupee estimate:** `iNAV = previous official NAV × (1 + R)`, only when that NAV is available and licensed.
 7. **Coverage** = priced equity weight ÷ total equity weight.
 
 **Worked example (synthetic).** Base NAV is 100.0000. Stock A is 40% and up 1.00%, stock B is 30% and down 0.50%, stock C is 20% with no price, and cash is 10%.
@@ -278,7 +293,8 @@ The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be approv
 - Priced sum = 0.40% − 0.15% = 0.25%
 - Average of priced holdings = 0.25% ÷ 70% = 0.357143%
 - R = 90% × 0.357143% = 0.321429%, so iNAV = **100.3214**
-- Coverage = 70 ÷ 90 = **77.78%**, so this estimate would be **withheld** under the rule below
+- Without the base NAV, the same result would be shown only as **+0.32%**
+- Coverage = 70 ÷ 90 = **77.78%**, so either form would be **withheld** under the rule below
 
 | Coverage | Behaviour [Assumption A-4] |
 |---|---|
@@ -286,12 +302,12 @@ The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be approv
 | 85% to below 95% | Show with "Partial coverage" |
 | Below 85% | Withhold and explain |
 
-**Known gaps in `EQ-1`:** trades since disclosure, expenses, dividend accrual, derivatives, fund flows, and fair-value adjustments. An IDCW payout also lowers the NAV on its record date, so IDCW plans are withheld on known distribution dates. If the previous official NAV is missing, the estimate is withheld.
+**Known gaps in `EQ-1`:** trades since disclosure, expenses, dividend accrual, derivatives, fund flows, and fair-value adjustments. An IDCW payout also lowers the NAV on its record date, so rupee estimates for IDCW plans are withheld on known distribution dates. If the previous official NAV is missing, only the percentage is shown.
 
 ### 6.3 Validation before public release
 
 1. **Hand-checked tests** for every rule above.
-2. **End-of-day validation.** Run `EQ-1` with licensed closing prices and compare with official NAVs. This needs no intraday feed, so it tests the idea before the larger spend.
+2. **End-of-day validation.** Run `EQ-1` with licensed closing prices and compare with official NAVs. This needs no intraday feed, so it tests the idea before the larger spend. It does need official NAVs, so the right to use them for testing must be confirmed too (Q-5).
 3. **Shadow run.** Compute intraday estimates without showing them for at least 60 trading days. [Assumption A-5]
 4. **Decision.** Release only if the median absolute error beats the "no change" baseline, no unexplained error pattern remains, and Charvit approves the published results.
 
@@ -340,34 +356,36 @@ Development and automated tests need none of these. Each gate controls **real da
 | Gate | Unlocks | Evidence needed |
 |---|---|---|
 | **A. Official NAV** | Explorer, NAV, performance, NAV-only risk | Written AMFI permission, or an equivalent licensed source |
-| **B. Disclosures** | Holdings, overlap, changes, sectors | A rights check for each AMC source, and an approved sector classification |
-| **C. Indicative NAV** | Tracker, contributors, movers, accuracy | Price licence covering derived public display, legal view, and section 6.3 passed |
+| **B. Disclosures** | Holdings, overlap, changes, sectors, and the weights used by the estimate | A rights check for each AMC source, and an approved sector classification |
+| **C. Indicative NAV** | Percentage estimate, contributors and movers. Rupee iNAV and published accuracy also need Gate A | Gate B, a price licence covering derived public display, legal view, and section 6.3 passed |
 | **D. Benchmarks** | Benchmark returns, alpha, beta, tracking error | Index data licence |
 | **E. Public launch** | Any public site | Legal review, security check, restore test, Charvit's approval |
 
-FundPulse can launch with A, B and E while C and D remain closed. Closed features are hidden from navigation, not shown empty.
+**The first launch target is B, C and E**, which allows percentage estimates with their contributing stocks. Gate A adds rupee values. If C is delayed for long, launching research pages with A, B and E is a fallback that Charvit would have to choose. Closed features are hidden from navigation, not shown empty.
 
 ### Published price-data costs, for planning
 
 | Option | List price, before tax | Notes |
 |---|---|---|
 | NSE end of day | [₹1,00,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_End_of_the_Day_Data_Tariff_20260424120810.pdf) | Fits step 2 of validation |
-| NSE 1-minute snapshot, delayed 15 minutes | [₹1,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) | **Best candidate for the MVP** |
-| NSE 5-minute snapshot | [₹4,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | Fresher, 3.5 times the price |
-| NSE real-time website snapshot | [₹29,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | Not justified for the MVP |
+| NSE 1-minute snapshot, delayed 15 minutes | [₹1,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) | Lowest-cost way to launch. Not live |
+| NSE 5-minute snapshot | [₹4,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | **Closest affordable match to "live"**, 3.5 times the delayed price |
+| NSE real-time website snapshot | [₹29,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-03/NSE_Pricing_file_-_Domestic_clients_20260309171343.pdf) | True real time, about 7 times the 5-minute price |
 
 Prices are per year and per medium in NSE's April 2026 price file; a website and a mobile app are separate media. **They do not establish that derived mutual fund estimates are covered.** NSE's [non-display policy](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Non_Display_Policy.pdf) says redistributing derived data externally needs a separate agreement and fees. [Verified] Get a written quote. [Open Q-1]
+
+The engine works the same with any of these feeds, so the choice waits for the quotes and Charvit's budget decision. Development uses a synthetic price feed that changes through a simulated trading day.
 
 ## 10. Release plan
 
 | Stage | Contents | Data |
 |---|---|---|
-| **M1. Research core** | Explorer, NAV, performance, risk, admin basics | Synthetic locally; Gate A for public |
-| **M2. Portfolio research** | Holdings, comparison, overlap, changes, sectors | Synthetic locally; Gate B for public |
-| **M3. iNAV** | Engine, tracker, contribution, reconciliation, accuracy | Synthetic locally; Gate C for public |
+| **M1. Live estimate (core)** | Minimum scheme and stock data, holdings, stock prices, estimate engine, tracker, contributing stocks, admin basics | Synthetic locally; Gates B and C for public |
+| **M2. Official NAV and accuracy** | NAV ingestion and history, rupee iNAV, reconciliation, accuracy | Synthetic locally; Gate A for public |
+| **M3. Research** | Full explorer, performance, risk, comparison, overlap, changes, sectors | Synthetic locally; Gates A, B and D as listed |
 | **M4. Launch readiness** | Hardening, monitoring, restore test, legal content | Gate E |
 
-This is a dependency order. It does not start any module.
+M1 is built first, but its **public** release also needs the accuracy check in section 6.3, which uses the reconciliation work from M2. This is a dependency order. It does not start any module.
 
 ## 11. Assumptions
 
@@ -391,19 +409,21 @@ This is a dependency order. It does not start any module.
 | Q-2 | May a commercial site publish estimates derived from delayed or real-time prices under SEBI's price-data circulars? | Securities counsel | Gate C |
 | Q-3 | Do analytics, sorted lists or estimates trigger SEBI registration? | Securities counsel | Gate E |
 | Q-4 | What are the exact portfolio disclosure deadlines and formats under the SEBI (Mutual Funds) Regulations, 2026 and the March 2026 Master Circular? | Read the SEBI text in the data-source module | iNAV age rule |
-| Q-5 | Will AMFI permit storage, display and commercial use of NAV data? | AMFI, in writing | Gate A |
+| Q-5 | Will AMFI permit storage, display and commercial use of NAV data? | AMFI, in writing | Gate A, and accuracy testing |
 | Q-6 | What does each AMC allow for its portfolio files, and how varied are the formats? | AMC terms and sample files | Gate B |
 | Q-7 | Which source of sector classification and corporate actions can be licensed? | Exchange or vendor | Gates B and C |
 | Q-8 | Which CERT-In and DPDP duties apply to the operator? | Counsel | Gate E |
 | Q-9 | Which risk-free rate series and rights should be used? | Data-source research | RI-2 |
 | Q-10 | Which benchmark TRI licence is affordable? | NSE Indices, BSE index provider | Gate D |
 
-**Recommended first step on these:** send Q-5 to AMFI and Q-1 to NSE now, because their replies may take the longest. Neither blocks coding.
+**Recommended first step on these:** ask NSE about Q-1 first, because the core estimate depends on it. Q-5 to AMFI comes second. Neither blocks coding.
 
 ## 13. Approval checklist
 
 Approving this document accepts:
 
+- [ ] The live price-based estimate as the core, built first.
+- [ ] Percentage movement without an official NAV, and rupee values only with one.
 - [ ] The MVP list in section 3.1 and the domestic-equity rule in section 3.2.
 - [ ] Building on synthetic data, with real sources behind the gates in section 9.
 - [ ] `EQ-1` as the method to specify and test, not yet as a validated method.

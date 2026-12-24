@@ -24,9 +24,11 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 
 - Modular monolith with PostgreSQL only, and polling instead of push updates.
 - Build on synthetic data. Real sources are switched on through launch gates A to E.
-- Delayed prices and a 5-minute refresh for the first iNAV version.
+- The live price-based estimate is the core and is built first (Charvit's clarification, 2026-12-24).
+- Percentage movement works without an official NAV. Rupee values need one.
+- A 5-minute refresh. The price feed is chosen after quotes.
 - One portfolio estimate per scheme, applied to each plan's official NAV.
-- "Indicative NAV Tracker" instead of "Live NAV Tracker" while data is delayed.
+- "Indicative NAV Tracker" instead of "Live NAV Tracker" until a feed that justifies "live" is licensed.
 - TypeScript 6.0.x until the lint tools support version 7.
 
 **Checks run**
