@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>FundPulse reference mockups (invented data)</title>
+<!-- Design reference for docs/UI_UX_SPECIFICATION.md. Not application code. Every fund, stock and value is invented. -->
+<style>
+:root{--page:#F6F7F9;--surface:#fff;--ink:#16202B;--muted:#55616E;--line:#DDE2E8;--control:#7B8794;--accent:#0B5CAD;--accent-soft:#E8F1FB;--est:#6B3FC4;--est-soft:#F5F1FD;--est-line:#9A7BD8;--gain:#0A7340;--loss:#B42318;--warn:#7A4A00;--warn-soft:#FFF3D6;--info:#35506B;--info-soft:#EAF0F6;--err:#B42318;--err-soft:#FDECEA}
+*{box-sizing:border-box;margin:0}
+body{font:400 14px/20px "IBM Plex Sans Variable","IBM Plex Sans",system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#C9CFD6;font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+.board{width:1440px;margin:0 auto 48px;background:var(--page);position:relative}
+.demo{background:var(--ink);color:#fff;text-align:center;padding:6px 16px;font-weight:500}
+.top{display:flex;align-items:center;gap:24px;height:56px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-size:18px;font-weight:650;width:192px}
+.search{flex:0 1 420px;height:36px;border:1px solid var(--control);border-radius:6px;padding:7px 12px;color:var(--muted)}
+.session{margin-left:auto;text-align:right;line-height:18px;font-size:13px}
+.shell{display:grid;grid-template-columns:232px 1fr}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px}
+.side h4{font-size:12px;font-weight:600;color:var(--muted);margin:16px 12px 4px}
+.side p{padding:7px 12px;border-radius:6px}
+.side .on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{padding:24px 32px 40px;min-width:0}
+h1{font-size:24px;line-height:32px;font-weight:600}
+h2{font-size:16px;line-height:24px;font-weight:600}
+.muted{color:var(--muted)}.sm{font-size:13px;line-height:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 20px}
+.row{display:flex;gap:16px;align-items:center}.wrap{flex-wrap:wrap}.sp{justify-content:space-between}
+.stack>*+*{margin-top:16px}
+.btn{border:1px solid var(--control);background:var(--surface);border-radius:6px;padding:7px 12px;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.disc{border-left:3px solid var(--est-line);background:var(--est-soft);padding:8px 14px;font-size:13px;line-height:18px}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:4px;padding:1px 7px;font-size:12px;line-height:18px;font-weight:550;white-space:nowrap}
+.t-est{color:var(--est);background:var(--est-soft);border:1px dashed var(--est-line)}
+.t-off{color:var(--ink);border:1px solid var(--ink)}
+.t-info{color:var(--info);background:var(--info-soft)}.t-warn{color:var(--warn);background:var(--warn-soft)}.t-err{color:var(--err);background:var(--err-soft)}
+.gain{color:var(--gain)}.loss{color:var(--loss)}
+table{border-collapse:collapse;width:100%}
+th{font-size:13px;line-height:18px;font-weight:550;color:var(--muted);text-align:left;vertical-align:bottom;padding:8px 12px;border-bottom:1px solid var(--control)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.n{text-align:right}
+.ecol{background:var(--est-soft)}
+.sub{display:block;font-size:12px;line-height:16px;color:var(--muted);font-weight:400}
+.big{font-size:30px;line-height:38px;font-weight:600}
+.box-est{border:1.5px dashed var(--est-line);background:var(--est-soft);border-radius:8px;padding:16px 20px}
+.box-off{border:1.5px solid var(--ink);background:var(--surface);border-radius:8px;padding:16px 20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}.tabs span{padding:8px 0;font-weight:500;color:var(--muted)}.tabs .on{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 24px}.facts dt{font-size:13px;color:var(--muted)}.facts dd{font-weight:500}
+.field{border:1px solid var(--control);border-radius:6px;padding:7px 12px;background:var(--surface);white-space:nowrap}
+.phones{display:flex;gap:40px;padding:32px 60px;width:1260px}.phone{width:360px;background:var(--page);border:1px solid var(--control);height:800px;position:relative;overflow:hidden}
+.phone .top{height:52px;padding:0 16px;gap:12px}.phone main{padding:16px 16px 72px}.phone h1{font-size:20px;line-height:28px}
+.bot{position:absolute;bottom:0;left:0;right:0;height:56px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;align-items:center}
+.bot b{color:var(--accent)}
+.card{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px;margin:0 -16px}
+svg{display:block}svg text{font:400 12px "IBM Plex Sans Variable","IBM Plex Sans",system-ui,sans-serif;fill:var(--muted)}
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sk{height:14px;background:var(--line);border-radius:4px;margin-top:10px}
+</style>
+</head>
+<body>
+<script>
+// All values below are invented. Derived values are computed so that the screens agree with each other.
+const DISC='Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.';
+const f=(x,d=2)=>Math.abs(x).toFixed(d);
+const zero=(x,d=2)=>+f(x,d)===0;
+const sgn=(x,d=2)=>zero(x,d)?'':x>0?'+':'−';
+const arrow=x=>zero(x)?'':`<svg width="10" height="9" viewBox="0 0 10 9" style="display:inline-block;margin-right:5px" aria-hidden="true"><path fill="currentColor" d="${x>0?'M5 0 10 9H0Z':'M5 9 0 0h10Z'}"/></svg>`;
+const cls=x=>zero(x)?'':x>0?'gain':'loss';
+const pct=x=>`<span class="${cls(x)}" style="font-weight:600;white-space:nowrap">${arrow(x)}${sgn(x)}${f(x)}%</span>`;
+const est='<span class="muted" style="font-weight:400;font-size:.8em"> est.</span>';
+const tag=(k,t)=>`<span class="tag t-${k}">${t}</span>`;
+const disc=`<p class="disc">${DISC}</p>`;
+const NAV=[['',['Dashboard']],['Estimates',['Indicative NAV Tracker','iNAV Accuracy']],['Funds',['Explore Mutual Funds','Historical Performance','Fund Holdings','Risk & Analytics']],['Compare',['Fund Comparison','Stock Overlap']],['Market',['Market Overview','Sector Analysis']]];
+const demo='<div class="demo">Demo data, not real funds</div>';
+const board=(id,on,html)=>document.write(`<section class="board" id="${id}">${demo}<header class="top"><div class="brand">FundPulse</div><div class="search">Search funds, AMCs, scheme code or ISIN</div><div class="session"><b>Market open</b>, closes 15:30 IST<br><span class="muted">Prices to 11:05 IST, delayed by at least 15 min</span></div></header><div class="shell"><nav class="side">${NAV.map(([g,i])=>(g?`<h4>${g}</h4>`:'')+i.map(x=>`<p class="${x===on?'on':''}">${x}</p>`).join('')).join('')}</nav><main class="stack">${html}</main></div></section>`);
+
+// ---- One fund, calculated the EQ-1 way from invented weights and stock returns
+const H=[['Demo Bank','Financials',12.4,.92],['Demo Energy','Energy',10.8,.61],['Demo Software','Technology',10.1,-.74],['Demo Lending','Financials',9.6,1.18],['Demo Telecom','Telecom',8.2,.35],['Demo Motors','Automobile',7.9,-.58],['Demo Foods','Consumer',7.3,.12],['Demo Pharma','Healthcare',6.8,.44],['Demo Cement','Materials',6.1,-.31],['Demo Power','Utilities',5.2,.27],['Demo Steel','Materials',4.0,-.46],['Demo Logistics','Services',4.2,null],['Demo Textiles','Consumer',3.4,null]];
+const eq=H.reduce((a,h)=>a+h[2],0), pr=H.filter(h=>h[3]!==null), pw=pr.reduce((a,h)=>a+h[2],0);
+const con=pr.map(h=>[h[0],h[1],h[2],h[3],h[2]*h[3]/100]), ps=con.reduce((a,h)=>a+h[4],0);
+const R=eq*ps/pw, proxy=R-ps, cov=Math.floor(1000*pw/eq)/10, base=148.2164, inav=base*(1+R/100);
+
+// ---- Tracker
+const T=[['Demo Mid Cap Fund','Demo AMC One','Mid Cap',.84,97.6,212.4471,''],['Demo Flexi Cap Fund','Demo AMC Two','Flexi Cap',.57,96.1,88.9035,''],['Demo Large Cap Fund','Demo AMC One','Large Cap',R,cov,base,'p'],['Demo Nifty Index Fund','Demo AMC Three','Index',.21,100,176.5520,''],['Demo Value Fund','Demo AMC Two','Value',.13,95.8,null,'b'],['Demo Focused Fund','Demo AMC Four','Focused',.002,98.3,54.1187,''],['Demo Large & Mid Cap Fund','Demo AMC Three','Large & Mid Cap',-.18,90.4,131.0762,'p'],['Demo Small Cap Fund','Demo AMC Four','Small Cap',-.46,95.2,97.3308,''],['Demo Consumption Fund','Demo AMC Two','Thematic',null,78.1,63.2210,'w'],['Demo Dividend Yield Fund','Demo AMC One','Dividend Yield',null,null,109.7754,'o']];
+const st={'':tag('info','Delayed'),p:tag('warn','Partial'),b:tag('info','Delayed'),w:tag('err','Withheld'),o:tag('err','Withheld')};
+board('tracker','Indicative NAV Tracker',`
+<div class="row sp"><div><h1>Indicative NAV Tracker</h1><p class="muted">Estimated movement today of domestic equity funds, from the stocks they last disclosed.</p></div><div class="row"><span class="sm muted">Calculated 11:20 IST, next about 11:25</span><span class="btn">Pause updates</span></div></div>
+${disc}
+<div class="row wrap"><span class="field" style="width:260px;color:var(--muted)">Search this list</span><span class="field">Category: All</span><span class="field">AMC: All</span><span class="field">NAV shown for: Direct, Growth</span><span class="field">Status: All</span><span class="sm muted" style="margin-left:auto">10 funds: 6 delayed, 2 partial, 2 withheld</span></div>
+<div class="panel" style="padding:4px 8px"><table>
+<thead><tr><th>Fund</th><th class="n">Official NAV<span class="sub">published by the AMC</span></th><th class="n ecol">Estimated movement<span class="sub">today, high to low</span></th><th class="n ecol">Indicative NAV<span class="sub">estimate</span></th><th class="n">Coverage<span class="sub">of equity priced</span></th><th>Portfolio<span class="sub">disclosed as of</span></th><th>Status</th></tr></thead>
+<tbody>${T.map(([n,a,c,m,cv,nav,s])=>`<tr><td><a href="#">${n}</a><span class="sub">${a}, ${c}</span></td><td class="n">${nav?`₹${nav.toFixed(4)}<span class="sub">23 Dec 2026</span>`:'<span class="muted">Not available</span>'}</td>${m===null?`<td class="ecol" colspan="2"><b style="font-weight:550">No estimate shown</b><span class="sub">${s==='w'?'Only 78.1% of equity has a usable price. 85% is needed.':'Portfolio is from 31 Oct 2026, more than 45 days old.'}</span></td>`:`<td class="n ecol">${pct(m)}${est}</td><td class="n ecol">${nav?`₹${(nav*(1+m/100)).toFixed(2)}${est}`:'<span class="muted">Percentage only</span>'}</td>`}<td class="n">${cv===null?'<span class="muted">Not calculated</span>':cv.toFixed(1)+'%'}</td><td>${s==='o'?'31':'30'} ${s==='o'?'Oct':'Nov'} 2026</td><td>${st[s]}</td></tr>`).join('')}</tbody></table></div>
+<p class="sm muted">Source: Simulated prices. Method EQ-1. Order follows the column you choose and is not a rating or recommendation.</p>`);
+
+// ---- Dashboard
+const mv=(t,rows)=>`<div><h3 style="font-size:14px;font-weight:600">${t}</h3><table><thead><tr><th style="padding-left:0">Fund</th><th class="n">Coverage</th><th class="n ecol">Estimated movement</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="padding-left:0"><a href="#">${r[0]}</a><span class="sub">Portfolio 30 Nov 2026</span></td><td class="n">${r[4].toFixed(1)}%${r[6]==='p'?'<span class="sub">Partial</span>':''}</td><td class="n ecol">${pct(r[3])}${est}</td></tr>`).join('')}</tbody></table></div>`;
+const live=T.filter(r=>r[3]!==null&&!zero(r[3]));
+board('dashboard','Dashboard',`<div><h1>Dashboard</h1><p class="muted">Thursday, 24 Dec 2026. Indian mutual funds, with the date and source of every figure.</p></div>
+<div class="panel stack"><div class="row sp"><div class="row">${tag('est','Estimate')}<h2>Estimated fund movement today</h2></div><span class="sm muted">Prices 11:05, calculated 11:20 IST. Method EQ-1</span></div>${disc}
+<div class="two" style="gap:32px">${mv('Largest estimated rises',live.filter(r=>r[3]>0).slice(0,3))}${mv('Largest estimated falls',live.filter(r=>r[3]<0).reverse())}</div><p><a href="#">Open the Indicative NAV Tracker</a> <span class="muted">for all 10 funds. 8 have an estimate now, 2 are withheld.</span></p></div>
+<div class="two"><div class="panel"><div class="row">${tag('off','Official NAV')}<h2>Return by category</h2></div><p class="muted sm">Median of Direct Growth plans, to 23 Dec 2026</p><table style="margin-top:4px"><thead><tr><th style="padding-left:0">Category</th><th class="n">Funds</th><th class="n">1 month</th><th class="n">1 year</th></tr></thead><tbody>${[['Large Cap',12,1.12,9.4],['Mid Cap',11,-.64,12.1],['Small Cap',9,-1.38,7.8],['Flexi Cap',14,.47,10.2]].map(c=>`<tr><td style="padding-left:0"><a href="#">${c[0]}</a></td><td class="n">${c[1]}</td><td class="n">${pct(c[2])}</td><td class="n">${pct(c[3])}</td></tr>`).join('')}</tbody></table></div>
+<div class="panel"><h2>How current is the data?</h2><p class="muted sm">Each source updates on its own schedule</p><table style="margin-top:4px"><thead><tr><th style="padding-left:0">Data</th><th>Latest</th><th>Status</th></tr></thead><tbody><tr><td style="padding-left:0">Stock prices</td><td>24 Dec, 11:05 IST</td><td>${tag('info','Delayed')}</td></tr><tr><td style="padding-left:0">Official NAV</td><td>23 Dec 2026</td><td>${tag('info','Up to date')}</td></tr><tr><td style="padding-left:0">Fund portfolios</td><td>30 Nov 2026<span class="sub">9 of 10 funds</span></td><td>${tag('warn','Partial')}</td></tr><tr><td style="padding-left:0">Benchmarks</td><td class="muted">Not available</td><td>${tag('info','Not licensed')}</td></tr></tbody></table></div></div>`);
+
+// ---- Fund estimate
+const W=1080,HH=230,pts=[];let v=0;for(let i=0;i<=20;i++){pts.push(i>=9&&i<=11?null:R*(i/20)+.09*Math.sin(i*1.3)*(1-i/20)*1.4)}
+const X=i=>48+i*(W-70)/76,Y=y=>120-y*190,seg=[];let cur='';pts.forEach((p,i)=>{if(p===null){if(cur)seg.push(cur);cur=''}else cur+=`${cur?'L':'M'}${X(i)} ${Y(p)}`});seg.push(cur);
+const chart=`<svg viewBox="0 0 ${W} ${HH}" width="100%" role="img" aria-label="Estimated movement today">${[-.4,-.2,0,.2,.4].map(y=>`<path d="M48 ${Y(y)}H${W-20}" stroke="${y?'#DDE2E8':'#7B8794'}"/><text x="42" y="${Y(y)+4}" text-anchor="end">${sgn(y,1)}${f(y,1)}%</text>`).join('')}${[[0,'09:15'],[21,'11:00'],[45,'13:00'],[75,'15:30']].map(([i,t])=>`<text x="${X(i)}" y="${HH-6}" text-anchor="middle">${t}</text>`).join('')}<rect x="${X(8)}" y="40" width="${X(12)-X(8)}" height="160" fill="#EAF0F6"/><text x="${X(12)+8}" y="190">No estimate 10:00 to 10:10: prices not received</text>${seg.map(d=>`<path d="${d}" fill="none" stroke="#6B3FC4" stroke-width="2"/>`).join('')}<circle cx="${X(20)}" cy="${Y(R)}" r="4.5" fill="#fff" stroke="#6B3FC4" stroke-width="2"/><text x="${X(20)+12}" y="${Y(R)+4}" style="fill:#16202B;font-weight:600">${sgn(R)}${f(R)}% est. at 11:05 prices</text></svg>`;
+const sorted=[...con].sort((a,b)=>b[4]-a[4]),up=sorted.filter(x=>x[4]>0),dn=sorted.filter(x=>x[4]<0),show=[...up.slice(0,5),...dn],oth=up.slice(5),os=oth.reduce((a,x)=>a+x[4],0);
+const bar=(l,s,x,extra='')=>`<tr><td>${l}<span class="sub">${s}</span></td><td style="width:44%"><div style="position:relative;height:16px;margin-top:3px"><i style="position:absolute;left:45%;top:-6px;bottom:-6px;width:1px;background:var(--control)"></i><i style="position:absolute;top:0;height:16px;${x>=0?'left:calc(45% + 1px)':'right:55%'};width:${Math.abs(x)*380}%;max-width:55%;background:${extra||(x>=0?'var(--gain)':'var(--loss)')};border-radius:${x>=0?'0 3px 3px 0':'3px 0 0 3px'}"></i></div></td><td class="n" style="font-weight:550">${sgn(x,3)}${f(x,3)}</td></tr>`;
+const head=(on)=>`<div class="row sp"><div><p class="sm muted">Explore Mutual Funds / Demo AMC One</p><h1>Demo Large Cap Fund</h1><p class="muted">Large Cap Fund, open-ended. Scheme code DEMO-001</p></div><div class="row"><span class="field">Direct</span><span class="field">Growth</span><span class="btn">Compare</span><span class="btn">Check overlap</span></div></div><div class="tabs">${['Overview','Indicative NAV','Performance','Holdings','Risk'].map(t=>`<span class="${t===on?'on':''}">${t}</span>`).join('')}</div>`;
+board('fund','Explore Mutual Funds',`${head('Indicative NAV')}
+<div class="two"><div class="box-off"><div class="row sp">${tag('off','Official NAV')}<span class="sm muted">Published by the AMC</span></div><p class="big" style="margin-top:8px">₹${base.toFixed(4)}</p><p>For 23 Dec 2026</p><p class="sm muted">Today's official NAV is usually published at night.</p></div>
+<div class="box-est"><div class="row sp">${tag('est','Estimate')}${tag('warn','Partial coverage')}</div><p class="big" style="margin-top:8px">${pct(R)}${est}</p><p>Indicative NAV ₹${inav.toFixed(2)} est., from the 23 Dec NAV</p><p class="sm muted">Prices 11:05 IST, delayed by at least 15 min</p></div></div>
+${disc}
+<div class="panel"><dl class="facts"><div><dt>Coverage</dt><dd>${cov.toFixed(1)}% of equity priced</dd></div><div><dt>Portfolio disclosed as of</dt><dd>30 Nov 2026 (24 days old)</dd></div><div><dt>Price times used</dt><dd>11:00 to 11:05 IST</dd></div><div><dt>Calculated</dt><dd>24 Dec 2026, 11:20 IST</dd></div><div><dt>Price source</dt><dd>Simulated prices</dd></div><div><dt>Method</dt><dd><a href="#">EQ-1</a></dd></div><div><dt>Holdings without a usable price</dt><dd><a href="#">2 of ${H.length}</a></dd></div><div><dt>Past accuracy</dt><dd><a href="#">See the record</a></dd></div></dl></div>
+<div class="panel"><div class="row sp"><div><h2>Estimated movement today</h2><p class="muted sm">By the time of the prices used, IST. Change since the previous close.</p></div><span class="btn">View as table</span></div>${chart}</div>
+<div class="panel"><h2>What is moving the estimate</h2><p class="muted sm" style="margin-bottom:8px">Percentage points added or removed. The rows add up to the estimate, apart from rounding.</p><table><thead><tr><th>Holding</th><th>Estimated contribution</th><th class="n">Points</th></tr></thead><tbody>
+${show.map(c=>bar(c[0],`${c[2].toFixed(1)}% weight, stock ${sgn(c[3])}${f(c[3])}%`,c[4])).join('')}
+${bar(`${oth.length} other priced stocks`,'Smaller contributions',os)}
+${bar('Assumed for stocks without a price',`${(eq-pw).toFixed(1)}% weight, moved with the average of the priced stocks`,proxy,'repeating-linear-gradient(45deg,#7B8794 0 3px,#fff 3px 6px)')}
+${bar('Cash and equivalents',`${(100-eq).toFixed(1)}% weight, assumed unchanged`,0)}
+<tr><td style="font-weight:600">Estimated movement</td><td></td><td class="n" style="font-weight:600">${sgn(R,3)}${f(R,3)}</td></tr></tbody></table></div>`);
+
+// ---- Overlap
+const F=['Demo Large Cap Fund','Demo Flexi Cap Fund','Demo Nifty Index Fund','Demo Value Fund'];
+const S=[['Demo Bank',12.4,9.1,11.8,8.4],['Demo Energy',10.8,6.2,9.7,7.9],['Demo Software',10.1,8.8,7.4,0],['Demo Lending',9.6,7.0,8.1,6.6],['Demo Telecom',8.2,0,5.9,0],['Demo Foods',7.3,4.1,4.6,3.2],['Demo Power',5.2,0,2.8,6.1]];
+const ov=(a,b)=>S.reduce((t,s)=>t+Math.min(s[a+1],s[b+1]),0),ramp=x=>[['#CCE3FD','#16202B'],['#84B9F3','#16202B'],['#338CED','#16202B'],['#1B64BE','#fff'],['#0E3D7E','#fff']][Math.min(4,Math.floor(x/20))];
+board('overlap','Stock Overlap',`<div><h1>Stock Overlap</h1><p class="muted">How much of these funds is invested in the same stocks. Domestic equity only; cash and debt are not counted.</p></div>
+<div class="row wrap">${F.map(x=>`<span class="field">${x} &nbsp;×</span>`).join('')}<span class="btn">Add a fund (4 of 5)</span></div>
+<p class="disc" style="border-color:var(--warn);background:var(--warn-soft);color:var(--warn)">Portfolio dates differ. Demo Value Fund is as of 31 Oct 2026, the others 30 Nov 2026. Some differences may only reflect the dates.</p>
+<div class="panel"><h2>Overlap by pair</h2><p class="muted sm" style="margin-bottom:8px">Share of weight in common. For each stock, the smaller of the two weights is counted.</p><table style="table-layout:fixed"><thead><tr><th></th>${F.slice(0,3).map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${[1,2,3].map(i=>`<tr><td>${F[i]}</td>${[0,1,2].map(j=>j<i?(()=>{const o=ov(i,j),[b,k]=ramp(o);return`<td class="n" style="background:${b};color:${k};font-weight:600;border:2px solid #fff">${o.toFixed(1)}%</td>`})():'<td></td>').join('')}</tr>`).join('')}</tbody></table></div>
+<div class="panel"><h2>Stocks in common</h2><p class="muted sm">7 stocks are held by at least two of these funds. Weight is percent of net assets.</p><table style="margin-top:8px"><thead><tr><th>Stock</th><th class="n">Held by</th>${F.map((x,i)=>`<th class="n">${x}<span class="sub">as of ${i===3?'31 Oct':'30 Nov'} 2026</span></th>`).join('')}</tr></thead><tbody>${S.map(s=>`<tr><td>${s[0]}</td><td class="n">${s.slice(1).filter(Boolean).length} of 4</td>${s.slice(1).map(w=>`<td class="n">${w?`${w.toFixed(1)}%<div style="height:6px;margin-top:4px;display:flex;justify-content:flex-end"><i style="flex:none;width:${w*8}px;background:#257de0;border-radius:3px 0 0 3px"></i></div>`:'<span class="muted">Not held</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+
+// ---- Phones
+const pb=on=>`<div class="bot">${['Dashboard','Tracker','Explore','Compare','Menu'].map(x=>x===on?`<b>${x}</b>`:`<span>${x}</span>`).join('')}</div>`;
+const ph=(on,h)=>`<div class="phone">${demo}<header class="top"><b style="font-size:16px">FundPulse</b><span class="sm" style="margin-left:auto">Market open</span><span class="btn" style="padding:5px 10px">Search</span></header><main class="stack">${h}</main>${pb(on)}</div>`;
+document.write(`<section class="board phones" id="phones">${ph('Tracker',`<div><h1>Indicative NAV Tracker</h1><p class="sm muted">Prices to 11:05 IST, delayed by at least 15 min.<br>Calculated 11:20 IST.</p></div>${disc}<div class="row" style="gap:8px"><span class="btn">Filters</span><span class="btn">Movement, high to low</span></div><div>${T.filter((_,i)=>[0,2,4,8].includes(i)).map(([n,a,c,m,cv,nav,s])=>`<div class="card"><div class="row sp" style="align-items:flex-start;gap:8px"><div><a href="#">${n}</a><span class="sub">${c}</span></div>${m===null?st[s]:`<div class="n" style="font-size:16px">${pct(m)}${est}</div>`}</div>${m===null?`<p class="sm" style="margin-top:4px">No estimate shown. Only 78.1% of equity has a usable price; 85% is needed.</p>`:`<p class="sm muted" style="margin-top:4px">${nav?`Official ₹${nav.toFixed(4)} (23 Dec)<br>Indicative ₹${(nav*(1+m/100)).toFixed(2)} est.`:'Percentage only, no official NAV available'}<br>Coverage ${cv.toFixed(1)}%, portfolio 30 Nov 2026 ${s==='p'?'&nbsp;'+st.p:''}</p>`}</div>`).join('')}</div>`)}
+${ph('Explore',`<div><h1>Demo Large Cap Fund</h1><p class="sm muted">Demo AMC One, Large Cap</p><p class="row" style="gap:8px;margin-top:8px"><span class="field">Direct</span><span class="field">Growth</span></p></div><div class="tabs" style="gap:18px;overflow:hidden;white-space:nowrap"><span>Overview</span><span class="on">Indicative NAV</span><span>Performance</span><span>Holdings</span></div><div class="box-off" style="padding:12px 16px">${tag('off','Official NAV')}<p class="big" style="font-size:24px;line-height:32px;margin-top:6px">₹${base.toFixed(4)}</p><p class="sm">For 23 Dec 2026, published by the AMC</p></div><div class="box-est" style="padding:12px 16px"><div class="row sp">${tag('est','Estimate')}${tag('warn','Partial coverage')}</div><p class="big" style="font-size:24px;line-height:32px;margin-top:6px">${pct(R)}${est}</p><p class="sm">Indicative NAV ₹${inav.toFixed(2)} est.</p><p class="sm muted">Prices 11:05 IST, delayed by at least 15 min<br>Calculated 11:20 IST<br>Coverage ${cov.toFixed(1)}%, portfolio 30 Nov 2026</p></div>${disc}`)}
+${ph('Compare',`<div><h1>Fund Comparison</h1><p class="sm muted">3 of 5 funds. All returns end 23 Dec 2026.</p></div><div class="row" style="gap:8px"><span class="btn">Edit funds</span></div><p class="disc" style="border-color:var(--warn);background:var(--warn-soft);color:var(--warn)">These funds are in different categories, so their risks and returns are not directly comparable.</p>${[['3-year return, per year',['+14.21%','+16.08%','+12.87%']],['Maximum fall, 3 years',['−18.4%','−22.9%','−17.6%']],['Volatility, 3 years',['13.2%','15.7%','12.9%']]].map(([m,vs])=>`<div class="panel" style="padding:12px 16px"><h2 style="font-size:14px">${m}</h2>${['Demo Large Cap Fund','Demo Mid Cap Fund','Demo Nifty Index Fund'].map((n,i)=>`<div class="row sp" style="margin-top:6px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;background:${['#257de0','#f47230','#00b894'][i]}"></i>${n}</span><b style="font-weight:550">${vs[i]}</b></div>`).join('')}</div>`).join('')}`)}</section>`);
+
+// ---- States
+const box=(t,b)=>`<div><p class="sm" style="font-weight:600;margin-bottom:6px">${t}</p>${b}</div>`;
+const e=(badge,main,sub)=>`<div class="box-est"><div class="row sp">${tag('est','Estimate')}${badge}</div>${main}<p class="sm muted">${sub}</p><p class="sm" style="margin-top:8px;border-top:1px dashed var(--est-line);padding-top:8px">${DISC}</p></div>`;
+const bg=x=>`<p class="big" style="margin-top:6px">${x}</p>`,ms=x=>`<p style="font-weight:600;margin:8px 0 2px;font-size:16px;line-height:24px">${x}</p>`;
+document.write(`<section class="board" id="states" style="padding:28px 32px 36px"><h1 style="margin-bottom:16px">The same estimate in every state</h1><div class="states">
+${box('Delayed: normal for the first feed',e(tag('info','Delayed'),bg(pct(.57)+est),'Prices 11:05 IST, delayed by at least 15 min. Calculated 11:20. Coverage 96.1%. Portfolio 30 Nov 2026.'))}
+${box('Partial: some stocks have no usable price',e(tag('warn','Partial coverage'),bg(pct(R)+est),`Coverage ${cov.toFixed(1)}%. 2 stocks have no usable price. Prices 11:05, calculated 11:20 IST. Portfolio 30 Nov 2026.`))}
+${box('Stale: updates have stopped',e(tag('warn','Stale'),bg(`<span class="muted" style="font-weight:500">+0.57%${est}</span>`),'Prices 11:05, calculated 11:20 IST, 48 min ago. New prices are not arriving. Coverage 96.1%. Portfolio 30 Nov 2026.'))}
+${box('Withheld: a quality rule failed',e(tag('err','Withheld'),ms('No estimate shown'),'Only 78.1% of the fund\'s equity has a usable price. At least 85% is needed. Portfolio 30 Nov 2026.'))}
+${box('No official NAV: percentage only',e(tag('info','Delayed'),bg(pct(.13)+est),'Percentage estimate only, because no official NAV is available. Prices 11:05, calculated 11:20 IST. Coverage 95.8%. Portfolio 30 Nov 2026.'))}
+${box('After close: final for the day',e(tag('info','Final estimate'),bg(pct(.61)+est),'Prices 15:40, calculated 16:15 IST. Coverage 96.1%. Portfolio 30 Nov 2026. No more updates today.'))}
+${box('Loading',`<div class="panel"><div class="sk" style="width:35%"></div><div class="sk" style="width:55%;height:30px"></div><div class="sk"></div><div class="sk" style="width:80%"></div></div>`)}
+${box('Empty: filters match nothing',`<div class="panel">${ms('No funds match these filters')}<p class="muted" style="margin-bottom:12px">Category: Small Cap. AMC: Demo AMC Three.</p><span class="btn">Clear filters</span></div>`)}
+${box('Error: the request failed',`<div class="panel">${ms('This section could not be loaded')}<p class="muted" style="margin-bottom:12px">The rest of the page is unaffected. Reference 7f3a-21c9.</p><span class="btn">Try again</span></div>`)}
+</div></section>`);
+</script>
+</body>
+</html>

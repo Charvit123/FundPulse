@@ -84,3 +84,45 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 - [ ] Tests on PostgreSQL 17 through Docker: not run
 
 **Next module:** Fund holdings and the iNAV calculation on simulated data. Not started.
+
+## 2026-12-24: Module 3, UX, navigation and design system
+
+**Status:** Design complete and ready for Charvit's review. The module asks for approval before coding, so no frontend code was started.
+
+**Goal and scope:** Design of all public pages, navigation, states and visual system. Not included: API, backend, frontend code, admin screens, logo and legal text.
+
+**Dependencies:** `PRODUCT_REQUIREMENTS.md` and `SYSTEM_ARCHITECTURE.md` from Module 1. No Module 2 prompt has been submitted. This module does not depend on it.
+
+**Files created**
+
+- `docs/UI_UX_SPECIFICATION.md`
+- `docs/design/mockups.html`, a static design reference with invented data, and 6 images made from it
+
+**Files changed:** `README.md`, `frontend/frontend_details.md` and this file.
+
+**Main decisions** (all are in section 15 of the specification)
+
+- "Indicative NAV Tracker" is used instead of "Live NAV Tracker", following accepted decision A-3.
+- Estimates have their own colour, dashed border, `est.` suffix and 2 decimals. Official NAV has none of these.
+- Once a day's official NAV is published, that day's estimate becomes a comparison line.
+- The contribution list shows the part assumed for stocks without a price, so that it adds up.
+- No winner highlighting, scores or saved fund lists.
+
+**Checks run**
+
+- Contrast of 27 colour pairs calculated by script. All meet WCAG AA for their use.
+- Fund series colours checked by script for colour blindness: no failures, but 4 of 5 need direct labels or a table. The gain and loss pair is borderline, so signs and arrows are required.
+- Mockups rendered in Chromium at 1440 px and 360 px and inspected. A script found no overflowing panels or cells.
+- No application tests were run, because no application code changed.
+
+**Known limits:** no user testing. Section 14 of the specification lists data the API does not provide yet.
+
+**Credentials:** None required.
+
+**Completion**
+
+- [x] Specification covering all 14 requested items
+- [x] Mockups of the dashboard, tracker, fund estimate, overlap, phone layouts and states
+- [ ] Charvit's approval
+
+**Next module:** Frontend project setup, once its prompt is submitted. Not started.

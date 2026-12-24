@@ -6,4 +6,8 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 
 ## Entries
 
-No frontend changes yet.
+### 2026-12-24: Interface design (no code)
+
+- The design for all public pages is in `docs/UI_UX_SPECIFICATION.md`, with mockups in `docs/design/`.
+- No frontend project, component, dependency or API contract was created, and no frontend tests exist.
+- When coding starts, follow section 2 (official NAV versus estimate), section 8 (states) and section 9 (components). Section 14 lists the API data still needed.

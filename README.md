@@ -30,7 +30,7 @@ Run the tests with `./mvnw test`. They start their own PostgreSQL in Docker. Wit
 |---|---|
 | `backend/` | Spring Boot backend, and its [change log](backend/backend_details.md) |
 | `frontend/` | Future React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
-| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [API](docs/API_DOCUMENTATION.md) and [database schema](docs/DATABASE_SCHEMA.md) |
+| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [API](docs/API_DOCUMENTATION.md) and [database schema](docs/DATABASE_SCHEMA.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline
