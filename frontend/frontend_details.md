@@ -18,3 +18,12 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Estimates are shown on a solid blue field, published data on white. The font is Archivo, and navigation is in the header.
 - `docs/design/mockups.html` is a clickable reference. Do not copy its code into the application.
 - Still no frontend project, dependency, API contract or test.
+
+### 2026-12-25: Interface design, revision 3 (no code)
+
+- One green and gold design in matching light and dark themes replaces the blue design. Sections 2 to 7, 9, 10 and 15 of `docs/UI_UX_SPECIFICATION.md` changed.
+- Components must use role-named tokens and never check which theme is active (section 10.1).
+- Motion rules are in section 10.3. The pulse is only for current estimates, and reduced motion removes all animation.
+- Fonts are Source Serif 4 and Figtree, to be self-hosted. The mockup loads them from Google Fonts, which the product must not do.
+- `docs/design/mockups.html` is a clickable reference for both themes. Do not copy its code into the application.
+- Still no frontend project, dependency, API contract or test.

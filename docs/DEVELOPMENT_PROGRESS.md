@@ -158,3 +158,33 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 - [ ] Charvit's approval
 
 **Next module:** Frontend project setup, once its prompt is submitted. Not started.
+
+## 2026-12-25: Module 3, revision 3, matching light and dark themes
+
+**Status:** Ready for Charvit's review. No frontend code was started.
+
+**Request:** Charvit rejected the blue design ("it should be good colours and should be looks good to watch"), asked for a more elegant look with light animations, liked the dark and the green looks from three that were shown, and then asked for one light and one dark theme with matching colours.
+
+**What changed**
+
+- One green and gold colour family with a light and a dark theme. Layout, fonts, animations and the estimate card are identical in both.
+- Theme switch in the header. The first visit follows the device setting.
+- Light animations: cards fade in, chart lines draw, bars grow, and the latest estimate point pulses. All are off for people who ask for reduced motion.
+- Source Serif 4 and Figtree replace Archivo. Rounded cards replace full-width blocks.
+- The dashboard shows the median fund's day and an up/down gauge instead of a bar per fund. The fund page shows a sector ring and a contribution list instead of the holdings map.
+- All 11 pages, 4 fund tabs and the data states are drawn. The fund Overview tab, AMC pages and reference pages are only described.
+- Page scope, data rules, states and wording are unchanged.
+
+**Files changed:** `docs/UI_UX_SPECIFICATION.md`, `docs/design/` (all mockups), `frontend/frontend_details.md` and this file.
+
+**Checks run**
+
+- Text contrast of the 16 screens measured in Chromium in both themes at 1440 px. No text was below WCAG AA.
+- Colour-blindness check by script: compared-fund, sector and dark gain/loss colours passed. Light gain and loss are borderline, so signs and direction are required.
+- The 16 screens rendered in both themes at 1440, 820, 390 and 360 px: no script errors and no page-wide sideways scrolling.
+- Search, sorting, menus, overlap pairs, theme switch, remembered theme, device setting and reduced motion were exercised by script and worked.
+- No application tests exist or were run.
+
+**Known limits:** all data in the mockups is invented. No users have tested the design. Real accessibility testing needs the built interface.
+
+**Next:** no module is started. Frontend setup would follow when Charvit submits its prompt.
