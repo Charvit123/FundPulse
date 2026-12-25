@@ -161,7 +161,7 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 
 ## 2026-12-25: Module 3, revision 3, matching light and dark themes
 
-**Status:** Ready for Charvit's review. No frontend code was started.
+**Status:** Complete. Charvit approved the design on 2026-12-25 ("looks good"). No frontend code was started.
 
 **Request:** Charvit rejected the blue design ("it should be good colours and should be looks good to watch"), asked for a more elegant look with light animations, liked the dark and the green looks from three that were shown, and then asked for one light and one dark theme with matching colours.
 
