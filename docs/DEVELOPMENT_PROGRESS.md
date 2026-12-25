@@ -126,3 +126,35 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 - [ ] Charvit's approval
 
 **Next module:** Frontend project setup, once its prompt is submitted. Not started.
+
+## 2026-12-25: Module 3, revision 2 of the design
+
+**Status:** Ready for Charvit's review. No frontend code was started.
+
+**Request:** Charvit: "design should be looks impressive not just regular design", and "no reference just do design on yourself but should be attractive".
+
+**What changed**
+
+- Estimates now sit on a solid blue field, and published data on white. Blue is used for nothing else apart from the logo.
+- New signature graphics: a bar for every fund on the dashboard, a holdings map, contribution steps, and bands joining shared stocks.
+- Very large figures and headlines in Archivo, replacing IBM Plex Sans. Full-width blocks replace bordered cards.
+- Header menus replace the sidebar, so charts get the full width. The same 11 pages remain.
+- Page scope, data rules, states and wording are unchanged.
+
+**Files changed:** `docs/UI_UX_SPECIFICATION.md`, `docs/design/` (all mockups), `frontend/frontend_details.md` and this file. `mockups.html` is now a clickable, responsive preview with invented data. It is a design reference, not application code.
+
+**Checks run**
+
+- Contrast of 24 colour pairs calculated by script. All meet WCAG AA for their use.
+- Colour-blindness check: the fund series passed, with yellow needing labels. Gain and loss are borderline on white and on blue, so signs, arrows and direction are required.
+- The preview was rendered in Chromium at 1440, 820, 390 and 360 px, with no script errors and no sideways scrolling. At 360 px, the text of three small holdings tiles is slightly cut off. The specification handles this by combining small tiles.
+- No application tests were run, because no application code changed.
+
+**Credentials:** None required.
+
+**Completion**
+
+- [x] Redesign and specification
+- [ ] Charvit's approval
+
+**Next module:** Frontend project setup, once its prompt is submitted. Not started.

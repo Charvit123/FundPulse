@@ -10,6 +10,8 @@
 
 Choices made in this module are marked **[UX-n]** and listed in section 15. The mockups show layout and hierarchy. Where a mockup and this text differ, the text wins.
 
+**Revision 2, 2026-12-25.** Charvit found the first version too ordinary and asked for an impressive, attractive design. The look, header, estimate treatment and main charts changed. Page scope, data rules, states and wording did not.
+
 ---
 
 ## 1. What the interface must achieve
@@ -29,14 +31,14 @@ This is the most important rule in the design, so it uses several signals at onc
 | Signal | Official NAV | Estimate (iNAV) |
 |---|---|---|
 | Label | "Official NAV" | "Estimate", "Estimated movement" or "Indicative NAV" |
-| Text on the value | None | `est.` after every value, including tooltips and tables |
-| Colour | Ink on white | Violet label and pale violet background. Violet is used for nothing else |
-| Border | Solid | Dashed |
+| Text on the value | None | `est.` after every fund value, including tooltips. Tables of parts, such as stock contributions, say "Estimated" in their heading |
+| Surface | White paper, black ink | **A solid blue field with white text.** Apart from the logo, this blue is used for nothing else |
+| Label shape | Outlined pill | White filled pill |
 | Precision | As published, usually 4 decimals | 2 decimals, so it does not look more exact than it is **[UX-1]** |
 | Headline figure | Rupee NAV | Percentage movement. The rupee value is secondary |
 | Date or time | NAV date | Price time and calculation time |
 | Mandatory disclaimer | Not needed | Always visible in the same panel or directly above the table |
-| Chart | Ink, filled point | Violet, hollow point |
+| Chart | Black line on white | White line on the blue field |
 
 **Rules**
 
@@ -56,6 +58,8 @@ This is the most important rule in the design, so it uses several signals at onc
 | Holiday or weekend | Latest NAV | "Market closed. The next estimate is expected on ..." and nothing new |
 
 All expected times come from the server, because session times change.
+
+The rule in one sentence: **if it is on blue, it is an estimate; if it is on white, it was published.** The field also shows quality. It loses its colour when an estimate is stale, and becomes an empty dashed outline when an estimate is withheld.
 
 ![Fund estimate](design/fund.png)
 
@@ -79,20 +83,20 @@ The server decides the status. The interface only displays it. A badge always ha
 
 | API status | Badge | Colour | Meaning shown to the user |
 |---|---|---|---|
-| `CURRENT` | Up to date | Blue-grey | Within its normal schedule. Shown only in freshness tables |
-| `DELAYED` | Delayed | Blue-grey | Normal for this feed. Not a warning |
+| `CURRENT` | Up to date | Grey | Within its normal schedule. Shown only in freshness tables |
+| `DELAYED` | Delayed | Grey | Normal for this feed. Not a warning |
 | `PARTIAL` | Partial coverage | Amber | Some stocks have no usable price |
-| `STALE` | Stale | Amber | Updates have stopped. The value turns grey, keeps its sign and loses its arrow |
-| `WITHHELD` | Withheld | Red | A quality rule failed. No number is shown |
-| `UNAVAILABLE` | Not available, or Not licensed | Blue-grey | Never received or not permitted |
+| `STALE` | Stale | Amber | Updates have stopped. The blue field turns grey. The value keeps its sign and loses its arrow |
+| `WITHHELD` | Withheld | Black outline | A quality rule failed. No number is shown, and the field is an empty dashed outline |
+| `UNAVAILABLE` | Not available, or Not licensed | Grey | Never received or not permitted |
 
-"Final estimate" is a session label rather than a status, in blue-grey. If several apply, one badge shows in this order: Withheld, Not available, Stale, Partial, Final, Delayed. The delay is still stated in words, so a Partial badge never hides it.
+"Final estimate" is a session label rather than a status, outlined in white on the field. If several apply, one badge shows in this order: Withheld, Not available, Stale, Partial, Final, Delayed. The delay is still stated in words, so a Partial badge never hides it.
 
 ![States](design/states.png)
 
 ### 3.2 Demo data
 
-While the API returns `demo: true`, a dark bar reading "Demo data, not real funds" stays at the top of every page. It cannot be dismissed. The price source also reads "Simulated prices". Demo is separate from the statuses above: simulated data can also be stale or partial.
+While the API returns `demo: true`, a yellow bar reading "Demo data, not real funds" stays at the top of every page. It cannot be dismissed. The price source also reads "Simulated prices". Demo is separate from the statuses above: simulated data can also be stale or partial.
 
 ## 4. Application shell and navigation
 
@@ -104,7 +108,7 @@ AppShell
 │   ├── Brand               links to Dashboard
 │   ├── GlobalSearch
 │   └── SessionStatus       market session, price time, delay
-├── PrimaryNav              sidebar, drawer or bottom bar
+├── PrimaryNav              header menus, or bottom bar
 ├── Main
 │   ├── PageHeader          breadcrumb, title, purpose, actions
 │   └── page content
@@ -113,7 +117,7 @@ AppShell
 
 ### 4.1 Menu
 
-The 11 items from `INSTRUCTIONS.md` are kept and grouped, because a flat list of 11 is slow to scan **[UX-3]**.
+The 11 items from `INSTRUCTIONS.md` are kept and grouped, because a flat list of 11 is slow to scan **[UX-3]**. The header shows Dashboard and four menus: Estimates, Funds, Compare and Market. This leaves the full page width for data. Menus open on click, Enter or hover, and close with Escape. The footer lists every page, so nothing is reachable only through a menu.
 
 | Group | Item | Route |
 |---|---|---|
@@ -159,21 +163,27 @@ Answers: what is moving today, and how current is the data?
 
 ```
 DashboardPage
-├── EstimatedMoversPanel        Gate C
+├── EstimateHero                Gate C, full width on the blue field
+│   ├── headline                "31 of 46 funds are estimated to be up today"
 │   ├── EstimateDisclaimer
-│   ├── MoverTable              largest estimated rises, up to 5
-│   ├── MoverTable              largest estimated falls, up to 5
+│   ├── PulseChart              one bar per fund, largest rise to largest fall
+│   ├── MoverList               largest estimated rises, up to 3
+│   ├── MoverList               largest estimated falls, up to 3
 │   └── link to tracker, with counts of shown and withheld funds
-├── CategoryReturnsPanel        Gate A
-├── SectorSummaryPanel          Gate B
-└── DataFreshnessPanel          prices, NAV, portfolios, benchmarks
+├── CategoryReturns             Gate A, on white: a circle per plan, a line for the median
+├── SectorsToday                Gates B and C, on the blue field
+└── DataAges                    prices, NAV, portfolios and benchmarks, as large ages
 ```
 
-- Only funds that meet the coverage rule can appear as movers. Zero movement appears in neither list.
+- **The pulse** is the signature graphic, and the source of the logo. It shows the whole market and its extremes at once. Hover, touch or arrow keys name each fund, and selecting a bar opens it. The bars are also available as a table.
+- **The headline** is written from the data, with fixed templates: mostly up, mostly down, mixed, waiting for the first estimate, final for the day, and closed. It counts funds and never explains why or gives advice.
+- **With more than 120 funds**, bars would be too thin. The pulse then groups funds into equal steps of movement, and says so.
+- Only funds that meet the coverage rule can appear as movers. Zero movement appears in neither list, and is drawn as a thin line in the pulse.
 - Category returns use the median of Direct Growth plans and show the number of funds.
 - The sector summary shows the estimated movement of up to 5 sectors with the highest combined weight.
+- Data ages are large because they are part of the message: "Fund portfolios are 24 days old". The exact date is directly below.
 - Freshness shows public status only. Provider errors and job details stay in admin.
-- If a gate is closed, its panel is left out and the next one moves up.
+- If Gate C is closed, the hero is left out and category returns lead the page. Other closed panels are left out and the next one moves up.
 
 ![Dashboard](design/dashboard.png)
 
@@ -240,8 +250,9 @@ EstimateTab
 ├── OfficialNavValue | IndicativeNavValue
 ├── EstimateDisclaimer
 ├── EstimateFacts               coverage, portfolio date, price times, calculated, source, method
-├── IntradayEstimateChart       stored estimates only, gaps left open
-├── ContributionTable           section 6.3
+├── IntradayEstimateChart       in the estimate field, stored estimates only, gaps left open
+├── HoldingsMap                 section 6.3
+├── ContributionSteps           section 6.3
 └── UnpricedHoldings            missing, stale, suspended, unmapped, each with weight and reason
 ```
 
@@ -249,7 +260,7 @@ EstimateTab
 
 ```
 TrackerPage
-├── PageHeader                  calculation time, next expected, Pause updates
+├── PageHeader                  on the blue field: calculation time, next expected, Pause updates
 ├── EstimateDisclaimer          directly above the table
 ├── FilterBar                   search, category, AMC, plan for the NAV shown, status
 ├── StatusCounts                "10 funds: 6 delayed, 2 partial, 2 withheld"
@@ -270,6 +281,8 @@ TrackerPage
 | Portfolio | Disclosure date |
 | Status | Badge |
 
+- **The blue field runs from the header down through the estimate columns**, so the estimates read as one block beside the white, published facts. Withheld rows are visible gaps in it.
+- **Bars** in the movement column share one scale, so rows can be compared without reading each number.
 - **One row per scheme**, because every plan shares the same estimated percentage. The plan filter changes only the rupee columns, and defaults to Direct Growth.
 - **Default order** is estimated movement, high to low, and the header says so. Withheld funds are always last, whatever the direction.
 - **A withheld row** replaces both estimate cells with the reason, in words.
@@ -347,16 +360,19 @@ ComparePage
 OverlapPage
 ├── FundPicker
 ├── DateNotice                  only if portfolio dates differ
-├── OverlapMatrix               every pair
+├── PairList                    every pair, highest first, up to 10
+├── SharedWeightChart           the selected pair
 └── CommonStocksTable           stock, held by, weight in each fund
 ```
 
 ![Overlap](design/overlap.png)
 
-- **The matrix** answers "which of these are alike". It shows the percentage in every cell, on a single-hue blue scale from 0 to 100% that does not rescale to the data.
-- **Selecting a cell** filters the stock table to that pair and adds the counted (smaller) weight. With two funds, one large percentage replaces the matrix.
-- **The stock table** shows weights with small bars on one shared scale, sorted by combined weight.
-- No Venn diagram is used. It would show the number of shared stocks, while the metric is shared weight, and it becomes unreadable at four funds **[UX-7]**.
+- **The pair list** answers "which of these are alike". Every pair shows its percentage and a bar on a fixed scale from 0 to 100%.
+- **The chart** shows the selected pair as two columns of 100% each. A yellow band joins each stock held by both, with its weight on each side. Grey is everything not shared. The largest shared weight is at the top.
+- The page opens with the highest pair selected. The selected pair is stored in the URL.
+- **The stock table** follows below for all selected funds. It is also the accessible form of the chart, and is not drawn in the mockup.
+- When more than 12 stocks are shared, the smallest are combined as "8 more shared stocks".
+- No Venn diagram is used. It would show the number of shared stocks, while the metric is shared weight **[UX-7]**.
 - High overlap is described, never judged. The page does not say "too much".
 
 ### 5.9 Sector Analysis
@@ -436,10 +452,10 @@ The dashboard shows short lists and this page shows complete ones. They use the 
 
 ### 6.1 General rules
 
-- **Library:** Lightweight Charts for time series, with its attribution notice. HTML and SVG for bars and the matrix.
+- **Library:** Lightweight Charts for time series, with its attribution notice. HTML and SVG for everything else.
 - **One vertical axis.** The unit is printed on the axis.
 - **Gaps stay open.** Missing points are never joined by a line. A gap in the day's estimates is shaded and explained.
-- **Lines** are 2 px, with thin horizontal grid lines and no area fill.
+- **Lines** are 2.5 to 3.5 px, with no area fill. Large charts have thin horizontal grid lines.
 - **Series are labelled directly** at the line end, as well as in the legend when there are two or more.
 - **Every chart has a title, a one-line description and "View as table".** The table is real HTML with the same values.
 - Hover and touch show a crosshair with exact values. Arrow keys move the crosshair when the chart has focus.
@@ -451,43 +467,53 @@ The dashboard shows short lists and this page shows complete ones. They use the 
 |---|---|
 | How did it move today? | Line, percentage, zero line always visible |
 | How has NAV grown? | Line, rupees or growth of 100 |
-| Which stocks moved the estimate? | Bars left and right of zero |
+| How are all funds moving? | Pulse: one bar per fund |
+| Which stocks moved the estimate? | Holdings map, then contribution steps |
+| How do categories compare? | A circle per plan, with the median |
 | What does the fund own? | Sorted horizontal bars |
-| How alike are these funds? | Matrix with numbers |
+| How alike are these funds? | Pair list, and bands joining shared stocks |
 | How far did it fall? | Line below zero |
 | How good are the estimates? | Error over time, and a scatter against official change |
 
 ### 6.3 Stock contribution
 
-`ContributionTable` shows the 5 largest rises and 5 largest falls, then:
+Two graphics sit side by side, because they answer different questions.
 
-1. All other priced stocks, combined.
+**`HoldingsMap`: what does the fund hold, and how is each stock doing?** Each tile is a stock. Its area is the weight and its colour is the stock's movement today, in fixed steps of 0.1%, 0.4% and 0.8%. The number is always printed. A stock without a price is a dashed, empty tile. Cash has an outline. Tiles too small for their text are combined into "Other holdings", which opens the table.
+
+**`ContributionSteps`: how do the stocks add up?** Each bar starts where the previous one ended, and the last bar is the estimate. It shows the 5 largest rises, all other priced stocks combined, and the 5 largest falls, then:
+
+1. All other falls, combined, when there are more than 5.
 2. **Assumed for stocks without a price**, with a hatched bar.
 3. Cash and equivalents, assumed unchanged.
 4. The total, which equals the estimated movement.
 
 Row 2 matters. Method `EQ-1` assumes that unpriced equity moves like the priced average. Without this row the stocks would not add up to the estimate, and the assumption would be hidden **[UX-8]**.
 
+"View as table" replaces both graphics with one table of the same values.
+
 Values are percentage points with 3 decimals. Each stock shows its weight and its movement today. The weight is the one used in the calculation, moved forward from the disclosure date; opening the row also shows the disclosed weight and its date. "Show all holdings" expands the list.
 
 ## 7. Responsive behaviour
 
-| | Phone, 360 to 767 px | Tablet, 768 to 1199 px | Desktop, 1200 px and up |
+| | Phone, 360 to 760 px | Tablet, 761 to 1080 px | Desktop, 1081 px and up |
 |---|---|---|---|
-| Navigation | Bottom bar: Dashboard, Tracker, Explore, Compare, Menu | Menu button opens a drawer | Sidebar, 232 px |
-| Search | Button opens a full-screen search | Field in header | Field in header |
-| Page margin | 16 px | 24 px | 32 px, content up to 1280 px wide |
+| Navigation | Bottom bar: Dashboard, Tracker, Explore, Compare, Menu | Same bottom bar | Header menus |
+| Search | Button opens a full-screen search | Same | Field in header |
+| Page margin | 16 px | 24 px | At least 24 px, content up to 1376 px wide. Blue fields always reach the screen edge |
 | Official NAV and estimate | Stacked, official first | Side by side | Side by side |
-| Fund and tracker lists | Cards | Table, fewer columns | Full table |
+| Tracker | Facts on the left, blue estimate column on the right | Same, with bars | Full table |
+| Other fund lists | Cards | Table, fewer columns | Full table |
 | Filters | Full-screen sheet | Wrapping row | One row |
 | Comparison | One block per metric, listing each fund | Table with sticky first column | Table |
-| Overlap matrix | List of pairs, highest first | Matrix | Matrix |
+| Overlap | Pair list, then chart | Pair list, then chart | Side by side |
+| Pulse | All funds, 220 px high | 300 px | 300 px |
 | Charts | 220 px high, fewer axis labels | 260 px | 280 px |
 
 ![Phone](design/phones.png)
 
 - **Nothing important is dropped on a phone.** Estimates keep the disclaimer, coverage, portfolio date, price time and calculation time. The header shows the session, and the page header shows price time and delay.
-- On tablets the tracker moves Coverage and Portfolio under the fund name. Both stay visible.
+- On phones and tablets the tracker moves official NAV, coverage and portfolio date under the fund name. All stay visible.
 - Tabs scroll sideways with a fade at the edge, and the active tab is always scrolled into view.
 - Touch targets are at least 44 × 44 px on phones, and at least 24 × 24 px elsewhere.
 - Pages work at 200% text size, and at 400% zoom without sideways scrolling. Wide data tables scroll inside their own region.
@@ -506,7 +532,7 @@ States apply to each **panel**, not the whole page. One failed request never bla
 | **Error** | Keep any earlier data, marked stale. Otherwise show a message, retry and reference number | "This section could not be loaded" |
 | **Offline** | Notice at the top. Data on screen stays with its time | "You are offline. Showing data from 11:20 IST" |
 | **Rate limited (429)** | Wait for `Retry-After`, then retry once | "Too many requests. Trying again in 20 seconds" |
-| **Stale** | Value in grey, amber badge, last time, reason | "New prices are not arriving" |
+| **Stale** | Grey field, white value, amber badge, last time, reason | "New prices are not arriving" |
 | **Partial** | Value shown, amber badge, what is missing | "2 stocks have no usable price" |
 | **Withheld** | No value. The failing rule and its limit | "Only 78.1% of the fund's equity has a usable price. At least 85% is needed" |
 | **Unavailable** | One plain sentence, no retry button | "Benchmark data is not licensed yet" |
@@ -532,7 +558,9 @@ States apply to each **panel**, not the whole page. One failed request never bla
 | `FilterBar`, `ActiveFilters` | Filters stored in the URL | |
 | `FundPicker` | Search and select 2 to 5 funds | Refuses a sixth with a message |
 | `ChartFrame` | Title, description, table switch, attribution, states | A chart cannot be used without a table |
-| `BarRow`, `OverlapMatrix` | Weights, contributions, overlap | Number always printed |
+| `EstimateField` | The blue surface | The only component that may use the `field` colour. Needs an `EstimateDisclaimer` in the same view |
+| `PulseChart`, `HoldingsMap`, `ContributionSteps`, `SharedWeightChart` | Signature graphics | Number always printed or reachable by keyboard, table view required |
+| `BarRow` | Weights and changes | Number always printed |
 | `MetricCard` | Metric, meaning, period and assumptions | Requires period and observation count |
 | `Notice` | Information or warning in the page | |
 | `PanelState` | Loading, empty, error, unavailable | Used by every panel |
@@ -552,61 +580,68 @@ IndicativeNavValue
 
 ## 10. Visual design
 
-The look is calm and dense: white panels on light grey, one blue for actions, and violet kept for estimates. Colour carries meaning, so there is no decorative colour, gradient or illustration.
+**The idea: estimates live on a field of blue, published facts live on white paper.** The rule that matters most in the product is also its most striking visual feature. Everything else stays quiet so that it works: black ink, white space, very large figures, and full-width blocks instead of rows of bordered cards.
+
+- **Lead with the finding.** Pages with a clear answer open with it as a headline, not with a label.
+- **One large graphic per page**, made from the page's own data. There are no stock illustrations or decoration.
+- **Large contrast in size.** The main figure is up to 92 px, next to 13 to 15 px detail.
+- **Flat colour.** No gradients, glow or glass effects.
 
 ### 10.1 Colours
 
 | Token | Value | Use | Contrast |
 |---|---|---|---|
-| `page` | `#F6F7F9` | Page background | |
-| `surface` | `#FFFFFF` | Panels, tables | |
-| `ink` | `#16202B` | Main text, demo bar | 16.5 on white |
-| `muted` | `#55616E` | Secondary text | 6.3 on white, 5.7 on `estimate-soft` |
-| `line` | `#DDE2E8` | Dividers, grid lines | Decorative |
-| `control` | `#7B8794` | Input and button borders, zero lines | 3.7 on white |
-| `accent` | `#0B5CAD` | Links, main buttons, active menu item, focus ring | 6.7 on white |
-| `accent-soft` | `#E8F1FB` | Active menu background | |
-| `estimate` | `#6B3FC4` | Estimate label and line only | 6.7 on white |
-| `estimate-soft` | `#F5F1FD` | Estimate background | |
-| `estimate-line` | `#9A7BD8` | Dashed estimate border | 3.4 on white |
-| `gain` | `#0A7340` | Positive change | 5.9 on white, 5.3 on `estimate-soft` |
-| `loss` | `#B42318` | Negative change | 6.6 on white, 5.9 on `estimate-soft` |
-| `warning`, `warning-soft` | `#7A4A00`, `#FFF3D6` | Stale, partial, notices | 6.8 together |
-| `info`, `info-soft` | `#35506B`, `#EAF0F6` | Delayed, neutral status | 7.3 together |
-| `error`, `error-soft` | `#B42318`, `#FDECEA` | Withheld, failed | 5.8 together |
+| `paper` | `#FFFFFF` | Page background, published data | |
+| `ink` | `#111114` | Text, main buttons, active menu item, footer | 18.8 on white |
+| `muted` | `#5A5A64` | Secondary text | 6.8 on white |
+| `line` | `#DEDEE2` | Dividers, parts not shared | Decorative |
+| `control` | `#85858F` | Input borders | 3.7 on white |
+| `wash` | `#F3F3F1` | Quiet sections, neutral badges | |
+| `field` | `#2417C4` | **Estimates only**, and the logo | White on it: 10.5 |
+| `field-soft` | `#CFCBFF` | Secondary text on the field | 6.8 on field |
+| `field-edge` | `#8A83F0` | Dividers and zero lines on the field | 3.3 on field |
+| `field-stale` | `#54557A` | Field of a stale estimate | White on it: 7.1 |
+| `gain`, `loss` | `#0A7340`, `#B42318` | Changes on white | 5.9, 6.6 |
+| `field-gain`, `field-loss` | `#7DF0BE`, `#FFA392` | Changes on the field | 7.6, 5.5 |
+| `mark` | `#FFD84D` | Shared stocks, selected pair, demo bar | Ink on it: 13.6 |
+| `warning`, `warning-soft` | `#7A4A00`, `#FFF0C2` | Stale, partial, notices | 6.6 together |
 
-**Fund series, in fixed order:** blue `#257DE0`, orange `#F47230`, aqua `#00B894`, yellow `#F2A600`, pink `#EE7FAC`. This is the maximum of five compared funds. The order passed a colour-blindness check for neighbouring series. Orange, aqua, yellow and pink have less than 3:1 contrast on white, so **direct labels and the table view are required**.
+Links are ink and underlined. Fund names in lists are bold and underline on hover or focus. Blue is never used for links or buttons, because it would weaken its meaning.
 
-**Overlap scale:** `#CCE3FD`, `#84B9F3`, `#338CED`, `#1B64BE`, `#0E3D7E`, in steps of 20 percentage points. The number is always printed.
+**Holdings map:** gains `#0E7A63`, `#3DBE93`, `#7DF0BE`; losses `#A8324A`, `#E8705F`, `#FFA392`; almost unchanged `#4A3FD6`. Text is white on the darkest step and on the neutral, and ink on the others. All pass 4.5:1.
 
-**Red and green are hard to tell apart for some readers** (the check gave a borderline result). A sign and arrow are therefore always present, and bars also use direction. Red as a loss is a number. Red as an error is always a badge with an icon.
+**Fund series, in fixed order:** orange `#E8590C`, teal `#0B9E9A`, yellow `#F2A600`, pink `#D6438A`, olive `#5C8A00`. This is the maximum of five compared funds. The order passed a colour-blindness check for neighbouring series. Yellow has less than 3:1 contrast on white, so **direct labels and the table view are required**.
+
+**Red and green are hard to tell apart for some readers.** Both pairs gave a borderline result in the check. A sign and arrow are therefore always present, and bars also use direction.
 
 Only a light theme is planned for the MVP. Tokens are named by role, so a dark theme can be added later **[UX-9]**.
 
 ### 10.2 Typography
 
-**IBM Plex Sans**, served from our own site under its SIL Open Font Licence, so no visitor data goes to a font service. It has a ₹ symbol, and its digits have equal width, which keeps columns aligned. The fallback is the system sans font **[UX-10]**.
+**Archivo**, one variable font with adjustable width, under the SIL Open Font Licence. Headlines and figures use its wider, heavier cut, and text uses the normal one. It has a ₹ symbol and equal-width digits, which must be switched on with `tabular-nums`. The product serves the font itself, so no visitor data goes to a font service. The fallback is the system sans font **[UX-10]**.
 
-| Style | Size / line height | Weight |
+| Style | Size / line height | Weight and width |
 |---|---|---|
-| Page title | 24 / 32 px (20 / 28 on phones) | 600 |
-| Panel title | 16 / 24 | 600 |
-| Main figure | 30 / 38 (24 / 32 on phones) | 600 |
-| Body and table | 14 / 20 | 400 |
-| Table header | 13 / 18 | 550 |
-| Notes, disclaimer | 13 / 18 | 400 |
-| Badge, sub-line | 12 / 18 | 550 or 400 |
+| Page headline | 32 to 60 px / 1.02 | 750, 112% |
+| Main figure | 40 to 92 px / 1.0 (52 on phones) | 750, 112% |
+| Section title | 22 to 28 px / 1.15 | 750, 112% |
+| Movement in a table | 21 / 22 | 700, 108% |
+| Body and table | 15 / 22 | 400 |
+| Fund name | 16 / 22 | 650 |
+| Disclaimer | 14 / 20 | 400 |
+| Notes, badges, table header | 13 / 18 | 400 or 600 |
 
-Sizes are set in `rem`. Nothing is smaller than 12 px. The disclaimer uses main text colour, not grey.
+Sizes are set in `rem`. Nothing is smaller than 13 px. The disclaimer uses the main text colour of its surface, not the secondary one.
 
 ### 10.3 Spacing and shape
 
-- **Spacing scale:** 4, 8, 12, 16, 24, 32, 48 px. Panels have 16 to 20 px padding and 16 px between them.
-- **Corners:** 8 px for panels, 6 px for controls, 4 px for badges.
-- **Borders, not shadows.** Shadows are used only for menus, drawers and dialogs.
-- **Table rows** have 9 px vertical padding and thin dividers, with no zebra stripes.
-- **Focus ring:** 2 px `accent`, 2 px away from the element, never removed.
-- **Motion:** 150 ms for drawers and menus. Values and charts do not animate. `prefers-reduced-motion` removes the rest.
+- **Spacing scale:** 4, 8, 12, 16, 24, 32, 48, 64 px.
+- **Full-width blocks** separate sections, not bordered cards. White, blue, `wash` and ink blocks meet edge to edge.
+- **Corners:** square for blocks and charts, 14 px for standalone cards, fully round for buttons, filters and badges.
+- **No shadows.** Menus have an ink border.
+- **Table rows** have 13 px vertical padding and thin dividers, with no zebra stripes.
+- **Focus ring:** 3 px, ink on white and white on the field, 2 px away from the element, never removed.
+- **Motion:** the pulse grows from its zero line once, in under 1 second, on first load only. Updated values change without animation. Menus take 150 ms. `prefers-reduced-motion` removes all of it.
 - **Icons:** Lucide, 16 or 20 px, always with a word except for Close and the ▲▼ arrows, which have hidden text.
 
 ### 10.4 Number and date formats
@@ -675,6 +710,8 @@ These needs came out of the design. They are input for the API module, not a con
 | Reasons for gaps in the day's estimates | Intraday chart |
 | Scheme-level list with a chosen plan for rupee values | Tracker |
 | Status counts for the filtered list | Tracker |
+| Movement of every eligible fund in one response, and counts of up, down and unchanged | Dashboard headline and pulse |
+| Plan returns by category, with the median | Category circles |
 | Coverage limits, so the interface does not hard-code 85% and 95% | Messages |
 | Common start and end dates | Comparison, performance |
 
@@ -686,20 +723,22 @@ The current backend provides stock prices and their feed status only (`/api/v1/m
 |---|---|---|
 | UX-1 | Rupee estimates have 2 decimals | 4 decimals matches the official NAV, but suggests precision that has not been measured. The API keeps full precision |
 | UX-2 | Once the official NAV for a day is published, that day's estimate becomes a comparison line | Keeping both prominent shows two answers for one day |
-| UX-3 | Grouped sidebar | A top menu cannot fit 11 items without hiding some |
+| UX-3 | Header with four grouped menus, and all pages in the footer | A sidebar shows every page at once, but takes 232 px from every chart and makes the site look like an admin tool. Revised on 2026-12-25 |
 | UX-4 | Menu pages cover many funds, fund tabs cover one | Full charts in both would duplicate pages |
 | UX-5 | Selected funds live only in the URL | Saving them would become a watchlist, which needs separate approval |
 | UX-6 | No winner highlighting or scores | Could read as a recommendation (Q-3) |
-| UX-7 | Matrix and table for overlap | Venn diagrams show counts, not weight |
+| UX-7 | Pair list and joined columns for overlap | A Venn diagram shows counts, not weight. A matrix is compact but plain, and does not show which stocks are shared |
 | UX-8 | The assumed part of the estimate has its own row | Hiding it would make the numbers not add up |
 | UX-9 | Light theme only at first | Two themes double visual testing. Tokens allow it later |
-| UX-10 | IBM Plex Sans, self-hosted | System fonts need no download, but digits and ₹ vary between devices |
+| UX-10 | Archivo, self-hosted | System fonts need no download, but look generic, and digits and ₹ vary between devices |
+| UX-11 | A solid blue field for every estimate | A coloured label and border was correct but easy to overlook and looked ordinary |
+| UX-12 | The headline is a finding from the data | A page title such as "Dashboard" says nothing. Fixed templates keep it neutral |
 
 **Assumptions:** the disclosure age is highlighted from day 36, and the refresh and coverage values come from Module 1. None has been tested with users.
 
 **Not covered here:** admin screens, logo and brand identity, final legal text, and marketing pages.
 
-**Limits:** no user testing has been done. Contrast was calculated and the mockups were viewed at 1440 px and 360 px. Real accessibility testing needs the built interface.
+**Limits:** no user testing has been done. Contrast was calculated and the mockups were rendered at 1440, 820, 390 and 360 px. Real accessibility testing needs the built interface.
 
 ## 16. Coverage of the module request
 
