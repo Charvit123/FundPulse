@@ -1,0 +1,103 @@
+import { config } from './env';
+
+const TIMEOUT_MS = 15_000;
+
+export type ApiErrorKind = 'network' | 'timeout' | 'http' | 'invalid-response';
+
+interface ApiErrorDetails {
+  status?: number;
+  /** Text written by the server for the reader (RFC 9457 `detail`). */
+  detail?: string;
+  retryAfterSeconds?: number;
+  cause?: unknown;
+}
+
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+  readonly status?: number;
+  readonly detail?: string;
+  readonly retryAfterSeconds?: number;
+
+  constructor(kind: ApiErrorKind, message: string, details: ApiErrorDetails = {}) {
+    super(message, { cause: details.cause });
+    this.name = 'ApiError';
+    this.kind = kind;
+    this.status = details.status;
+    this.detail = details.detail;
+    this.retryAfterSeconds = details.retryAfterSeconds;
+  }
+}
+
+export interface ApiGetOptions<T> {
+  /** Checks the body and returns it typed. It must throw when a required field is missing. */
+  parse: (body: unknown) => T;
+  params?: Record<string, string | number | boolean | undefined>;
+  signal?: AbortSignal;
+}
+
+/** Public endpoints are read-only, so GET is the only method offered. */
+export async function apiGet<T>(path: `/${string}`, options: ApiGetOptions<T>): Promise<T> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+
+  let response: Response;
+  let body: unknown;
+  try {
+    response = await fetch(buildUrl(path, options.params), {
+      headers: { Accept: 'application/json' },
+      credentials: 'omit',
+      signal,
+    });
+    body = await readJson(response);
+  } catch (cause) {
+    // A cancelled request is not a failure. The caller has already moved on.
+    if (options.signal?.aborted) throw cause;
+    if (timeout.aborted) throw new ApiError('timeout', `GET ${path} timed out`, { cause });
+    throw new ApiError('network', `GET ${path} could not reach the server`, { cause });
+  }
+
+  if (!response.ok) {
+    throw new ApiError('http', `GET ${path} returned ${response.status}`, {
+      status: response.status,
+      detail: readDetail(body),
+      retryAfterSeconds: readRetryAfter(response.headers.get('Retry-After')),
+    });
+  }
+
+  try {
+    return options.parse(body);
+  } catch (cause) {
+    throw new ApiError('invalid-response', `GET ${path} returned an unexpected body`, { cause });
+  }
+}
+
+function buildUrl(path: string, params: ApiGetOptions<unknown>['params'] = {}): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(name, String(value));
+  }
+  const text = query.toString();
+  return `${config.apiBaseUrl}${path}${text ? `?${text}` : ''}`;
+}
+
+/** Undefined when the body is not JSON, such as an HTML error page from a proxy. */
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function readDetail(body: unknown): string | undefined {
+  if (typeof body !== 'object' || body === null || !('detail' in body)) return undefined;
+  return typeof body.detail === 'string' ? body.detail : undefined;
+}
+
+function readRetryAfter(header: string | null): number | undefined {
+  if (!header) return undefined;
+  if (/^\d+$/.test(header)) return Number(header);
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? undefined : Math.max(0, Math.ceil((date - Date.now()) / 1000));
+}

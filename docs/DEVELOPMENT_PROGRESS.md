@@ -188,3 +188,40 @@ The `docs/` location is part of the proposal. Charvit decided on 2026-12-24 to k
 **Known limits:** all data in the mockups is invented. No users have tested the design. Real accessibility testing needs the built interface.
 
 **Next:** no module is started. Frontend setup would follow when Charvit submits its prompt.
+
+## 2026-12-25: Module 4, Frontend foundation
+
+**Status:** Complete.
+
+**Goal and scope:** The React application, theme, navigation, shared components, error and empty states, and test setup. Not included: fund features, charts, authentication and anything personal.
+
+**Dependencies:** the approved design (Module 3, revision 3) and the existing price status endpoint. No Module 2 prompt was submitted, and this module does not depend on one.
+
+**Files:** the application in `frontend/`. `README.md`, `docs/SYSTEM_ARCHITECTURE.md` (one version note), `docs/UI_UX_SPECIFICATION.md` (status line) and `frontend/frontend_details.md` were updated. The backend did not change.
+
+**Main decisions**
+
+- Header menus, not a sidebar, following approved decision UX-3.
+- Pages without data say "This page is not built yet". No example figures appear outside `/design-system`.
+- The header uses the real price status instead of a mock.
+
+**Checks run on 2026-12-25** (Node 22.24, Linux)
+
+- `npm run check`: formatting, lint and types clean, 71 of 71 unit and component tests passed, production build succeeded (122 kB of script, compressed).
+- `npm run e2e`: 30 of 30 browser tests passed in Chromium. They include automated WCAG 2.2 AA checks of 4 pages in both themes at 360 and 1440 px, and a check for sideways overflow at 6 widths from 320 to 1440 px.
+- Started with the real backend on simulated prices: the header showed the demo label, session, price time and delay from the API.
+- Not run on Windows or Node 24.
+
+Structure, decisions and limits are in `frontend/frontend_details.md`.
+
+**Credentials:** None required.
+
+**Completion**
+
+- [x] Project setup, environment settings, linting, formatting and tests
+- [x] Theme, shell, navigation and responsive layout
+- [x] Buttons, inputs, table, cards, badges, tooltip, skeletons, error and empty states
+- [x] Documentation
+- [ ] Real screen reader, Firefox and Safari: not tested
+
+**Next module:** the next backend step on record is fund holdings and the iNAV calculation on simulated data, which the first real pages need. Not started.

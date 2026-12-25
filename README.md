@@ -8,7 +8,7 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). There is no frontend and no iNAV calculation yet.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The frontend has its theme, navigation and shared components, but its pages show no fund data yet. There is no iNAV calculation.
 
 ## Run the backend
 
@@ -24,18 +24,40 @@ Then open http://localhost:8080/api/v1/market-data/prices or http://localhost:80
 
 Run the tests with `./mvnw test`. They start their own PostgreSQL in Docker. Without Docker, set `FUNDPULSE_TEST_DB_URL`, `FUNDPULSE_TEST_DB_USERNAME` and `FUNDPULSE_TEST_DB_PASSWORD` for an empty database that the tests may overwrite.
 
+## Run the frontend
+
+Needs Node 22.22.2 or later, or Node 24.15 or later. The same commands work in PowerShell.
+
+```
+cd frontend
+npm ci
+npm run dev
+```
+
+Then open http://localhost:5173. The header shows the price status when the backend is running, and says that it is not available otherwise. http://localhost:5173/design-system shows every shared component with invented content.
+
+| Command | Purpose |
+|---|---|
+| `npm run check` | Formatting, lint, types, unit tests and production build |
+| `npm test` | Unit and component tests |
+| `npm run format` | Fix the formatting |
+| `npx playwright install chromium`, then `npm run e2e` | Browser and accessibility tests. No backend is needed. The install is needed once |
+| `npm run build`, then `npm run preview` | Production build on http://localhost:4173 |
+
+Settings are optional. To change one, copy `frontend/.env.example` to `frontend/.env.local`. Values starting with `VITE_` are visible to every visitor, so they must never hold a secret.
+
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `backend/` | Spring Boot backend, and its [change log](backend/backend_details.md) |
-| `frontend/` | Future React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
+| `frontend/` | React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
 | `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [API](docs/API_DOCUMENTATION.md) and [database schema](docs/DATABASE_SCHEMA.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline
 
-These are proposals from Module 0. Exact versions will be pinned when each application is created.
+These are proposals from Module 0. Exact versions are in `backend/pom.xml` and `frontend/package-lock.json`.
 
 | Area | Proposal |
 |---|---|

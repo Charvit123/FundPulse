@@ -1,0 +1,91 @@
+/*
+ * Design tokens from docs/UI_UX_SPECIFICATION.md section 10.
+ * Components use the role names only and never check which theme is active.
+ */
+:root {
+  /* The same in both themes */
+  --fp-brand-from: #0f5a47;
+  --fp-brand-to: #c9a24b;
+  --fp-gold: #e3be6a;
+  --fp-on-gold: #14261f;
+  --fp-estimate-from: #0f4a3c;
+  --fp-estimate-to: #0a2f28;
+  --fp-estimate-glow: #1e6b55;
+  --fp-estimate-ink: #f5f3e9;
+  --fp-estimate-muted: #b9ccc1;
+  --fp-stale-from: #4d5663;
+  --fp-stale-to: #3b434f;
+  --fp-stale-line: #5e6876;
+  --fp-stale-ink: #ffffff;
+  --fp-stale-muted: #d8dee6;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --fp-page: #f4f6f2;
+  --fp-card: #ffffff;
+  --fp-line: #e6ebe4;
+  --fp-control: #7f8d85;
+  --fp-ink: #14261f;
+  --fp-muted: #4e5e56;
+  --fp-chip: #edf1eb;
+  --fp-track: #e8ede6;
+  --fp-action: #0f4a3c;
+  --fp-on-action: #ffffff;
+  --fp-focus: #0f5a47;
+  --fp-gain: #13734f;
+  --fp-loss: #b23a3a;
+  --fp-warning: #6a4700;
+  --fp-warning-surface: #f6e7c1;
+  --fp-estimate-line: #0f4a3c;
+  --fp-series-1: #0f6b52;
+  --fp-series-2: #b8851c;
+  --fp-series-3: #3c6fb6;
+  --fp-shadow-card: 0 1px 2px #14261f0a, 0 10px 28px #14261f0d;
+  --fp-shadow-lift: 0 2px 4px #14261f0d, 0 18px 40px #14261f1a;
+  --fp-shadow-menu: 0 18px 50px #14261f33;
+  --fp-sky: 1;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --fp-page: #0a1310;
+  --fp-card: #111d19;
+  --fp-line: #20302a;
+  --fp-control: #6b7f75;
+  --fp-ink: #eef3ee;
+  --fp-muted: #9db0a6;
+  --fp-chip: #1a2a24;
+  --fp-track: #22332c;
+  --fp-action: #6cc7a4;
+  --fp-on-action: #06201a;
+  --fp-focus: #5db896;
+  --fp-gain: #7fe0b5;
+  --fp-loss: #f47a70;
+  --fp-warning: #f3d58a;
+  --fp-warning-surface: #3a2f14;
+  --fp-estimate-line: #1f6b57;
+  --fp-series-1: #3dae86;
+  --fp-series-2: #e8c67a;
+  --fp-series-3: #82abe6;
+  --fp-shadow-card: none;
+  --fp-shadow-lift: 0 0 0 1px #355046;
+  --fp-shadow-menu: 0 18px 50px #00000080;
+  --fp-sky: 0.55;
+}
+
+/* Text roles change on the estimate card, so anything placed on it stays readable. */
+[data-surface='estimate'] {
+  --fp-ink: var(--fp-estimate-ink);
+  --fp-muted: var(--fp-estimate-muted);
+  --fp-gain: #8fe3b9;
+  --fp-loss: #ffa596;
+  --fp-focus: var(--fp-gold);
+}
+
+[data-surface='stale'] {
+  --fp-ink: var(--fp-stale-ink);
+  --fp-muted: var(--fp-stale-muted);
+  --fp-focus: var(--fp-gold);
+}

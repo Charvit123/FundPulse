@@ -1,0 +1,296 @@
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/source-serif-4/wght.css';
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* The default palette is removed, so only design roles such as bg-card or text-muted exist. */
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--fp-page);
+  --color-card: var(--fp-card);
+  --color-line: var(--fp-line);
+  --color-control: var(--fp-control);
+  --color-ink: var(--fp-ink);
+  --color-muted: var(--fp-muted);
+  --color-chip: var(--fp-chip);
+  --color-track: var(--fp-track);
+  --color-action: var(--fp-action);
+  --color-on-action: var(--fp-on-action);
+  --color-focus: var(--fp-focus);
+  --color-gain: var(--fp-gain);
+  --color-loss: var(--fp-loss);
+  --color-warning: var(--fp-warning);
+  --color-warning-surface: var(--fp-warning-surface);
+  --color-gold: var(--fp-gold);
+  --color-on-gold: var(--fp-on-gold);
+  --color-estimate-line: var(--fp-estimate-line);
+  --color-stale-line: var(--fp-stale-line);
+  --color-series-1: var(--fp-series-1);
+  --color-series-2: var(--fp-series-2);
+  --color-series-3: var(--fp-series-3);
+
+  --shadow-*: initial;
+  --shadow-card: var(--fp-shadow-card);
+  --shadow-lift: var(--fp-shadow-lift);
+  --shadow-menu: var(--fp-shadow-menu);
+}
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 761px;
+  --breakpoint-desktop: 1081px;
+
+  --font-*: initial;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+
+  --text-*: initial;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.1875rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-movement: 1.125rem;
+  --text-movement--line-height: 1.375rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.5rem;
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 2.25rem;
+  --text-headline: clamp(1.75rem, 1.2rem + 1.9vw, 2.625rem);
+  --text-headline--line-height: 1.12;
+  --text-figure: clamp(2.5rem, 1.9rem + 2.6vw, 3.625rem);
+  --text-figure--line-height: 1.1;
+
+  --radius-*: initial;
+  --radius-item: 0.75rem;
+  --radius-tile: 1rem;
+  --radius-card: 1.125rem;
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  :root {
+    /* Height of the sticky header, for anything that must stop below it. */
+    --shell-top: 0px;
+    scroll-padding-top: calc(var(--shell-top) + 1rem);
+    scroll-padding-bottom: 5.5rem;
+  }
+
+  @media (min-height: 600px) {
+    :root {
+      --shell-top: 8.5rem;
+    }
+
+    @variant desktop {
+      :root {
+        --shell-top: 6.8125rem;
+      }
+    }
+  }
+
+  body {
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    font-weight: 500;
+    line-height: var(--text-body--line-height);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Page titles receive focus after navigation, for screen readers. They are not controls. */
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .estimate-surface {
+    background:
+      radial-gradient(600px 320px at 92% 0, var(--fp-estimate-glow), transparent 75%),
+      linear-gradient(150deg, var(--fp-estimate-from), var(--fp-estimate-to));
+  }
+
+  .stale-surface {
+    background: linear-gradient(140deg, var(--fp-stale-from), var(--fp-stale-to));
+  }
+
+  .sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: var(--fp-sky);
+  }
+
+  .sky > i {
+    position: absolute;
+    width: 820px;
+    height: 820px;
+    border-radius: 50%;
+  }
+
+  .sky > i:first-child {
+    top: -460px;
+    right: -200px;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--fp-gold) 34%, transparent),
+      transparent
+    );
+  }
+
+  .sky > i:last-child {
+    top: -420px;
+    left: -320px;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, #4c9a7d 38%, transparent),
+      transparent
+    );
+  }
+
+  /* Placeholders wait 200 ms, so a fast answer never shows them. */
+  .loading-delay {
+    animation: appear 0.2s ease 0.2s backwards;
+  }
+
+  /* Elements arrive one after another when a page opens, never when data refreshes. */
+  @media (prefers-reduced-motion: no-preference) {
+    .stagger > * {
+      animation: rise 0.7s var(--ease-soft) backwards;
+      animation-delay: calc(var(--step, 6) * 70ms);
+    }
+
+    .stagger > :nth-child(1) {
+      --step: 0;
+    }
+
+    .stagger > :nth-child(2) {
+      --step: 1;
+    }
+
+    .stagger > :nth-child(3) {
+      --step: 2;
+    }
+
+    .stagger > :nth-child(4) {
+      --step: 3;
+    }
+
+    .stagger > :nth-child(5) {
+      --step: 4;
+    }
+
+    .stagger > :nth-child(6) {
+      --step: 5;
+    }
+
+    .menu-enter {
+      animation: rise-small 0.18s ease;
+    }
+
+    .skeleton {
+      animation: breathe 1.6s ease-in-out infinite alternate;
+    }
+
+    .sky > i {
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+
+    .sky > i:last-child {
+      animation-duration: 28s;
+      animation-direction: alternate-reverse;
+    }
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes rise-small {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.45;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-60px, -20px, 0);
+  }
+
+  to {
+    transform: translate3d(90px, 50px, 0);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Page width and side margins, shared by the header, the content and the footer. */
+@utility shell {
+  width: 100%;
+  max-width: 89rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @variant tablet {
+    padding-inline: 1.5rem;
+  }
+}

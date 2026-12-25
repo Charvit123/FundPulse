@@ -490,6 +490,8 @@ Checked on 2026-12-24. Exact versions are pinned in project setup after a compat
 | Tailwind CSS, TanStack Query | 4.3, 5.108 | Current on npm |
 | Vitest, Playwright | 5.1, 1.66 | Current on npm |
 
+**Built in Module 4:** `eslint-plugin-jsx-a11y` 6.10 does not list ESLint 10 yet, so `frontend/package.json` overrides that limit. ESLint 9 is no longer supported.
+
 `openapi-typescript` 7.13 declares support for TypeScript 5 only. Setup must test it with TypeScript 6 and choose another generator if it fails.
 
 ### 14.2 Local environment
