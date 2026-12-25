@@ -12,8 +12,6 @@ import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -23,11 +21,7 @@ class JdbcDataProviders implements DataProviders {
     private final JdbcClient jdbc;
     private final PriceProviderSettings settings;
 
-    JdbcDataProviders(JdbcClient jdbc, PriceProviderSettings settings, Environment environment) {
-        if (settings.provider() == Provider.SYNTHETIC && environment.acceptsProfiles(Profiles.of("prod"))) {
-            throw new IllegalStateException(
-                    "Synthetic prices must not be used in production. Set FUNDPULSE_PRICE_PROVIDER.");
-        }
+    JdbcDataProviders(JdbcClient jdbc, PriceProviderSettings settings) {
         this.jdbc = jdbc;
         this.settings = settings;
     }

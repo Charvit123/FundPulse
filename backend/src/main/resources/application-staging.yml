@@ -1,0 +1,4 @@
+# Staging: like production, but always with simulated prices.
+fundpulse:
+  market-data:
+    provider: SYNTHETIC

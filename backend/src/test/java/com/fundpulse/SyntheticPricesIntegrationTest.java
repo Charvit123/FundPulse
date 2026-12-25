@@ -19,12 +19,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Thursday 24 December 2026 is a trading day. 05:30 UTC is 11:00 IST. */
-@SpringBootTest(properties = {
-        "fundpulse.market-data.provider=SYNTHETIC",
-        "fundpulse.price-ingestion.enabled=false"})
+@SpringBootTest(properties = "fundpulse.market-data.provider=SYNTHETIC")
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, SyntheticPricesIntegrationTest.FixedTime.class})
 class SyntheticPricesIntegrationTest {

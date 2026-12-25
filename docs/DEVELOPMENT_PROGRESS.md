@@ -225,3 +225,30 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real screen reader, Firefox and Safari: not tested
 
 **Next module:** the next backend step on record is fund holdings and the iNAV calculation on simulated data, which the first real pages need. Not started.
+
+## 2026-12-25: Module 5, Backend foundation
+
+**Status:** Complete.
+
+**Goal and scope:** The Spring Boot base that all modules share. Not included: business logic, new tables, new public endpoints, admin login and anything personal.
+
+**Dependencies:** the approved architecture and the stock price backend of 2026-12-24, which was kept.
+
+**Files:** `backend/pom.xml`, configuration files, `shared`, `sourcing`, one `package-info.java` for each module, and tests. `README.md`, `docs/API_DOCUMENTATION.md`, `docs/SYSTEM_ARCHITECTURE.md`, `backend/.env.example` and `backend/backend_details.md` were updated. The frontend did not change and needs no change.
+
+**Commands run:** `./mvnw -B verify`, `docker compose up -d --wait`, and the packaged application with the `local`, `staging` and `prod` profiles.
+
+**Results:** 61 of 61 tests passed on PostgreSQL 17 in Docker. Details, decisions and limits are in `backend/backend_details.md`.
+
+**Credentials:** None new.
+
+**Completion**
+
+- [x] Java, Spring Boot, Maven, profiles, PostgreSQL, Flyway, JPA and validation
+- [x] Standard responses and errors, logging, health and OpenAPI
+- [x] Package structure for all 17 modules, with checked boundaries
+- [x] Tests with Docker, including the check left open on 2026-12-24
+- [x] Documentation
+- [ ] Windows and a successful `prod` start: not tested
+
+**Next module:** fund holdings and the iNAV calculation on simulated data are still the next step on record. Not started.

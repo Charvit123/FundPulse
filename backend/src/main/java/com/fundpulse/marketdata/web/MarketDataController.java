@@ -7,6 +7,7 @@ import com.fundpulse.marketdata.domain.MarketDataService.PricePage;
 import com.fundpulse.marketdata.domain.MarketDataService.UnavailableReason;
 import com.fundpulse.marketdata.domain.PriceChange;
 import com.fundpulse.marketdata.domain.StockPrice;
+import com.fundpulse.shared.api.PageInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
@@ -54,7 +55,7 @@ class MarketDataController {
         PricePage result = service.latestPrices(feed, symbols, page, size);
         return cached(new PriceList(
                 result.prices().stream().map(price -> Price.from(price, feed)).toList(),
-                new Page(page, size, result.total()),
+                new PageInfo(page, size, result.total()),
                 FeedStatus.from(feed)));
     }
 
@@ -63,10 +64,7 @@ class MarketDataController {
                 .body(body);
     }
 
-    record PriceList(List<Price> data, Page page, FeedStatus feed) {
-    }
-
-    record Page(int number, int size, long totalElements) {
+    record PriceList(List<Price> data, PageInfo page, FeedStatus feed) {
     }
 
     record Price(

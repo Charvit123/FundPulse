@@ -1,0 +1,16 @@
+# Settings shared by staging and prod, which both include this profile. Do not activate it on its own.
+spring:
+  datasource:
+    # No default, so a missing setting stops the start instead of connecting to a local database.
+    url: ${FUNDPULSE_DB_URL}
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

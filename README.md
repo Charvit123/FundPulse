@@ -20,9 +20,17 @@ cd backend
 ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
-Then open http://localhost:8080/api/v1/market-data/prices or http://localhost:8080/swagger-ui.html.
+Then open http://localhost:8080/swagger-ui.html, http://localhost:8080/api/v1/market-data/prices or http://localhost:8080/actuator/health.
 
-Run the tests with `./mvnw test`. They start their own PostgreSQL in Docker. Without Docker, set `FUNDPULSE_TEST_DB_URL`, `FUNDPULSE_TEST_DB_USERNAME` and `FUNDPULSE_TEST_DB_PASSWORD` for an empty database that the tests may overwrite.
+| Profile | Purpose |
+|---|---|
+| `local` | Development, with simulated prices at any time of day |
+| `staging` | Like production, but always with simulated prices |
+| `prod` | Production. Needs `FUNDPULSE_DB_URL`, and refuses simulated prices |
+
+Settings are environment variables, listed in `backend/.env.example`. The application does not read `.env` files.
+
+Run the tests with `./mvnw test`, or `./mvnw verify` to also build the package. They start their own PostgreSQL in Docker. Without Docker, set `FUNDPULSE_TEST_DB_URL`, `FUNDPULSE_TEST_DB_USERNAME` and `FUNDPULSE_TEST_DB_PASSWORD` for an empty database that the tests may overwrite.
 
 ## Run the frontend
 

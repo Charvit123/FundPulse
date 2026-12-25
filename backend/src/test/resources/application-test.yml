@@ -1,0 +1,4 @@
+# Tests start ingestion themselves, so that results do not depend on a timer.
+fundpulse:
+  price-ingestion:
+    enabled: false

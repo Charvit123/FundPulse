@@ -110,7 +110,7 @@ Every module may use `shared`. There are no cycles. This covers all 14 functiona
 2. A table has one owning module. Other modules do not query it directly.
 3. Domain modules never import `ingestion` or an adapter. Ingestion calls them.
 4. Calculation classes are plain Java with no Spring, database or clock access. Inputs, including time, are passed in.
-5. Automated tests check rules 1 and 3, and fail on cycles.
+5. Each module's `package-info.java` lists the modules it may use. An automated test checks the table above, rules 1 and 3, and cycles.
 
 ### 4.2 Structure inside a module
 
@@ -320,7 +320,7 @@ Every estimate stores: calculation time, oldest and newest price times, provider
 
 - Base path `/api/v1`. Public endpoints accept `GET` only.
 - **Decimals are JSON strings**, such as `"nav": "104.2310"`, so JavaScript cannot change them by rounding.
-- Errors use the RFC 9457 problem format with a stable `code` and a request ID.
+- Errors use the RFC 9457 problem format with a stable `code` and a request ID. The codes are in `API_DOCUMENTATION.md`.
 - Lists use `page`, `size` (maximum 100) and an allow-list of `sort` fields.
 - Official and indicative values never share a field name. The names are `officialNav` and `indicativeNav`.
 - `Cache-Control` and `ETag` match the data: longer for history, up to 60 seconds for iNAV.
@@ -482,7 +482,7 @@ Checked on 2026-12-24. Exact versions are pinned in project setup after a compat
 | Spring Boot | 4.2.x (4.2.1 is on Maven Central) | Current line |
 | Module tests | Spring Modulith 2.2.x, test scope | Built against Spring Boot 4.2. Checks boundaries and cycles |
 | OpenAPI | springdoc v3 | [Required for Spring Boot 4](https://github.com/springdoc/springdoc-openapi). Behaviour with 4.2 must be tested |
-| Build | Maven wrapper | Maven is installed, and the wrapper fixes the version |
+| Build | Maven wrapper | Maven is installed, and the wrapper fixes the version. Spring Boot's parent POM manages library versions, and one application needs none of Gradle's extra flexibility |
 | PostgreSQL | 17, latest patch, in Docker | Matches the installed major version |
 | Node.js and npm | 24 LTS and npm 11 | Installed |
 | React, Vite, React Router | 19.3, 8.4, 8.5 | Current on npm. Router 8 needs Node 22.22 or later and React 19.2.7 or later |
@@ -507,6 +507,8 @@ Checked on 2026-12-24. Exact versions are pinned in project setup after a compat
 | `test` | Small hand-checked fixtures | Fixtures and stub HTTP servers |
 | `staging` | Synthetic, demo banner on, otherwise configured like `prod` | Fixtures |
 | `prod` | Real, rights required | Only approved ones |
+
+`staging` and `prod` both include the `hosted` settings: JSON logs, no API description pages, and a database URL that must be set. `prod` refuses to start with simulated prices, before it connects to anything.
 
 Proposed repository layout:
 

@@ -1,13 +1,30 @@
 spring:
   application:
     name: fundpulse
+  profiles:
+    group:
+      staging: hosted
+      prod: hosted
   datasource:
     url: ${FUNDPULSE_DB_URL:jdbc:postgresql://localhost:5433/fundpulse?reWriteBatchedInserts=true}
     username: ${FUNDPULSE_DB_USERNAME:fundpulse}
     password: ${FUNDPULSE_DB_PASSWORD}
-  mvc:
-    problemdetails:
-      enabled: true
+    hikari:
+      # Fail quickly when the database is down, so that visitors get an error instead of waiting.
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that the entities match it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  web:
+    # Messages are in English whatever the browser asks for.
+    locale: en
+    locale-resolver: fixed
   threads:
     virtual:
       enabled: false
@@ -15,6 +32,13 @@ spring:
 server:
   port: ${FUNDPULSE_PORT:8080}
   shutdown: graceful
+
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
+springdoc:
+  paths-to-match: /api/v1/**
 
 fundpulse:
   market-data:
@@ -43,3 +67,10 @@ management:
     web:
       exposure:
         include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

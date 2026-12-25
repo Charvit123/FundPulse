@@ -37,3 +37,39 @@ Each entry records functional behavior, technical changes, affected files and AP
 - NSE prices have no previous close or ISIN yet. Both are needed before iNAV can use them.
 - Large price jumps are not held for review, because corporate actions are not known yet.
 - There are no admin pages. Rights and special sessions are changed in the database.
+
+### 2026-12-25: Backend foundation (Module 5)
+
+The application, database, Flyway, validation and health endpoint already existed. This entry fills the gaps and keeps that work.
+
+**Functional**
+
+- Every error now has one format, with a stable code and a request ID. Validation errors name each invalid input. `docs/API_DOCUMENTATION.md` has the codes.
+- When the database is down, the API answers 503 within about 5 seconds instead of 500.
+- Health has separate liveness and readiness checks. Readiness includes the database.
+- The API description has a title, the iNAV disclaimer and the error format, and lists only `/api/v1`.
+- No business logic was added. The market data responses are unchanged.
+
+**Technical**
+
+- Spring Data JPA was added. Hibernate only checks the schema, and Flyway still owns it. JPA and the existing SQL code share transactions. There are no entities yet.
+- All 17 modules of the architecture exist. Each `package-info.java` lists the modules it may use, and the boundary test fails on any other use. 12 of them are still empty: `fund`, `officialnav`, `holdings`, `inav`, `reconciliation`, `performance`, `risk`, `overlap`, `sector`, `comparison`, `marketoverview` and `admin`.
+- `shared` has the response body (`ApiResponse`, `PageInfo`), `ResourceNotFoundException`, the error handler and the request ID filter.
+- Each request logs one line with method, path, status and time. Query strings and client addresses are left out.
+- New profiles `staging`, `hosted` and `test`. `application-prod.yml` became `application-hosted.yml`, which `staging` and `prod` share.
+- The check against simulated prices in production now runs before any database connection. Before, Flyway could change the database first.
+
+**Tests run:** `./mvnw verify`: 61 of 61 passed, on PostgreSQL 17 through Testcontainers. This closes the gap from the last entry: the full set has now passed after the NSE fix, and Docker works. `compose.yaml` was started, and the packaged application ran on it with the `local` and `staging` profiles. Stopping the database gave 503, and starting it again recovered. `prod` refused to start with simulated prices and without a database URL. A deliberate forbidden dependency made the boundary test fail. All on Linux, not on Windows.
+
+**Decisions**
+
+- Java 21, Spring Boot 4.2.1, Maven and Flyway stay, as approved in the architecture. 4.2.1 is the newest release on Maven Central.
+- Addresses that are not public get 403, not 404, because the list of public addresses is explicit. Each module adds its own.
+- No Dockerfile for the application. It belongs to the deployment module.
+
+**Limits and follow-up**
+
+- `ApiResponse` has no real endpoint yet. The first fund endpoint should use it.
+- Moving the market data endpoints to it would need a matching frontend change.
+- A successful `prod` start was not tested, because no real price source is available.
+- No new credentials. `backend/.env.example` gained the profile and port.
