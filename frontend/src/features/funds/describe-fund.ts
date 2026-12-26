@@ -22,3 +22,7 @@ export const holdingsPath = (schemeCode: string) => `${fundPath(schemeCode)}/hol
 export const performancePath = (schemeCode: string) => `${fundPath(schemeCode)}/performance`;
 
 export const estimatePath = (schemeCode: string) => `${fundPath(schemeCode)}/estimate`;
+
+export const sectorsPath = (schemeCode: string) => `${fundPath(schemeCode)}/sectors`;
+
+export const riskPath = (schemeCode: string) => `${fundPath(schemeCode)}/risk`;

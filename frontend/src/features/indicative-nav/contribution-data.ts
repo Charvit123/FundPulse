@@ -1,5 +1,13 @@
 /** Types and checks for the contributions endpoint in docs/API_DOCUMENTATION.md. */
-import { list, object, oneOf, optionalText, parseOrigin, type DataOrigin } from '@/lib/parse';
+import {
+  count,
+  list,
+  object,
+  oneOf,
+  optionalText,
+  parseOrigin,
+  type DataOrigin,
+} from '@/lib/parse';
 import {
   decimal,
   moment,
@@ -53,6 +61,20 @@ export interface MissingShare extends Share {
   problem: HoldingProblem;
 }
 
+/** The contributions of the shares of one industry, added up. */
+export interface IndustryContribution {
+  /** Null for shares whose industry is not given. */
+  name: string | null;
+  priced: number;
+  unpriced: number;
+  weightPercent: string;
+  pricedWeightPercent: string;
+  /** Null when none of its shares has a usable price. */
+  contributionPercent: string | null;
+  /** The average of its shares. Null when too few of them have a usable price. */
+  changePercent: string | null;
+}
+
 /** The parts of an estimated movement, in percentage points of the fund. Text, as the API sends them. */
 export interface ContributionParts {
   /** The largest rises and falls, each the largest first. */
@@ -68,6 +90,8 @@ export interface ContributionParts {
   totalPercent: string;
   /** Every share with a price, from the largest rise to the largest fall. */
   all: readonly ShareContribution[];
+  /** From the largest rise to the largest fall. Null when too few shares have an industry. */
+  industries: readonly IndustryContribution[] | null;
 }
 
 export interface Contributions extends DataOrigin {
@@ -105,6 +129,21 @@ function parseParts(values: Record<string, unknown>): ContributionParts {
     missingWeightPercent: percent(totals.missingWeightPercent),
     totalPercent: percent(totals.totalPercent),
     all: list(values.contributions).map(parseContribution),
+    industries:
+      values.industriesComplete === true ? list(values.industries).map(parseIndustry) : null,
+  };
+}
+
+function parseIndustry(item: unknown): IndustryContribution {
+  const values = object(item);
+  return {
+    name: optionalText(values.name),
+    priced: count(values.pricedHoldings),
+    unpriced: count(values.unpricedHoldings),
+    weightPercent: percent(values.weightPercent),
+    pricedWeightPercent: percent(values.pricedWeightPercent),
+    contributionPercent: optionalPercent(values.contributionPercent),
+    changePercent: optionalPercent(values.changePercent),
   };
 }
 

@@ -394,6 +394,23 @@ const missingShares = [
   contributingShare('Demo Tiny Limited', '1.4000', { isin: null, problem: 'NO_ISIN' }),
 ];
 
+const industryPart = (
+  name: string,
+  [pricedHoldings, unpricedHoldings]: [number, number],
+  weightPercent: string,
+  pricedWeightPercent: string,
+  contributionPercent: string | null,
+  changePercent: string | null,
+) => ({
+  name,
+  pricedHoldings,
+  unpricedHoldings,
+  weightPercent,
+  pricedWeightPercent,
+  contributionPercent,
+  changePercent,
+});
+
 /** 87.4% with a price moved 0.9030 / 87.4% = 1.0332%. The same for the other 7.6% is 0.0785. */
 export const contributions = (change: object = {}) => ({
   data: {
@@ -415,6 +432,13 @@ export const contributions = (change: object = {}) => ({
     others: { holdings: 1, contributionPercent: '0.00000000' },
     contributions: [bank, flat, software],
     missing: missingShares,
+    industriesComplete: true,
+    industries: [
+      industryPart('Banks', [1, 0], '58.7000', '58.7000', '1.17400000', '2.0000'),
+      industryPart('Consumer Durables', [1, 1], '3.0000', '1.6000', '0.00000000', null),
+      industryPart('IT - Software', [1, 0], '27.1000', '27.1000', '-0.27100000', '-1.0000'),
+      industryPart('Steel', [0, 1], '6.2000', '0.0000', null, null),
+    ],
     ...change,
   },
   meta: estimateMeta,
@@ -429,6 +453,8 @@ export const noContributions = (unavailableReason: string, estimate: object = al
     topNegative: [],
     others: null,
     contributions: [],
+    industriesComplete: false,
+    industries: [],
   });
 
 const storedEstimate = (time: string, changePercent: string | null) => ({
@@ -459,6 +485,169 @@ export const estimateDay = {
 
 export const estimates = (...list: object[]) => ({ data: list, meta: estimateMeta });
 
+const riskMetric = (
+  metric: string,
+  value: string | null,
+  observations: number,
+  unavailableReason: string | null = null,
+) => ({
+  metric,
+  unit: ['SHARPE_RATIO', 'SORTINO_RATIO', 'BETA'].includes(metric) ? 'RATIO' : 'PERCENT',
+  value,
+  observations,
+  unavailableReason,
+});
+
+const drawdown = {
+  percent: '-14.2718',
+  peakDate: '2024-09-26',
+  lowDate: '2025-03-04',
+  recoveredDate: null as string | null,
+};
+
+/** Without benchmark levels and a risk-free rate, as it is until a source is approved. */
+export function riskPeriods(withReferences = false) {
+  const others = (hasThreeYears: boolean, returns: number) => {
+    const needsRate = (metric: string, value: string, missing = 'RISK_FREE_RATE_MISSING') =>
+      withReferences && hasThreeYears
+        ? riskMetric(metric, value, returns)
+        : riskMetric(metric, null, 0, withReferences ? 'PERIOD_TOO_SHORT' : missing);
+    const needsBenchmark = (metric: string, value: string) =>
+      withReferences
+        ? riskMetric(metric, value, returns)
+        : riskMetric(metric, null, 0, 'BENCHMARK_DATA_MISSING');
+    return [
+      needsRate('SHARPE_RATIO', '0.7412'),
+      needsRate('SORTINO_RATIO', '1.1290'),
+      needsRate('ALPHA', '-0.8514', 'BENCHMARK_DATA_MISSING'),
+      needsBenchmark('BETA', '0.9421'),
+      needsBenchmark('TRACKING_ERROR', '3.1870'),
+    ];
+  };
+  const period = (name: string, startDate: string, expectedReturns: number, rest: object) => ({
+    period: name,
+    startDate,
+    endDate: '2026-12-18',
+    expectedReturns,
+    includesLargeNavChange: false,
+    ...rest,
+  });
+  return [
+    period('1Y', '2025-12-19', 52, {
+      metrics: [
+        riskMetric('STANDARD_DEVIATION', '11.0830', 50),
+        riskMetric('MAXIMUM_DRAWDOWN', '-6.4021', 246),
+        ...others(false, 50),
+      ],
+      maximumDrawdown: { ...drawdown, percent: '-6.4021', peakDate: '2026-02-10' },
+    }),
+    period('3Y', '2023-12-22', 156, {
+      metrics: [
+        riskMetric('STANDARD_DEVIATION', '13.4127', 154),
+        riskMetric('MAXIMUM_DRAWDOWN', '-14.2718', 738),
+        ...others(true, 154),
+      ],
+      maximumDrawdown: drawdown,
+    }),
+    period('5Y', '2021-12-24', 260, {
+      metrics: [
+        'STANDARD_DEVIATION',
+        'MAXIMUM_DRAWDOWN',
+        'SHARPE_RATIO',
+        'SORTINO_RATIO',
+        'ALPHA',
+        'BETA',
+        'TRACKING_ERROR',
+      ].map((metric) => riskMetric(metric, null, 0, 'NOT_ENOUGH_HISTORY')),
+      maximumDrawdown: null,
+    }),
+  ] as {
+    period: string;
+    startDate: string;
+    endDate: string;
+    expectedReturns: number;
+    includesLargeNavChange: boolean;
+    metrics: ReturnType<typeof riskMetric>[];
+    maximumDrawdown: typeof drawdown | null;
+  }[];
+}
+
+const riskAssumptions = (withReferences: boolean) => ({
+  methodologyVersion: 'RISK-1',
+  returnFrequency: 'WEEKLY',
+  periodsPerYear: 52,
+  riskFreeRateName: withReferences ? 'Demo bill, 91 days' : null,
+});
+
+const riskPlan = (schemeCode: string, withReferences: boolean) => ({
+  schemeCode,
+  firstNavDate: '2023-12-01',
+  benchmark: 'Demo 100 TRI' as string | null,
+  benchmarkAvailable: withReferences,
+  unavailableReason: null as string | null,
+  periods: riskPeriods(withReferences),
+});
+
+/** Invented figures in the shape of the risk endpoints. */
+export const fundRisk = (withReferences = false, change: object = {}) => ({
+  data: {
+    assumptions: riskAssumptions(withReferences),
+    plan: { ...riskPlan('DEMO-101', withReferences), ...change },
+  },
+  meta: { ...meta, disclaimerCode: 'PAST_PERFORMANCE' },
+});
+
+export const comparedRisk = (period = '3Y', withReferences = false, warnings: string[] = []) => ({
+  data: {
+    assumptions: riskAssumptions(withReferences),
+    warnings,
+    plans: [
+      {
+        ...riskPlan('DEMO-101', withReferences),
+        periods: riskPeriods(withReferences).filter((item) => item.period === period),
+      },
+      {
+        ...riskPlan('DEMO-201', withReferences),
+        firstNavDate: null,
+        unavailableReason: 'NO_NAV',
+        periods: [],
+      },
+    ],
+  },
+  meta: { ...meta, disclaimerCode: 'PAST_PERFORMANCE' },
+});
+
+/** One value for each weekday of three years, with one long fall that is not over. */
+export function falls(period = '3Y') {
+  const points: { navDate: string; percent: string }[] = [];
+  const years = { '1Y': 1, '3Y': 3, '5Y': 5 }[period] ?? 3;
+  const end = Date.UTC(2026, 11, 18);
+  const days = years * 364;
+  for (let back = days; back >= 0; back--) {
+    const date = new Date(end - back * 86_400_000);
+    if (date.getUTCDay() % 6 === 0) continue;
+    const done = 1 - back / days;
+    const deep = 14.2718 * Math.max(0, 1 - Math.abs(done - 0.4) / 0.35);
+    const ripple = 1.6 * Math.abs(Math.sin(done * 40));
+    const fall = Math.min(14.2718, deep + ripple * (deep > 0 ? 0.6 : 1));
+    points.push({
+      navDate: date.toISOString().slice(0, 10),
+      percent: fall < 0.00005 ? '0.0000' : `-${fall.toFixed(4)}`,
+    });
+  }
+  return {
+    data: {
+      schemeCode: 'DEMO-101',
+      methodologyVersion: 'RISK-1',
+      period,
+      available: period !== '5Y',
+      maximumDrawdown: period === '5Y' ? null : drawdown,
+      falls: period === '5Y' ? [] : points,
+    },
+    meta: { ...meta, disclaimerCode: 'PAST_PERFORMANCE' },
+  };
+}
+
 /** Invented comparisons in the shape of the comparison endpoints. The second of every fund has no returns. */
 const comparedFund = (schemeCode: string, index: number) => ({
   schemeCode,
@@ -483,6 +672,21 @@ const comparedFund = (schemeCode: string, index: number) => ({
             ...period,
             startDate: startNav?.navDate ?? null,
             endDate: endNav?.navDate ?? null,
+          })),
+        },
+  risk:
+    index === 1
+      ? { unavailableReason: 'PAYOUT_DATA_MISSING', periods: [] }
+      : {
+          unavailableReason: null,
+          periods: riskPeriods().map(({ period, startDate, endDate, metrics }) => ({
+            period,
+            startDate,
+            endDate,
+            standardDeviationPercent: metrics[0]!.value,
+            maximumDrawdownPercent: metrics[1]!.value,
+            includesLargeNavChange: false,
+            unavailableReason: metrics[0]!.unavailableReason,
           })),
         },
   portfolio: {
@@ -516,8 +720,9 @@ const comparedFund = (schemeCode: string, index: number) => ({
 export function comparison(codes: readonly string[], change: object = {}) {
   return {
     data: {
-      fields: ['OFFICIAL_NAV', 'RETURNS', 'PORTFOLIO', 'OVERLAP'],
+      fields: ['OFFICIAL_NAV', 'RETURNS', 'RISK', 'PORTFOLIO', 'OVERLAP'],
       returnsMethodologyVersion: 'PERF-1',
+      riskMethodologyVersion: 'RISK-1',
       portfolioMethodologyVersion: 'PORT-2',
       returnsEndDate: '2026-12-24',
       warnings: ['DIFFERENT_PLANS', 'UNKNOWN_DETAILS', 'DIFFERENT_INDUSTRY_NAMES'],
@@ -544,7 +749,8 @@ export function comparison(codes: readonly string[], change: object = {}) {
       ),
       unsupportedFields: [
         { field: 'AUM', reason: 'NO_APPROVED_SOURCE' },
-        { field: 'RISK_METRICS', reason: 'NOT_BUILT' },
+        { field: 'BENCHMARK_RISK', reason: 'INDEX_DATA_NOT_LICENSED' },
+        { field: 'RISK_ADJUSTED_RETURN', reason: 'NO_APPROVED_SOURCE' },
       ],
       ...change,
     },
@@ -838,6 +1044,141 @@ export const noChanges = (unavailableReason: string) =>
     industries: [],
   });
 
+const concentration = (
+  sectors: number,
+  largestName: string,
+  largestPercent: string,
+  topThreePercent: string,
+) => ({ sectors, largestName, largestPercent, topThreePercent });
+
+const sectorPortfolio = (change: object = {}) => ({
+  asOfDate: '2026-11-30',
+  ageDays: 26,
+  overdue: false,
+  unavailableReason: null as string | null,
+  sharesPercent: '95.8000',
+  unnamedPercent: '1.2000',
+  sharesWithoutWeight: 0,
+  concentration: concentration(8, 'Banks', '28.0000', '56.5000') as ReturnType<
+    typeof concentration
+  > | null,
+  concentrationUnavailableReason: null as string | null,
+  ...change,
+});
+
+const noSectorPortfolio = (unavailableReason: string) =>
+  Object.fromEntries(
+    Object.keys(sectorPortfolio()).map((key) => [
+      key,
+      key === 'unavailableReason' ? unavailableReason : null,
+    ]),
+  );
+
+const fundSector = (
+  name: string | null,
+  earlier: string | null,
+  weight: string | null,
+  difference: string | null,
+  change: string,
+) => ({
+  name,
+  weightPercent: weight,
+  earlierWeightPercent: earlier,
+  change: change as string | null,
+  differencePoints: difference,
+});
+
+/** The sectors of an invented portfolio, in the shape of the sector endpoint. */
+export const fundSectors = (change: object = {}) => ({
+  data: {
+    schemeCode: 'DEMO-101',
+    methodologyVersion: 'SECT-1',
+    portfolio: sectorPortfolio(),
+    earlierAsOfDate: '2026-10-31',
+    sectors: [
+      fundSector('Banks', '26.5000', '28.0000', '1.5000', 'INCREASED'),
+      fundSector('IT - Software', '19.7000', '17.2000', '-2.5000', 'DECREASED'),
+      fundSector('Petroleum Products', '11.3000', '11.3000', '0.0000', 'UNCHANGED'),
+      fundSector('Pharmaceuticals and Biotechnology', '9.0000', '10.4000', '1.4000', 'INCREASED'),
+      fundSector('Automobiles', null, '9.1000', null, 'NEW'),
+      fundSector('Telecom - Services', '7.8000', '8.2000', '0.4000', 'INCREASED'),
+      fundSector('Cement and Cement Products', '6.4000', '6.0000', '-0.4000', 'DECREASED'),
+      fundSector('Personal Products', '4.9000', '4.4000', '-0.5000', 'DECREASED'),
+      fundSector(null, '1.1000', '1.2000', '0.1000', 'INCREASED'),
+      fundSector('Power', '5.2000', null, null, 'REMOVED'),
+    ],
+    ...change,
+  },
+  meta,
+});
+
+export const noSectors = (unavailableReason: string) =>
+  fundSectors({
+    portfolio: noSectorPortfolio(unavailableReason),
+    earlierAsOfDate: null,
+    sectors: [],
+  });
+
+/** The third of every fund has too many shares without a sector, and the fifth no portfolio. */
+export function sectorComparison(codes: readonly string[], change: object = {}) {
+  const weightOf = (weights: number[], index: number) =>
+    index !== 4 && weights[index]! > 0 ? four(weights[index]!) : null;
+  const disclosed = Math.min(codes.length, 4);
+  return {
+    data: {
+      methodologyVersion: 'SECT-1',
+      warnings: ['DIFFERENT_PORTFOLIO_DATES', 'DIFFERENT_INDUSTRY_NAMES'],
+      unknownSchemeCodes: [] as string[],
+      funds: codes.map((schemeCode, index) => {
+        const { name, amc, category, plan, option } = comparedFund(schemeCode, index);
+        return {
+          schemeCode,
+          name,
+          amcName: amc.name,
+          categoryName: category?.name ?? null,
+          plan,
+          option,
+          planText: null,
+          optionText: null,
+          ended: false,
+          portfolio:
+            index === 4
+              ? noSectorPortfolio('AMC_NOT_COVERED')
+              : sectorPortfolio({
+                  ...(index === 1 && { asOfDate: '2026-10-31', ageDays: 56, overdue: true }),
+                  ...(index === 2
+                    ? {
+                        unnamedPercent: '9.0000',
+                        concentration: null,
+                        concentrationUnavailableReason: 'INDUSTRIES_INCOMPLETE',
+                      }
+                    : {
+                        concentration: concentration(
+                          20 + index,
+                          'Banks',
+                          four(overlapSectors[0]![1][index]!),
+                          four(46.5 - index),
+                        ),
+                      }),
+                }),
+        };
+      }),
+      sectors: overlapSectors.map(([name, weights]) => {
+        const weightPercents = codes.map((_, index) => weightOf(weights, index));
+        const known = weightPercents.flatMap((weight) => (weight === null ? [] : [Number(weight)]));
+        return {
+          name,
+          weightPercents,
+          spreadPoints:
+            known.length === disclosed ? four(Math.max(...known) - Math.min(...known)) : null,
+        };
+      }),
+      ...change,
+    },
+    meta,
+  };
+}
+
 export const growth = (codes: readonly string[]) => ({
   data: {
     methodologyVersion: 'PERF-1',
@@ -878,6 +1219,13 @@ export function demoBody(address: string): unknown {
   if (pathname.endsWith('/indicative-nav')) return estimateDetail();
   if (pathname.endsWith('/indicative-nav/history')) return estimateDay;
   if (pathname.endsWith('/indicative-nav/contributions')) return contributions();
+  if (pathname.endsWith('/funds/sectors')) return sectorComparison(codesIn(searchParams));
+  if (pathname.endsWith('/sectors')) return fundSectors();
+  if (pathname.endsWith('/funds/risk-metrics'))
+    return comparedRisk(searchParams.get('period') ?? undefined);
+  if (pathname.endsWith('/risk-metrics')) return fundRisk();
+  if (pathname.endsWith('/risk-metrics/drawdown'))
+    return falls(searchParams.get('period') ?? undefined);
   if (pathname.endsWith('/funds/compare')) return comparison(codesIn(searchParams));
   if (pathname.endsWith('/funds/overlap')) return overlap(codesIn(searchParams));
   if (pathname.endsWith('/funds/compare/growth')) return growth(codesIn(searchParams));

@@ -242,6 +242,11 @@
       transition: width 0.45s var(--ease-soft);
     }
 
+    .ring-part {
+      animation: draw-ring 0.9s var(--ease-soft) backwards;
+      animation-delay: calc(var(--row) * 70ms);
+    }
+
     /* Bands open from left to right, one after another. */
     .band {
       animation: open-band 0.8s var(--ease-soft) backwards;
@@ -290,6 +295,12 @@
 @keyframes grow {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes draw-ring {
+  from {
+    stroke-dasharray: 0 264;
   }
 }
 

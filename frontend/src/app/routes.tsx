@@ -5,6 +5,8 @@ import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
 import { TrackerPage } from '@/features/indicative-nav/TrackerPage';
 import { OverlapPage } from '@/features/overlap/OverlapPage';
 import { PerformancePage } from '@/features/performance/PerformancePage';
+import { RiskPage } from '@/features/risk/RiskPage';
+import { SectorsPage } from '@/features/sectors/SectorsPage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
@@ -14,6 +16,8 @@ import { FundHoldings } from './pages/FundHoldings';
 import { FundOverview } from './pages/FundOverview';
 import { FundPage } from './pages/FundPage';
 import { FundPerformance } from './pages/FundPerformance';
+import { FundRisk } from './pages/FundRisk';
+import { FundSectors } from './pages/FundSectors';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlannedPage } from './pages/PlannedPage';
@@ -25,6 +29,8 @@ const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose:
   '/performance': PerformancePage,
   '/compare': ComparisonPage,
   '/overlap': OverlapPage,
+  '/sectors': SectorsPage,
+  '/risk': RiskPage,
 };
 
 const menuRoutes: RouteObject[] = [
@@ -60,6 +66,8 @@ export const routes: RouteObject[] = [
               { path: 'estimate', element: <FundEstimate /> },
               { path: 'performance', element: <FundPerformance /> },
               { path: 'holdings', element: <FundHoldings /> },
+              { path: 'sectors', element: <FundSectors /> },
+              { path: 'risk', element: <FundRisk /> },
             ],
           },
           ...(designSystemEnabled ? [designSystemRoute] : []),

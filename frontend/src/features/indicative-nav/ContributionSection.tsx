@@ -3,10 +3,9 @@ import { Badge } from '@/components/Badge';
 import { Notice } from '@/components/Notice';
 import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
-import { formatCoverage, formatDay, formatIstDate, formatIstTime } from '@/lib/format';
 import { ContributionList } from './ContributionList';
+import { ContributionOrigin } from './ContributionOrigin';
 import { ContributionTable, MissingShares } from './ContributionTable';
-import type { Contributions } from './contribution-data';
 import { noContributionsTexts, toneOf } from './describe-estimate';
 import type { EstimateBasis } from './estimate-data';
 import { useContributions } from './use-estimates';
@@ -51,39 +50,12 @@ export function ContributionSection({ schemeCode, basis }: ContributionSectionPr
               They may be older than the estimate above.
             </Notice>
           )}
-          <Origin data={data} />
+          <ContributionOrigin data={data} />
           {isShown ? <ContributionList parts={parts} /> : <p>{noContributionsTexts[parts]}</p>}
         </div>
       </EstimateCard>
       {isShown && <ContributionTable shares={parts.all} />}
       {missing.length > 0 && <MissingShares shares={missing} parts={isShown ? parts : null} />}
     </>
-  );
-}
-
-/** What the figures are based on. A contribution must not look like a trade of the fund manager. */
-function Origin({ data: { estimate, sources } }: { data: Contributions }) {
-  if (estimate.status === 'UNAVAILABLE') return null;
-  const { portfolioDate, newestPriceAt, coveragePercent, freshness } = estimate.basis;
-  return (
-    <div className="grid max-w-[92ch] gap-1 text-note text-muted">
-      {portfolioDate && (
-        <p>
-          These are estimates from the portfolio disclosed for {formatDay(portfolioDate)}
-          {newestPriceAt &&
-            ` and prices up to ${formatIstTime(newestPriceAt)}, ${formatIstDate(newestPriceAt)}`}
-          . They do not show what the fund manager holds, buys or sells now.
-        </p>
-      )}
-      {freshness === 'STALE' && (
-        <p className="font-semibold text-ink">
-          These prices are too old to say which shares move the fund now.
-        </p>
-      )}
-      {coveragePercent && (
-        <p>{formatCoverage(coveragePercent)} of the shares, by weight, have a usable price.</p>
-      )}
-      <p>{sources.join('. ')}</p>
-    </div>
   );
 }

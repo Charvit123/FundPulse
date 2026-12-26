@@ -85,6 +85,9 @@ function formatAmount(amount: string): string {
 /** Formats a share of a portfolio, such as "8.0149" as "8.01%". Unlike a return, it has no plus sign. */
 export const formatWeight = (percent: string): string => `${formatAmount(percent)}%`;
 
+/** Formats a number without a unit, such as a beta of "1.9902" as "1.99". */
+export const formatRatio = formatAmount;
+
 /** Formats rupees such as "502550000" as "50.26", in crore. The text is shifted directly, not divided. */
 export const formatCrore = (rupees: string): string => formatAmount(`${rupees}e-7`);
 

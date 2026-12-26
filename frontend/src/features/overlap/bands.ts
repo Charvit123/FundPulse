@@ -1,3 +1,4 @@
+import { addPercents } from '@/lib/add-percents';
 import type { SharedWeight } from './overlap-data';
 
 export interface Band {
@@ -32,8 +33,8 @@ export function bandsOf(stocks: readonly SharedWeight[]): Band[] {
           {
             key: 'others',
             name: `${others.length} more shared stocks`,
-            firstPercent: total(others.map(({ firstPercent }) => firstPercent)),
-            secondPercent: total(others.map(({ secondPercent }) => secondPercent)),
+            firstPercent: addPercents(others.map(({ firstPercent }) => firstPercent)),
+            secondPercent: addPercents(others.map(({ secondPercent }) => secondPercent)),
             color: 'var(--fp-muted)',
           },
         ]
@@ -56,10 +57,4 @@ export function bandsOf(stocks: readonly SharedWeight[]): Band[] {
     left: pixels(firstPercent),
     right: pixels(secondPercent),
   }));
-}
-
-/** Adds texts with four decimals as whole numbers, so that no binary fraction gets in. */
-export function total(percents: readonly string[]): string {
-  const units = percents.reduce((sum, percent) => sum + Math.round(Number(percent) * 10_000), 0);
-  return (units / 10_000).toFixed(4);
 }

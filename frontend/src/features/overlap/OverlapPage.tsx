@@ -14,7 +14,8 @@ import { placeFunds, warningTexts, type Placed } from '@/features/comparison/des
 import { FundSetPage } from '@/features/comparison/FundSetPage';
 import { PairButton } from '@/features/comparison/PairButton';
 import { IndustryCard } from '@/features/comparison/PortfolioCards';
-import { formatDay, formatWeight } from '@/lib/format';
+import { PortfolioDates } from '@/features/comparison/PortfolioDates';
+import { formatWeight } from '@/lib/format';
 import { ConcentrationCard } from './ConcentrationCard';
 import type { Overlap, OverlapFund, OverlapPair } from './overlap-data';
 import { PairDetail } from './PairDetail';
@@ -158,25 +159,6 @@ function placePairs(
       return one && other ? [{ ...pair, key: `${pair.first},${pair.second}`, one, other }] : [];
     })
     .sort((a, b) => Number(b.percent ?? -1) - Number(a.percent ?? -1));
-}
-
-/** One sentence when all portfolios are from one day. Otherwise the dates are in the table of the funds. */
-function PortfolioDates({ funds }: { funds: readonly OverlapFund[] }) {
-  const dates = new Set(
-    funds.flatMap(({ portfolio }) => (typeof portfolio === 'string' ? [] : [portfolio.asOfDate])),
-  );
-  if (dates.size === 0) return null;
-  const days = [...dates].sort().map(formatDay);
-  return (
-    <p className="font-semibold">
-      {days.length === 1
-        ? `From portfolios disclosed as of ${days[0]}.`
-        : `From portfolios disclosed as of ${days.slice(0, -1).join(', ')} and ${days.at(-1)}.`}{' '}
-      <span className="font-medium text-muted">
-        These are not live positions, and the funds may have traded since.
-      </span>
-    </p>
-  );
 }
 
 function UnmatchedShares({ funds }: { funds: readonly Placed<OverlapFund>[] }) {

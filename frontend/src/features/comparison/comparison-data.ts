@@ -23,6 +23,8 @@ import {
   type DataOrigin,
 } from '@/lib/parse';
 
+const RISK_PERIODS = ['1Y', '3Y', '5Y'] as const;
+const NO_RISK = ['NOT_ENOUGH_HISTORY', 'TOO_MANY_GAPS'] as const;
 const WARNINGS = [
   'DIFFERENT_CATEGORIES',
   'DIFFERENT_BENCHMARKS',
@@ -52,6 +54,19 @@ export interface ComparedReturn {
   annualisedPercent: string | null;
   largeChange: boolean;
   unavailable: UnavailableReason | null;
+}
+
+/** The two risk figures that need nothing but official NAVs. */
+export interface ComparedRiskPeriod {
+  period: (typeof RISK_PERIODS)[number];
+  startDate: string;
+  endDate: string;
+  /** Per year. */
+  standardDeviation: string | null;
+  /** Zero or below. */
+  maximumDrawdown: string | null;
+  largeChange: boolean;
+  unavailable: (typeof NO_RISK)[number] | null;
 }
 
 export interface Weight {
@@ -86,6 +101,7 @@ export interface ComparedFund extends FundPlan {
     unavailable: UnavailableReason | null;
     periods: readonly ComparedReturn[];
   };
+  risk: { unavailable: UnavailableReason | null; periods: readonly ComparedRiskPeriod[] };
   /** The reason when there is no portfolio. */
   portfolio: ComparedPortfolio | PortfolioUnavailable;
 }
@@ -167,7 +183,8 @@ export function parseGrowth(body: unknown): Growth {
 }
 
 function parseFund(item: unknown): ComparedFund {
-  const { name, amc, category, benchmark, ended, officialNav, returns, portfolio } = object(item);
+  const { name, amc, category, benchmark, ended, officialNav, returns, risk, portfolio } =
+    object(item);
   const { firstNavDate, unavailableReason, periods } = object(returns);
   return {
     ...parsePlan(item),
@@ -182,7 +199,29 @@ function parseFund(item: unknown): ComparedFund {
       unavailable: oneOf(REASONS, unavailableReason),
       periods: list(periods).map(parseReturn),
     },
+    risk: parseRisk(risk),
     portfolio: parsePortfolio(portfolio),
+  };
+}
+
+function parseRisk(item: unknown): ComparedFund['risk'] {
+  const { unavailableReason, periods } = object(item);
+  return {
+    unavailable: oneOf(REASONS, unavailableReason),
+    periods: list(periods).map((entry) => {
+      const values = object(entry);
+      const period = oneOf(RISK_PERIODS, values.period);
+      if (!period) throw new Error('period is missing');
+      return {
+        period,
+        startDate: day(values.startDate),
+        endDate: day(values.endDate),
+        standardDeviation: optionalPercent(values.standardDeviationPercent),
+        maximumDrawdown: optionalPercent(values.maximumDrawdownPercent),
+        largeChange: values.includesLargeNavChange === true,
+        unavailable: oneOf(NO_RISK, values.unavailableReason),
+      };
+    }),
   };
 }
 

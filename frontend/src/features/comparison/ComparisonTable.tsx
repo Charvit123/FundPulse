@@ -8,6 +8,7 @@ import { ReturnValue } from '@/components/ReturnValue';
 import { describePlan, fundPath } from '@/features/funds/describe-fund';
 import { periodLabels } from '@/features/performance/describe-performance';
 import type { ReturnPeriod } from '@/features/performance/performance-data';
+import { noMetricTexts } from '@/features/risk/describe-risk';
 import { formatDay, formatWeight } from '@/lib/format';
 import { ColorMark } from './ColorMark';
 import type { ComparedPortfolio } from './comparison-data';
@@ -27,7 +28,9 @@ interface MetricGroup {
 
 const PERIODS: readonly ReturnPeriod[] = ['1W', '1M', '3M', '6M', '1Y', '3Y', '5Y', '10Y'];
 
-const groups = (returnsEndDate: string | null): MetricGroup[] => [
+const RISK_PERIODS = ['1Y', '3Y', '5Y'] as const;
+
+const groups = (returnsEndDate: string | null, riskEndDate: string | undefined): MetricGroup[] => [
   {
     title: 'Scheme',
     metrics: [
@@ -57,6 +60,25 @@ const groups = (returnsEndDate: string | null): MetricGroup[] => [
       numeric: true,
       cell: (fund) => <ReturnCell fund={fund} period={period} />,
     })),
+  },
+  {
+    title: riskEndDate ? `Risk in the weeks up to ${formatDay(riskEndDate)}` : 'Risk',
+    metrics: [
+      ...RISK_PERIODS.map((period) => ({
+        label: `Standard deviation, ${periodLabels[period]}`,
+        numeric: true,
+        cell: (fund: PlacedFund) => (
+          <RiskCell fund={fund} period={period} figure="standardDeviation" />
+        ),
+      })),
+      ...RISK_PERIODS.map((period) => ({
+        label: `Maximum drawdown, ${periodLabels[period]}`,
+        numeric: true,
+        cell: (fund: PlacedFund) => (
+          <RiskCell fund={fund} period={period} figure="maximumDrawdown" />
+        ),
+      })),
+    ],
   },
   {
     title: 'Latest disclosed portfolio',
@@ -105,6 +127,7 @@ interface ComparisonTableProps {
 
 /** Funds are columns and figures are rows. On phones, each figure is a block that lists the funds. No value is marked as best. */
 export function ComparisonTable({ funds, returnsEndDate }: ComparisonTableProps) {
+  const riskEndDate = funds.flatMap(({ risk }) => risk.periods)[0]?.endDate;
   return (
     <div className="rounded-card border border-line bg-card shadow-card">
       {/* Five funds need more width than a tablet has. */}
@@ -146,7 +169,7 @@ export function ComparisonTable({ funds, returnsEndDate }: ComparisonTableProps)
               ))}
             </tr>
           </thead>
-          {groups(returnsEndDate).map(({ title, metrics }) => (
+          {groups(returnsEndDate, riskEndDate).map(({ title, metrics }) => (
             <tbody
               key={title}
               role="rowgroup"
@@ -233,6 +256,33 @@ function ReturnCell({ fund, period }: { fund: PlacedFund; period: ReturnPeriod }
     <>
       <ReturnValue percent={percent} />
       <DateNote>from {formatDay(result.startDate)}</DateNote>
+      {result.largeChange && <Badge tone="warning">Large change</Badge>}
+    </>
+  );
+}
+
+interface RiskCellProps {
+  fund: PlacedFund;
+  period: (typeof RISK_PERIODS)[number];
+  figure: 'standardDeviation' | 'maximumDrawdown';
+}
+
+function RiskCell({ fund: { risk }, period, figure }: RiskCellProps) {
+  const result = risk.periods.find((item) => item.period === period);
+  const percent = result?.[figure];
+  if (!result || !percent) {
+    return (
+      <Missing>
+        {result?.unavailable
+          ? noMetricTexts[result.unavailable]
+          : returnReasons[risk.unavailable ?? 'NO_NAV']}
+      </Missing>
+    );
+  }
+  return (
+    <>
+      <span className="font-semibold">{formatWeight(percent)}</span>
+      {figure === 'standardDeviation' && <Small>per year</Small>}
       {result.largeChange && <Badge tone="warning">Large change</Badge>}
     </>
   );

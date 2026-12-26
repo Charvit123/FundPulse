@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { ArrowLeftRight } from 'lucide-react';
-import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation, useMatch, useParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { ButtonLink } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -14,6 +15,8 @@ import {
   fundPath,
   holdingsPath,
   performancePath,
+  riskPath,
+  sectorsPath,
 } from '@/features/funds/describe-fund';
 import type { FundPlan } from '@/features/funds/fund-data';
 import { useFund } from '@/features/funds/use-funds';
@@ -73,10 +76,23 @@ function FundTabs({ schemeCode }: { schemeCode: string }) {
     { to: estimatePath(schemeCode), label: 'Indicative NAV' },
     { to: performancePath(schemeCode), label: 'Performance' },
     { to: holdingsPath(schemeCode), label: 'Holdings' },
+    { to: sectorsPath(schemeCode), label: 'Sectors' },
+    { to: riskPath(schemeCode), label: 'Risk' },
   ];
+  const list = useRef<HTMLUListElement>(null);
+  const { pathname } = useLocation();
+  // On a phone the row is wider than the screen, and the open section must not be out of sight.
+  useEffect(() => {
+    const row = list.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current=page]');
+    if (row && open) {
+      const hidden = open.getBoundingClientRect().right - row.getBoundingClientRect().right;
+      if (hidden > 0) row.scrollLeft += hidden;
+    }
+  }, [pathname]);
   return (
     <nav aria-label="Sections of this fund" className="border-b border-line">
-      <ul className="flex gap-1 overflow-x-auto">
+      <ul ref={list} className="flex gap-1 overflow-x-auto">
         {tabs.map(({ to, label }) => (
           <li key={to}>
             <NavLink
@@ -103,6 +119,8 @@ const sectionPaths: Partial<Record<string, (schemeCode: string) => string>> = {
   estimate: estimatePath,
   performance: performancePath,
   holdings: holdingsPath,
+  sectors: sectorsPath,
+  risk: riskPath,
 };
 
 /** Each plan and option has its own scheme code and NAV, so switching changes the address. The section stays. */

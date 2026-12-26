@@ -46,7 +46,7 @@ for (const colorScheme of themes) {
 for (const width of [320, 390, 761, 1080, 1081, 1440]) {
   test(`nothing scrolls sideways at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/', '/risk', '/design-system']) {
+    for (const path of ['/', '/market', '/design-system']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       // body clips overflow, so each element is measured instead of the scroll width.

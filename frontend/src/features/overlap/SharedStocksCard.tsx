@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { DataTable, type Column, type TableSort } from '@/components/DataTable';
+import { HeatScale, HeatValue } from '@/components/Heat';
 import type { Placed } from '@/features/comparison/describe-comparison';
-import { formatWeight } from '@/lib/format';
 import { describeEvent } from '@/lib/security-event';
 import { sortRows } from '@/lib/sort-rows';
 import type { OverlapFund, SharedStock } from './overlap-data';
@@ -78,13 +78,7 @@ export function SharedStocksCard({ funds, stocks }: SharedStocksCardProps) {
             on the day of each portfolio.
           </p>
         </div>
-        {stocks.length > 0 && (
-          <p className="flex items-center gap-2 text-note text-muted">
-            0%
-            <span className="heat-scale h-3 w-28 rounded-full border border-line" aria-hidden />
-            {formatWeight(strongest.toFixed(4))}
-          </p>
-        )}
+        {stocks.length > 0 && <HeatScale strongest={strongest} />}
       </div>
       {stocks.length === 0 ? (
         <p className="text-muted">These portfolios have no shares in common.</p>
@@ -115,13 +109,5 @@ export function SharedStocksCard({ funds, stocks }: SharedStocksCardProps) {
 function HeatCell({ weight, strongest }: { weight?: string | null; strongest: number }) {
   if (weight === undefined) return <span className="text-note text-muted">Not held</span>;
   if (weight === null) return <span className="text-note text-muted">Held, weight not given</span>;
-  const heat = strongest > 0 ? Number(weight) / strongest : 0;
-  return (
-    <span
-      className="heat inline-block w-full max-w-40 rounded-item px-3 py-1.5 text-right font-semibold"
-      style={{ '--heat': heat.toFixed(3) } as CSSProperties}
-    >
-      {formatWeight(weight)}
-    </span>
-  );
+  return <HeatValue percent={weight} strongest={strongest} />;
 }

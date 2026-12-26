@@ -139,6 +139,23 @@ describe('Fund Comparison page', () => {
     expect(screen.queryByText(/best/i)).not.toBeInTheDocument();
   });
 
+  it('shows the two risk figures of official NAVs, or why there are none', async () => {
+    stubApi();
+    renderApp(THREE);
+    const table = await screen.findByRole('table', { name: 'Figures of each fund side by side' });
+    const cells = (name: string) =>
+      within(within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.lastElementChild?.textContent);
+    expect(cells('Standard deviation, 3 years').slice(0, 2)).toEqual([
+      '13.41%per year',
+      'No payout data for this option',
+    ]);
+    expect(cells('Maximum drawdown, 1 year')[0]).toBe('-6.40%');
+    expect(cells('Maximum drawdown, 5 years')[0]).toBe('NAV history too short');
+    expect(screen.getByText(/no source for a risk-free rate is approved/)).toBeVisible();
+  });
+
   it('joins industries by name and says when the names can differ', async () => {
     stubApi();
     renderApp(THREE);

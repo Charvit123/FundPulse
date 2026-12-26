@@ -88,8 +88,8 @@ function Results({ data, slots, period, isUpdating, onPeriodChange }: ResultsPro
       <Notice title="What is not compared">
         <p>
           Fund size (AUM) and expense ratios, because no approved source has them. Benchmark
-          returns, because FundPulse has no licence for index data. Risk figures such as volatility,
-          because they are not built yet.
+          returns, alpha, beta and tracking error, because FundPulse has no licence for index data.
+          Sharpe and Sortino ratios, because no source for a risk-free rate is approved.
         </p>
       </Notice>
     </>

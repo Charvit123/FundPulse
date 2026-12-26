@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { demoBody, overlap } from '@/test/fixtures';
 import { jsonResponse, renderApp } from '@/test/render-app';
-import { bandsOf, total } from './bands';
+import { addPercents } from '@/lib/add-percents';
+import { bandsOf } from './bands';
 import { parseOverlap } from './overlap-data';
 
 /** @param answer instead of the overlap of the funds in the address */
@@ -71,7 +72,7 @@ describe('bands of the shared stocks', () => {
       firstPercent: '0.3000',
       secondPercent: '0.6000',
     });
-    expect(total(['0.1000', '0.2000'])).toBe('0.3000');
+    expect(addPercents(['0.1000', '0.2000'])).toBe('0.3000');
   });
 });
 

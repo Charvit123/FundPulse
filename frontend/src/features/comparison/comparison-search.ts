@@ -69,6 +69,8 @@ export const comparePath = (slots: Slots, period: GrowthPeriod = 'MAX'): string 
 export const overlapPath = (slots: Slots, pair?: string): string =>
   fundSetPath('/overlap', slots, pair !== undefined && `pair=${pair}`);
 
+export const sectorsOfPath = (slots: Slots): string => fundSetPath('/sectors', slots);
+
 function withoutEmptyEnd(slots: Slots): Slots {
   return slots.slice(0, slots.findLastIndex((code) => code !== null) + 1);
 }
