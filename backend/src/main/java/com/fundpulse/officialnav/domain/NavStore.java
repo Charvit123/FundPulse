@@ -48,6 +48,7 @@ class NavStore implements OfficialNavWriter {
         // Oldest first, because each NAV is compared with the one before it.
         changes.sort(Comparator.comparing(change -> change.nav().navDate()));
         navs.insert(changes, batch);
+        navs.markNextAgain(changes);
         return new Result(added.size(), corrected.size(),
                 checked.valid().size() - changes.size(), checked.rejected());
     }

@@ -111,6 +111,26 @@ public class OfficialNavRepository {
         });
     }
 
+    /**
+     * Compares the NAV after each of these days with the one before it again. A NAV that was corrected, or that arrived
+     * late, is now the one before it.
+     */
+    public void markNextAgain(Collection<Revision> changes) {
+        template.batchUpdate("""
+                UPDATE official_nav n SET large_change = v.large
+                FROM (SELECT next.id, abs(next.nav - changed.nav) > changed.nav * 0.2 AS large
+                      FROM official_nav changed CROSS JOIN LATERAL (
+                          SELECT id, nav FROM official_nav
+                          WHERE scheme_plan_id = changed.scheme_plan_id AND is_current AND nav_date > changed.nav_date
+                          ORDER BY nav_date LIMIT 1) next
+                      WHERE changed.scheme_plan_id = ? AND changed.nav_date = ? AND changed.is_current) v
+                WHERE n.id = v.id AND n.large_change <> v.large
+                """, changes, BATCH_SIZE, (statement, change) -> {
+            statement.setLong(1, change.nav().planId());
+            statement.setObject(2, change.nav().navDate());
+        });
+    }
+
     public Optional<OfficialNav> latest(long planId, Collection<String> providers) {
         return history(planId, providers, null, null, 1, 0).stream().findFirst();
     }

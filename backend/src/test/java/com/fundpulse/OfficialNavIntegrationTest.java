@@ -20,6 +20,7 @@ import com.fundpulse.ingestion.api.Trigger;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.IntStream;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -330,6 +331,37 @@ class OfficialNavIntegrationTest {
     void databaseRefusesInconsistentNavs(String sql) {
         ingest(row("900101", "31.4", "24-Dec-2026"));
         assertThatThrownBy(() -> jdbc.sql(sql).update()).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    /** Otherwise one corrected typing error would mark every later return over that day for good. */
+    @Test
+    void comparesTheNextNavAgainAfterACorrection() {
+        ingest(row("900101", "100", "21-Dec-2026"), row("900101", "1005", "22-Dec-2026"),
+                row("900101", "101", "23-Dec-2026"));
+        assertThat(largeChanges("900101")).containsExactly(false, true, true);
+
+        ingest(row("900101", "100", "21-Dec-2026"), row("900101", "100.5", "22-Dec-2026"),
+                row("900101", "101", "23-Dec-2026"));
+        assertThat(largeChanges("900101")).containsExactly(false, false, false);
+        ingest(row("900101", "100", "21-Dec-2026"), row("900101", "1005", "22-Dec-2026"),
+                row("900101", "101", "23-Dec-2026"));
+        assertThat(largeChanges("900101")).containsExactly(false, true, true);
+    }
+
+    @Test
+    void comparesTheNextNavAgainWhenAnEarlierOneArrivesLate() {
+        ingest(row("900101", "100", "21-Dec-2026"), row("900101", "130", "23-Dec-2026"));
+        assertThat(largeChanges("900101")).containsExactly(false, true);
+        ingest(row("900101", "115", "22-Dec-2026"), row("900101", "130", "23-Dec-2026"));
+        assertThat(largeChanges("900101")).containsExactly(false, false, false);
+    }
+
+    private List<Boolean> largeChanges(String schemeCode) {
+        return jdbc.sql("""
+                        SELECT large_change FROM official_nav n JOIN scheme_plan p ON p.id = n.scheme_plan_id
+                        WHERE p.scheme_code = :code AND is_current ORDER BY nav_date
+                        """)
+                .param("code", schemeCode).query(Boolean.class).list();
     }
 
     private Run ingest(String... rows) {
