@@ -161,6 +161,49 @@ Returns from official NAVs only. [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATI
 
 `from`, `to`, `page` and `size` as for the NAV history. Each NAV, newest first, with `navDate`, `value`, `previousNavDate`, `returnPercent`, `largeNavChange` and `unavailableReason`. The NAV is also given when the change is not.
 
+## Disclosed holdings
+
+Portfolios that fund houses published for a past day. **They are not live positions.** Only selected fund houses are covered, and today there are none.
+
+### `GET /api/v1/funds/{schemeCode}/holdings`
+
+The latest portfolio, or the one of the day in `asOf` (`YYYY-MM-DD`). A day without a portfolio gives 404. All plans of a fund have the same portfolio.
+
+| Field | Meaning |
+|---|---|
+| `currency` | `INR` |
+| `disclosure` | `asOfDate` (the day the portfolio was held), `publishedOn` and `sourceUrl` (`null` when unknown), `receivedAt`, `revised`, `holdingCount`, `statedTotalPercent`. `null` when there is no portfolio |
+| `unavailableReason` | `AMC_NOT_COVERED`, `NOT_PERMITTED` or `NOT_RECEIVED`. `null` when there is a portfolio |
+| `latestAsOfDate` | The day of the latest portfolio, which can be later than the one shown |
+| `ageDays` | Days since `asOfDate`, in India |
+| `overdue` | `true` when the latest portfolio is older than 45 days |
+| `summary` | `totalPercent`, `assetClasses` and `industries`, each with `name`, `weightPercent` and `holdings`. Sums of the known weights, not adjusted to 100%. `name` is `null` when unknown. `null` when the source does not allow calculations |
+| `holdings` | Every line, largest weight first, without pages |
+
+Each holding has:
+
+| Field | Meaning |
+|---|---|
+| `name` | `null` when the file has only an ISIN |
+| `isin`, `statedIsin` | The valid ISIN, and the file's text |
+| `assetClass` | `EQUITY`, `FOREIGN_EQUITY`, `REIT_INVIT`, `DEBT`, `MONEY_MARKET`, `CASH`, `DERIVATIVE`, `MUTUAL_FUND`, `OTHER`, or `null` when not known |
+| `section`, `industry`, `rating` | In the fund house's words |
+| `quantity`, `marketValue` | Decimal text. The value is in rupees, on `asOfDate` |
+| `weightPercent` | Percent of net assets with 4 decimals. Negative for payables and short positions. `null` when the file has no number, and `weightText` then has what it shows |
+| `stockMatch`, `symbol` | See below. `symbol` only for `MATCHED` |
+
+| `stockMatch` | Meaning |
+|---|---|
+| `MATCHED` | One stock in the price source has this ISIN |
+| `UNMATCHED`, `AMBIGUOUS` | No stock has it, or several do |
+| `NO_ISIN`, `INVALID_ISIN` | There is no usable ISIN |
+| `NOT_CHECKED` | No price source may be shown |
+| `NOT_APPLICABLE` | Not an Indian share |
+
+### `GET /api/v1/funds/{schemeCode}/holdings/history`
+
+The days with a portfolio, newest first, as `disclosure` objects. `page` and `size` (1 to 100, default 25).
+
 ## Fund houses and categories
 
 ### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`
@@ -203,7 +246,7 @@ Returns `data`, `page` and `feed`. `feed` is the status object above. Each price
 
 A stock that did not trade on the feed's latest day is `STALE`. If a stock stops trading during the day, its status still follows the feed, so `priceAt` shows when it last traded.
 
-## Operator endpoint
+## Operator endpoints
 
 ### `POST /api/v1/admin/official-nav-runs`
 
@@ -225,3 +268,20 @@ The status is 200 for every attempt, and `result` says how it went:
 | `NO_PROVIDER` | `FUNDPULSE_NAV_PROVIDER` is `NONE` |
 
 `runId`, `accepted`, `rejected` and `message` give the details. `runId` is `null` when nothing was started.
+
+### `POST /api/v1/admin/portfolio-disclosures`
+
+Stores a fund house's public portfolio file. It needs the same token. [Data sources](DATA_SOURCES.md) says what must be set up first.
+
+| Form field | Meaning |
+|---|---|
+| `provider` | The source, as in `disclosure_source` |
+| `file` | `.xls` or `.xlsx`, up to 10 MB |
+| `sourceUrl` | Optional. The `https` page where the file was published. It is shown publicly |
+| `publishedOn` | Optional. When it was published, `YYYY-MM-DD` |
+
+```
+curl -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" -F provider=EXAMPLE_PORTFOLIOS -F file=@portfolio.xlsx -F publishedOn=2026-12-08 http://localhost:8080/api/v1/admin/portfolio-disclosures
+```
+
+`result` is `SUCCEEDED`, `PARTIAL` (a portfolio was refused, or none was found), `FAILED`, `ALREADY_RUNNING`, `NOT_PERMITTED` (the right to store is not recorded) or `NOT_SUPPORTED` (the source has no format). `portfolios` lists what was stored, with `change` as `ADDED`, `REVISED` or `UNCHANGED`. `issues` lists the problems with `sheet`, `row`, `reason` and `source`. The file is kept even when it cannot be read. When two uploads differ for the same day, the newer upload is shown.

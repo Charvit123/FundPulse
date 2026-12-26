@@ -186,7 +186,7 @@ Each adapter fetches, parses and maps source fields. It does not write to the da
 |---|---|---|---|
 | Schemes and NAV | Synthetic fixture | AMFI `NAVAll.txt` | NAV adapter built, never connected ([details](DATA_SOURCES.md)). No scheme importer. Rights open: Gate A |
 | NAV history | Synthetic fixture | AMFI [NAV history](https://www.amfiindia.com/net-asset-value/nav-history) | At most 90 days at a time. No address is documented, so not built |
-| Disclosures | Synthetic spreadsheet | AMC files; operator upload first, one parser per AMC format | Rights and formats open: Gate B |
+| Disclosures | Synthetic spreadsheet | AMC files; operator upload first, one parser per AMC format | Upload, one spreadsheet adapter, storage and API built, only used with invented files ([details](DATA_SOURCES.md)). No fund house has given permission: Gate B |
 | Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C. Adapter for NSE's 15-minute delayed feed built, not connected ([details](DATA_SOURCES.md)) |
 | Benchmarks | Synthetic series | NSE Indices or BSE index provider | Rights open: Gate D |
 | Holidays | Hand-written fixture | Exchange circulars, entered by operator | Low volume, so manual first |

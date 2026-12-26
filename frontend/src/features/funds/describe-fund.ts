@@ -17,4 +17,6 @@ export function describePlan({ plan, option, optionText }: FundPlan): string {
 
 export const fundPath = (schemeCode: string) => `/funds/${encodeURIComponent(schemeCode)}`;
 
+export const holdingsPath = (schemeCode: string) => `${fundPath(schemeCode)}/holdings`;
+
 export const performancePath = (schemeCode: string) => `${fundPath(schemeCode)}/performance`;

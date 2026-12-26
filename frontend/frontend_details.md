@@ -201,3 +201,40 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Disclosed holdings (Module 9)
+
+**Functional behaviour**
+
+- The fund page has a third section, Holdings, at `/funds/{schemeCode}/holdings`. It starts with the date of the portfolio, its age, when it was published and received, and its source, and says that these are not live positions.
+- Earlier portfolios can be chosen. The date is in the address as `?asOf=`, and a notice says which one is the latest.
+- Weights by asset type and by industry are shown as bars with numbers. The table has every line, and can be sorted by name, type, weight and value.
+- A warning appears when a newer portfolio should have arrived. Without a portfolio, the page says why, for example that only selected fund houses are covered.
+- Shares without a listed stock, weight or valid ISIN stay in the table and say so.
+
+**Technical**
+
+- New folder `src/features/holdings`, and `src/app/pages/FundHoldings.tsx`. Changing the plan keeps the section.
+- `format.ts` has `formatWeight`, `formatCrore` and `formatQuantity`. Amounts stay decimal text. Only sorting and the length of a bar use numbers. A small amount gets up to 4 decimals instead of being shown as zero.
+
+**API contract:** uses `GET /api/v1/funds/{schemeCode}/holdings` and `/holdings/history`.
+
+**Responsive and accessibility:** rows become cards on phones. Bars are decoration, because each has its number as text. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- `npm run check`: formatting, lint and types clean, 149 of 149 tests passed, production build succeeded (140 kB of script, compressed, plus the chart).
+- `npm run e2e`: the first run passed 69 of 70 and found that the table was too wide at 761 px. After the fix, 70 of 70 passed. One sentence was reworded after that, and formatting, types and the 20 holdings unit tests were run again.
+- Opened with the real backend on an invented file, in both themes and at phone width.
+
+**Differences from the design**
+
+- The Sectors and Changes views are left out, because they belong to later modules. Fund Holdings in the menu still says that it is not built.
+- Industries are in the fund house's own words, because no sector classification is licensed.
+
+**Limits and follow-up**
+
+- The date list has at most the 100 newest portfolios.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

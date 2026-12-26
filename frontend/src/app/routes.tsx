@@ -6,6 +6,7 @@ import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
+import { FundHoldings } from './pages/FundHoldings';
 import { FundOverview } from './pages/FundOverview';
 import { FundPage } from './pages/FundPage';
 import { FundPerformance } from './pages/FundPerformance';
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <FundOverview /> },
               { path: 'performance', element: <FundPerformance /> },
+              { path: 'holdings', element: <FundHoldings /> },
             ],
           },
           ...(designSystemEnabled ? [designSystemRoute] : []),

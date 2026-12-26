@@ -50,7 +50,7 @@ class JdbcDataProviders implements DataProviders {
         if (settings.provider() == Provider.NONE) {
             return Optional.empty();
         }
-        return Optional.of(read(settings.provider().name()));
+        return find(settings.provider().name());
     }
 
     @Override
@@ -58,12 +58,13 @@ class JdbcDataProviders implements DataProviders {
         if (navSettings.provider() == NavProviderSettings.Provider.NONE) {
             return Optional.empty();
         }
-        return Optional.of(read(navSettings.provider().name()));
+        return find(navSettings.provider().name());
     }
 
     /** Reads each time, so that withdrawing a right in the database takes effect at once. */
-    private DataProvider read(String code) {
-        return jdbc.sql(SELECT + "WHERE code = :code").param("code", code).query((rs, row) -> map(rs)).single();
+    @Override
+    public Optional<DataProvider> find(String code) {
+        return jdbc.sql(SELECT + "WHERE code = :code").param("code", code).query((rs, row) -> map(rs)).optional();
     }
 
     @Override

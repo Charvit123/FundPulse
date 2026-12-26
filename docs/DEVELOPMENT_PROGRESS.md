@@ -348,3 +348,36 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real returns: blocked until AMFI gives permission and a fund list is loaded
 
 **Next module:** fund holdings, which the estimate needs. Not started.
+
+## 2026-12-26: Module 9, Holdings and disclosure history
+
+**Status:** Complete. No real portfolio is shown, because no fund house has given permission.
+
+**Goal and scope:** Reading published portfolio files, matching their shares with stocks, dated history with revisions, public APIs, and a Holdings section on the fund page. Not included: comparing two portfolios, sector analytics, the page across all funds, estimates, a fund list importer, and anything personal.
+
+**Dependencies:** Modules 4 to 8. The prompt refers to approved holdings research and approved AMC adapters. Neither existed. The research is now in `docs/DATA_SOURCES.md`, and the adapter reads the usual spreadsheet format without belonging to one fund house.
+
+**Files:** migration `V5__portfolio_disclosures.sql`, the `holdings`, `ingestion`, `marketdata`, `fund`, `sourcing` and `admin` modules, `frontend/src/features/holdings`, `FundHoldings`, tests, and the documents.
+
+**Commands run:** `./mvnw -B verify`, `./mvnw -B test -Dtest=HoldingsIntegrationTest`, `./mvnw -B package -DskipTests`, `npm run check`, `npm run e2e`, and the packaged application with the frontend on a temporary database with an invented file.
+
+**Results:** all 338 backend tests, 149 frontend tests and 70 browser tests have passed. Two backend tests and one browser test passed only after a correction. Details, decisions and limits are in both change logs.
+
+**Manual check:** start both parts as in the README. http://localhost:8080/api/v1/funds/100001/holdings gives the standard 404, because no fund is loaded. `cd backend`, then `./mvnw test "-Dtest=MonthlySpreadsheetTest,PortfolioChecksTest,HoldingsIntegrationTest"` runs the whole path from a file to the API. `cd frontend`, then `npx playwright test holdings` opens the section with invented data.
+
+**Credentials:** None new. Uploading uses the existing optional `FUNDPULSE_ADMIN_TOKEN`.
+
+**Completion**
+
+- [x] Adapter for monthly portfolio spreadsheets, tested on invented files
+- [x] Disclosure date, source, publication date and original file kept
+- [x] Matching by ISIN, with unmatched shares kept and shown
+- [x] Quantity, value, weight, asset type, industry and rating where disclosed
+- [x] Historical snapshots and revisions
+- [x] Public APIs and the Holdings section
+- [x] Tests for parsing, mapping, weights, duplicates, missing fields and history
+- [ ] Approved fund house: blocked, written permission is needed
+- [ ] Check against a real file: blocked for the same reason
+- [ ] Standard sectors: blocked, no classification with confirmed terms. The fund house's own industry names are shown
+
+**Next module:** the iNAV estimate, which uses these holdings and the stock prices. Not started.

@@ -179,3 +179,41 @@ The packaged application was also run on a temporary database with about 10,000 
 - "1D" can cover more than one trading day when a NAV is missing.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Holdings and disclosure history (Module 9)
+
+**Functional**
+
+- An operator can upload a fund house's monthly portfolio file. FundPulse checks it and stores each scheme's portfolio with its date, source and history.
+- New public endpoints: the latest portfolio of a fund or the one of an earlier day, and the list of days. The contracts are in `docs/API_DOCUMENTATION.md`.
+- Shares are matched with stocks by ISIN. Lines without a match, a weight or a valid ISIN stay in the portfolio and say what is missing.
+- A fund without a portfolio says why, for example that its fund house is not covered. Today that is every fund house.
+
+**Technical**
+
+- Migration `V5__portfolio_disclosures.sql`: five tables and an index on `security.isin`. See `docs/DATABASE_SCHEMA.md`.
+- `ingestion`: the `PortfolioFormat` port, the `adapter.portfolio` package and the job. The file is stored before it is read, so a failed file is not lost. `holdings`: checks, revisions, matching and the API. `marketdata.api.SecurityLookup` finds stocks by ISIN. `admin`: the upload endpoint, behind the existing token.
+- `PlanProfile` and `SchemePlans` also give the scheme and fund house. `DataProviders.find` gives one source.
+- New library Apache POI 6.0.1, for `.xls` and `.xlsx`. Uploads are limited to 10 MB.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `./mvnw verify` ran 338 tests, and 336 passed. 79 are new: file layouts, dates, units, weights, missing and invalid fields, damaged files, scheme names, totals, duplicates, revisions, history, matching, rights and operator access. The other 2 counted runs that other tests had left in the shared test database. They were corrected and their class passed, 24 of 24. The full set was not run again, because only those tests had changed. An earlier run of the new tests found one real fault: a weight written as "0.60" instead of "0.6" counted as another portfolio. It is fixed.
+
+The packaged application was also run on a temporary database with an invented file of four sheets. Three portfolios of 32 lines were stored, and the sheet of an unknown scheme was refused and reported. The token did not appear in the log.
+
+**Decisions**
+
+- One adapter that finds columns by their headings, instead of one for each fund house, because no real file could be used to write those. A fund house with another layout gets its own adapter behind the same port.
+- Upload by hand first, as decision D-14 of the architecture says. Nothing is downloaded.
+- Anything unclear is refused, not guessed: scheme names, dates such as 05/06/2026, units, and two versions in one file.
+- The match with a stock is looked up on each request, so it is never out of date.
+- Adding weights up needs the right to calculate. Showing the lines does not.
+
+**Limits and follow-up**
+
+- The adapter has never read a real file.
+- NSE's price files have no ISIN, so with that feed no share is matched until ISINs come from another source. The estimate needs this.
+- Scheme names must be equal to the names in the file. Alternative names cannot be stored yet.
+- Only headings in a single row are understood.
+- The newest upload wins, so an old file of the same day, uploaded later, replaces a newer one. Both revisions are kept.
+
+**Credentials:** none new.

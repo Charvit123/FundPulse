@@ -10,6 +10,7 @@ import com.fundpulse.fund.persistence.SchemePlan;
 import com.fundpulse.fund.persistence.SchemePlanRepository;
 import com.fundpulse.fund.persistence.SchemePlanRepository.Identity;
 import com.fundpulse.fund.persistence.SchemeRepository;
+import com.fundpulse.fund.persistence.SchemeRepository.SchemeName;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
 import java.util.Collection;
@@ -47,6 +48,11 @@ class SchemePlanLookup implements SchemePlans {
     }
 
     @Override
+    public Map<Long, String> schemeNames(long amcId) {
+        return schemes.findNames(amcId).stream().collect(Collectors.toMap(SchemeName::getId, SchemeName::getName));
+    }
+
+    @Override
     public Optional<Long> findVisible(String schemeCode) {
         return Optional.ofNullable(findVisible(List.of(schemeCode)).get(schemeCode)).map(PlanProfile::id);
     }
@@ -60,8 +66,9 @@ class SchemePlanLookup implements SchemePlans {
         return plans.findVisible(found.keySet(), visible).stream()
                 .filter(plan -> schemeCodes.contains(plan.getSchemeCode()))
                 .collect(Collectors.toMap(SchemePlan::getSchemeCode, plan -> {
-                    FundCategory category = found.get(plan.getScheme().getId()).getCategory();
-                    return new PlanProfile(plan.getId(), plan.getSchemeCode(), plan.getPlanType(),
+                    Scheme scheme = found.get(plan.getScheme().getId());
+                    FundCategory category = scheme.getCategory();
+                    return new PlanProfile(plan.getId(), scheme.getId(), scheme.getAmc().getId(), plan.getSchemeCode(), plan.getPlanType(),
                             plan.getOptionType(), category == null ? null : category.getCode());
                 }));
     }

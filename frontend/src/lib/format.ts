@@ -49,3 +49,31 @@ const percentFormat = new Intl.NumberFormat('en-IN', {
 export function formatPercent(percent: string): string {
   return `${percentFormat.format(percent as Intl.StringNumericLiteral)}%`;
 }
+
+const plainFormat = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'negative',
+});
+const smallFormat = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+  signDisplay: 'negative',
+});
+const quantityFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 6 });
+
+/** Two decimals, or up to four where two would show a small amount as zero. */
+function formatAmount(amount: string): string {
+  const literal = amount as Intl.StringNumericLiteral;
+  return (Math.abs(Number(amount)) < 0.005 ? smallFormat : plainFormat).format(literal);
+}
+
+/** Formats a share of a portfolio, such as "8.0149" as "8.01%". Unlike a return, it has no plus sign. */
+export const formatWeight = (percent: string): string => `${formatAmount(percent)}%`;
+
+/** Formats rupees such as "502550000" as "50.26", in crore. The text is shifted directly, not divided. */
+export const formatCrore = (rupees: string): string => formatAmount(`${rupees}e-7`);
+
+/** Formats a number of shares or units, such as "100000" as "1,00,000". */
+export const formatQuantity = (quantity: string): string =>
+  quantityFormat.format(quantity as Intl.StringNumericLiteral);

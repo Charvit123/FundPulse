@@ -18,6 +18,11 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `price_feed_state` | marketdata | How far each provider's prices reach |
 | `ingestion_run` | ingestion | Job history. A partial unique index allows one running row per job |
 | `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
+| `portfolio_disclosure` | holdings | What a scheme said it held on one day, with every revision |
+| `portfolio_holding` | holdings | Each line of a disclosed portfolio |
+| `disclosure_source` | holdings | Fund houses whose files can be read, and the file format of each. Empty |
+| `disclosure_file` | ingestion | Uploaded portfolio files, exactly as received |
+| `disclosure_issue` | ingestion | Problems found in each portfolio file |
 | `rejected_nav` | ingestion | NAV rows that could not be used, with the reason and the original row |
 
 **Growth:** at most about 75 price rows per stock per day. 2,000 stocks would add up to 150,000 rows a day. No old prices are deleted yet, because the retention limit depends on the licence.
@@ -87,3 +92,27 @@ WHERE ingestion_run_id = (SELECT max(id) FROM ingestion_run WHERE job = 'OFFICIA
 **Returns are not stored.** They are calculated from `official_nav` on request, so a corrected NAV takes effect at once. `V4__large_nav_changes.sql` adds only an index for finding large changes.
 
 **Growth:** one row for each plan and day. 14,000 plans would add about 3.5 million rows a year.
+
+## Disclosed holdings
+
+`V5__portfolio_disclosures.sql` adds five tables and an index on `security.isin`. These are published portfolios of a past day, never live positions.
+
+- **One portfolio for each scheme and day.** All plans of a scheme share it. When the fund house changes it, a new `revision` becomes current and the old one stays. `fingerprint` recognises the same portfolio, so sending it again adds nothing. Portfolios may arrive in any order.
+- **Nothing is dropped silently.** A line stays in `portfolio_holding` when its ISIN is missing, not valid, or matches no stock. `source_text` has the original line, and `source_row` its place in the file.
+- **Missing is `NULL`, never zero.** `weight` is a fraction of net assets, so `0.0801` is 8.01%. `weight_text` keeps what the file displays, such as `^`. Weights are not adjusted to 100%.
+- `isin` holds only valid ISINs, including their check digit. `stated_isin` has the file's text.
+- `industry` is in the fund house's own words. It is not a standard sector.
+- **The match with a stock is not stored.** It is looked up by ISIN on each request, so a stock that becomes known later is matched at once.
+
+```sql
+-- Problems in the files. A file that is read again replaces its earlier problems.
+SELECT f.file_name, i.sheet_name, i.source_row, i.reason, i.effect, i.source_text
+FROM disclosure_issue i JOIN disclosure_file f ON f.id = i.file_id ORDER BY i.id;
+
+-- Shares in current portfolios that match no stock.
+SELECT DISTINCT h.isin, h.stated_isin, h.name
+FROM portfolio_holding h JOIN portfolio_disclosure d ON d.id = h.disclosure_id AND d.is_current
+WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.isin = h.isin);
+```
+
+**Growth:** 500 schemes with 60 lines each would add about 30,000 rows a month.

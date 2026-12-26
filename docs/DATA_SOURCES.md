@@ -99,6 +99,47 @@ Checked on 2026-12-26. **No real NAV has been fetched by FundPulse.** The source
 
 If AMFI's file really became much shorter, start once with `FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT=100`.
 
+## Portfolio disclosures
+
+Checked on 2026-12-26. **No fund house is covered, and no real portfolio file has been downloaded, read or stored.** No fund house had been approved before this module, and none of the four whose terms were read allows this use without written permission.
+
+| Fund house | What its terms say |
+|---|---|
+| PPFAS | [Rules](https://amc.ppfas.com/other-links/rules-and-regulations.php) 7(d) forbid "aggregating, copying or duplicating in any manner any of the content". Rule 12 requires written consent to copy, reuse or display it |
+| DSP | [The same two rules](https://www.dspim.com/media/pages/mandatory-disclosures/ebb9d71df6-1720430636/rules-and-regulations-for-access-or-usage.pdf) |
+| Tata | [Terms](https://www.tatamutualfund.com/terms-use): downloads for "non-commercial and/or personal use only". Public use needs written permission |
+| Aditya Birla Sun Life | [Terms](https://mutualfund.adityabirlacapital.com/terms-of-use): prior permission to use or reproduce material |
+
+Other fund houses were not checked. Fund houses must publish monthly portfolios under SEBI's rules ([HDFC's notice](https://www.hdfcfund.com/information/notice-fortnightly-monthly-portfolios) refers to them), but that does not give FundPulse the right to republish them. The current deadline is still not confirmed (Q-4).
+
+**Format.** SEBI's [2023 formats](https://www.sebi.gov.in/sebi_data/commondocs/may-2023/Formats%20for%20Master%20Circular%20for%20Mutual%20Funds%20as%20on%20March%2031,%202023_p.pdf), section 3.C, list the name, quantity, market value in lakh, percentage of NAV and rating, under headings for each kind of asset. The adapter `MONTHLY_SPREADSHEET` follows that and the usual layout. **It has only been tested on invented files**, so the first real file of each fund house must be compared line by line.
+
+| Part of the file | How it is read |
+|---|---|
+| File | `.xls` or `.xlsx`, up to 10 MB, one sheet for each scheme. Hidden sheets are skipped and reported |
+| Scheme | A title must be exactly the name in `scheme.name`, apart from capitals and spaces. Similar names are never guessed |
+| Date | Written with the month's name, or a real date cell. `05/06/2026` as text is refused, because it is ambiguous |
+| Columns | Found by the words in one heading row. An ISIN column is required |
+| Kind of asset | From the section heading. An unknown heading gives "not classified" |
+| Market value | Stored only when the heading says lakh or crore |
+| Weight | `8.01%`, `8.01` and `0.0801` are understood. Signs such as `^` are kept as text |
+| End | The grand total. Lines with figures after it are reported |
+
+A portfolio is refused when its scheme or date is unclear, its weights add up to less than 98% or more than 102%, or one file has two different versions of it. Other portfolios in the file are still stored. Every problem is in `disclosure_issue`.
+
+**Industry.** NSE Indices publishes an [industry classification](https://www.nseindia.in/static/products-services/industry-classification), but the page does not state terms of use. FundPulse therefore shows only the fund house's own industry names, which can differ between fund houses (Q-7).
+
+**Adding a fund house**
+
+1. Get its written permission to store and display its portfolios, and to calculate with them.
+2. Add its schemes with the names used in the file. There is no fund list importer yet.
+3. Record the source and its rights in `data_provider`, as for NSE above, with a code of its own such as `EXAMPLE_PORTFOLIOS`. Totals and weights by type also need `can_derive`.
+4. Connect it: `INSERT INTO disclosure_source SELECT 'EXAMPLE_PORTFOLIOS', id, 'MONTHLY_SPREADSHEET' FROM amc WHERE code = 'example';`
+5. Download the file by hand and upload it as described in `API_DOCUMENTATION.md`. Nothing is downloaded automatically.
+6. Compare the first file with the page, and look at its issues.
+
+**Matching with stocks** needs `security.isin`. NSE's price files have no ISIN, so with that feed every share is unmatched until ISINs come from another permitted source.
+
 ## Payouts and benchmarks
 
 No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).

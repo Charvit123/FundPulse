@@ -11,6 +11,9 @@ public interface DataProviders {
     /** The configured source of official NAVs, or empty when NAV ingestion is switched off. */
     Optional<DataProvider> activeNavProvider();
 
+    /** Any source by its code, whether or not its data may be used. */
+    Optional<DataProvider> find(String code);
+
     /** Every source whose data may be shown to the public today. Invented data is left out in production. */
     List<DataProvider> displayable();
 }

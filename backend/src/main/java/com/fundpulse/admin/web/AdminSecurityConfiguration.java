@@ -24,7 +24,8 @@ class AdminSecurityConfiguration {
         return http
                 .securityMatcher("/api/v1/admin/**")
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/official-nav-runs")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/official-nav-runs",
+                                "/api/v1/admin/portfolio-disclosures")
                         .hasAuthority(AdminTokenFilter.OPERATOR)
                         .anyRequest().denyAll())
                 .addFilterBefore(new AdminTokenFilter(settings.token()), AuthorizationFilter.class)

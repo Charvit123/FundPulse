@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -61,6 +63,18 @@ public class PriceRepository {
                     ids.put(rs.getString("provider_token"), rs.getLong("id"));
                 });
         return ids;
+    }
+
+    /** The symbols of each ISIN that the provider has. Two series of one stock share a symbol. */
+    public Map<String, Set<String>> symbolsByIsin(String provider, Collection<String> isins) {
+        Map<String, Set<String>> symbols = new HashMap<>();
+        jdbc.sql("SELECT isin, symbol FROM security WHERE provider_code = :provider AND isin = ANY (:isins)")
+                .param("provider", provider)
+                .param("isins", isins.toArray(String[]::new))
+                .query(rs -> {
+                    symbols.computeIfAbsent(rs.getString("isin"), isin -> new TreeSet<>()).add(rs.getString("symbol"));
+                });
+        return symbols;
     }
 
     /** Keeps the last price of each interval. An older price never replaces a newer one. */

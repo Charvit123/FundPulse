@@ -202,15 +202,109 @@ export const navSeries = {
   meta,
 };
 
+/** Invented portfolios in the shape of the holdings endpoints. */
+export const disclosure = (asOfDate: string) => ({
+  asOfDate,
+  publishedOn: '2026-12-08',
+  receivedAt: '2026-12-09T05:00:00Z',
+  sourceUrl: 'https://alpha.example/portfolio',
+  revised: false,
+  holdingCount: 5,
+  statedTotalPercent: '100.0000',
+});
+
+const holding = (name: string | null, weightPercent: string | null, rest: object = {}) => ({
+  name,
+  isin: null,
+  statedIsin: null,
+  assetClass: 'EQUITY',
+  section: 'Equity',
+  industry: null,
+  rating: null,
+  quantity: null,
+  marketValue: null,
+  weightPercent,
+  weightText: weightPercent,
+  stockMatch: 'NOT_APPLICABLE',
+  symbol: null,
+  ...rest,
+});
+
+export const portfolio = (asOfDate = '2026-11-30', change: object = {}) => ({
+  data: {
+    schemeCode: 'DEMO-101',
+    currency: 'INR',
+    disclosure: disclosure(asOfDate),
+    unavailableReason: null,
+    latestAsOfDate: '2026-11-30',
+    ageDays: 26,
+    overdue: false,
+    summary: {
+      totalPercent: '99.7000',
+      assetClasses: [
+        { name: 'EQUITY', weightPercent: '90.2000', holdings: 3 },
+        { name: 'DEBT', weightPercent: '10.0000', holdings: 1 },
+        { name: 'CASH', weightPercent: '-0.5000', holdings: 1 },
+      ],
+      industries: [
+        { name: 'Banks', weightPercent: '60.1000', holdings: 2 },
+        { name: null, weightPercent: '30.1000', holdings: 1 },
+      ],
+    },
+    holdings: [
+      holding('Demo Bank Limited', '60.1000', {
+        isin: 'INE000X01014',
+        statedIsin: 'INE000X01014',
+        industry: 'Banks',
+        quantity: '100000',
+        marketValue: '502550000',
+        stockMatch: 'MATCHED',
+        symbol: 'DEMOBANK',
+      }),
+      holding('Demo Software Limited', '30.1000', {
+        statedIsin: 'INE000X01099',
+        stockMatch: 'INVALID_ISIN',
+      }),
+      holding('7.5% Demo Bond 2030', '10.0000', { assetClass: 'DEBT', rating: 'DEMO AAA' }),
+      holding('Net payables', '-0.5000', { assetClass: 'CASH' }),
+      holding('Demo Tiny Limited', null, {
+        industry: 'Banks',
+        weightText: '^',
+        stockMatch: 'NO_ISIN',
+      }),
+    ],
+    ...change,
+  },
+  meta,
+});
+
+export const noPortfolio = (unavailableReason: string) =>
+  portfolio('2026-11-30', {
+    disclosure: null,
+    unavailableReason,
+    latestAsOfDate: null,
+    ageDays: null,
+    summary: null,
+    holdings: [],
+  });
+
+export const disclosureHistory = {
+  data: [disclosure('2026-11-30'), disclosure('2026-10-31')],
+  page: { number: 0, size: 100, totalElements: 2 },
+  meta,
+};
+
 /** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
-  const { pathname } = new URL(address, 'http://localhost');
+  const { pathname, searchParams } = new URL(address, 'http://localhost');
   if (pathname.endsWith('/funds')) return fundList([alphaFund, betaFund], 60);
   if (pathname.endsWith('/funds/performance')) return comparedPerformance();
   if (pathname.endsWith('/performance')) return performance;
   if (pathname.endsWith('/performance/rolling')) return rollingReturns;
   if (pathname.endsWith('/performance/daily')) return dailyNavs;
   if (pathname.endsWith('/nav/series')) return navSeries;
+  if (pathname.endsWith('/holdings')) return portfolio(searchParams.get('asOf') ?? undefined);
+  if (pathname.endsWith('/holdings/history')) return disclosureHistory;
   if (pathname.endsWith('/amcs')) return amcList;
   if (pathname.endsWith('/fund-categories')) return categoryList;
   if (pathname.endsWith('/nav')) return latestNav();

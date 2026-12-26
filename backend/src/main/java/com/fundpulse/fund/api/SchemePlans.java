@@ -10,6 +10,9 @@ public interface SchemePlans {
     /** Every known plan by scheme code, including plans that may not be shown. For ingestion only. */
     Map<String, PlanIdentity> byCode();
 
+    /** The names of a fund house's schemes by scheme ID, including schemes that may not be shown. For ingestion only. */
+    Map<Long, String> schemeNames(long amcId);
+
     /** The plan's ID, or empty when the code is unknown or its fund may not be shown. */
     Optional<Long> findVisible(String schemeCode);
 

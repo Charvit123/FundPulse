@@ -8,7 +8,7 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. The other pages are not built yet. There is no iNAV calculation.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. Disclosed holdings have their file reader, history, API and a section on the fund page, but **no portfolio is loaded and no fund house is covered**, because the fund houses checked need to give written permission. The other pages are not built yet. There is no iNAV calculation.
 
 ## Run the backend
 

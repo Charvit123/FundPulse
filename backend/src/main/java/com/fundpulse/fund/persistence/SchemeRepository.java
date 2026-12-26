@@ -30,6 +30,15 @@ public interface SchemeRepository extends Repository<Scheme, Long>, JpaSpecifica
             """)
     List<AmcCount> countByAmc(Collection<String> providers);
 
+    @Query("SELECT s.id AS id, s.name AS name FROM Scheme s WHERE s.amc.id = :amcId")
+    List<SchemeName> findNames(long amcId);
+
+    interface SchemeName {
+        Long getId();
+
+        String getName();
+    }
+
     interface AmcCount {
         Long getAmcId();
 

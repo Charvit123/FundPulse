@@ -6,7 +6,12 @@ import { Card } from '@/components/Card';
 import { PageContainer } from '@/components/Page';
 import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
-import { describePlan, fundPath, performancePath } from '@/features/funds/describe-fund';
+import {
+  describePlan,
+  fundPath,
+  holdingsPath,
+  performancePath,
+} from '@/features/funds/describe-fund';
 import type { FundPlan } from '@/features/funds/fund-data';
 import { useFund } from '@/features/funds/use-funds';
 import type { FundContext } from './fund-context';
@@ -56,6 +61,7 @@ function FundTabs({ schemeCode }: { schemeCode: string }) {
   const tabs = [
     { to: fundPath(schemeCode), label: 'Overview' },
     { to: performancePath(schemeCode), label: 'Performance' },
+    { to: holdingsPath(schemeCode), label: 'Holdings' },
   ];
   return (
     <nav aria-label="Sections of this fund" className="border-b border-line">
@@ -84,7 +90,9 @@ function FundTabs({ schemeCode }: { schemeCode: string }) {
 
 /** Each plan and option has its own scheme code and NAV, so switching changes the address. The section stays. */
 function PlanSwitch({ plans, selected }: { plans: readonly FundPlan[]; selected: string }) {
-  const path = useMatch('/funds/:schemeCode/performance') ? performancePath : fundPath;
+  const onPerformance = useMatch('/funds/:schemeCode/performance');
+  const onHoldings = useMatch('/funds/:schemeCode/holdings');
+  const path = onPerformance ? performancePath : onHoldings ? holdingsPath : fundPath;
   return (
     <nav aria-label="Plans and options of this fund">
       <p className="mb-2 text-note font-semibold text-muted">Plan, option and scheme code</p>
