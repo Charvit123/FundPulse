@@ -1,11 +1,13 @@
-import clsx from 'clsx';
+import { Layers } from 'lucide-react';
 import { useState } from 'react';
+import { ButtonLink } from '@/components/Button';
 import { Card, CardHeader } from '@/components/Card';
 import { DataTable, type Column } from '@/components/DataTable';
 import { formatWeight } from '@/lib/format';
-import { ColorMark } from './ColorMark';
 import type { CommonStock, PairOverlap } from './comparison-data';
+import { overlapPath, type Slots } from './comparison-search';
 import type { PlacedFund } from './describe-comparison';
+import { PairButton } from './PairButton';
 
 interface Pair extends PairOverlap {
   key: string;
@@ -16,10 +18,11 @@ interface Pair extends PairOverlap {
 interface OverlapCardProps {
   funds: readonly PlacedFund[];
   overlaps: readonly PairOverlap[];
+  slots: Slots;
 }
 
 /** How much of each pair of portfolios is in the same shares, and which shares those are. */
-export function OverlapCard({ funds, overlaps }: OverlapCardProps) {
+export function OverlapCard({ funds, overlaps, slots }: OverlapCardProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const byCode = new Map(funds.map((fund) => [fund.schemeCode, fund]));
   const pairs = overlaps
@@ -43,13 +46,20 @@ export function OverlapCard({ funds, overlaps }: OverlapCardProps) {
       <CardHeader
         title="Stock overlap"
         description="For each Indian share that both funds hold, the smaller of its two weights, added up. Cash, debt and foreign shares do not count."
+        aside={
+          <ButtonLink to={overlapPath(slots)} variant="secondary" icon={Layers}>
+            See every shared stock
+          </ButtonLink>
+        }
       />
       <div className="grid grid-cols-1 items-start gap-x-9 gap-y-6 desktop:grid-cols-2">
         <ul className="grid gap-2" aria-label="Pairs of funds">
           {pairs.map((pair) => (
             <li key={pair.key}>
               <PairButton
-                pair={pair}
+                one={pair.one}
+                other={pair.other}
+                percent={pair.percent}
                 isSelected={pair === selected}
                 onSelect={() => setChosen(pair.key)}
               />
@@ -73,51 +83,6 @@ export function OverlapCard({ funds, overlaps }: OverlapCardProps) {
         </p>
       )}
     </Card>
-  );
-}
-
-interface PairButtonProps {
-  pair: Pair;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-function PairButton({ pair, isSelected, onSelect }: PairButtonProps) {
-  const { one, other, percent } = pair;
-  return (
-    <button
-      type="button"
-      aria-pressed={isSelected}
-      onClick={onSelect}
-      className={clsx(
-        'w-full rounded-tile border-[1.5px] p-3.5 text-left transition-colors',
-        isSelected ? 'border-action bg-chip/60' : 'border-line hover:bg-chip/60',
-      )}
-    >
-      <span className="flex items-start justify-between gap-3">
-        <span className="grid min-w-0 gap-1">
-          {[one, other].map(({ schemeCode, slot, shortName }, index) => (
-            <span key={schemeCode} className="flex items-center gap-2.5">
-              <ColorMark slot={slot} />
-              <span className="min-w-0 break-words">
-                {index === 1 && <span className="sr-only">and </span>}
-                {shortName}
-              </span>
-            </span>
-          ))}
-        </span>
-        <span className={percent ? 'text-title font-semibold' : 'text-note text-muted'}>
-          {percent ? formatWeight(percent) : 'Not available'}
-        </span>
-      </span>
-      {/* From 0 to 100%, so that the bars show the share itself. */}
-      <span className="mt-2.5 block h-2 rounded-full bg-track" aria-hidden>
-        <span
-          className="weight-bar block h-full rounded-full bg-action"
-          style={{ width: `${Math.min(100, Number(percent ?? 0))}%` }}
-        />
-      </span>
-    </button>
   );
 }
 

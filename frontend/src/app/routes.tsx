@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router';
 import { ComparisonPage } from '@/features/comparison/ComparisonPage';
 import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
 import { TrackerPage } from '@/features/indicative-nav/TrackerPage';
+import { OverlapPage } from '@/features/overlap/OverlapPage';
 import { PerformancePage } from '@/features/performance/PerformancePage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
@@ -23,6 +24,7 @@ const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose:
   '/inav': TrackerPage,
   '/performance': PerformancePage,
   '/compare': ComparisonPage,
+  '/overlap': OverlapPage,
 };
 
 const menuRoutes: RouteObject[] = [

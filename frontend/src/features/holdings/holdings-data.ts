@@ -10,7 +10,7 @@ import {
   type DataOrigin,
 } from '@/lib/parse';
 
-const ASSET_CLASSES = [
+export const ASSET_CLASSES = [
   'EQUITY',
   'FOREIGN_EQUITY',
   'DEBT',
@@ -126,7 +126,7 @@ export function parseDisclosureHistory(body: unknown): DisclosureHistory {
   };
 }
 
-function parseDisclosure(disclosure: Record<string, unknown>): Disclosure {
+export function parseDisclosure(disclosure: Record<string, unknown>): Disclosure {
   const receivedAt = new Date(text(disclosure.receivedAt));
   if (Number.isNaN(receivedAt.getTime())) throw new Error('receivedAt is not a time');
   const sourceUrl = optionalText(disclosure.sourceUrl);

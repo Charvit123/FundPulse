@@ -1,6 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter } from 'react-router';
+// This one can show a new address at once, which quick clicks on the comparison page need.
+import { RouterProvider } from 'react-router/dom';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { createQueryClient } from '@/lib/query-client';
 import { CrashPage } from './pages/ErrorPages';

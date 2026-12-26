@@ -1,12 +1,40 @@
+import { describePlan } from '@/features/funds/describe-fund';
+import type { FundPlan } from '@/features/funds/fund-data';
 import type { UnavailableReason } from '@/features/performance/performance-data';
 import type { ComparedFund, ComparisonWarning, PortfolioUnavailable } from './comparison-data';
+import type { Slots } from './comparison-search';
 
-/** One fund with the place that decides its colour. */
-export interface PlacedFund extends ComparedFund {
+/** What is needed to name a fund and give it its colour. */
+export interface FundMark {
+  schemeCode: string;
+  /** The place in the address, which decides the colour. */
   slot: number;
   /** Tells apart two plans of one fund, which have the same name. */
   shortName: string;
 }
+
+export type Placed<Fund> = Fund & FundMark;
+export type PlacedFund = Placed<ComparedFund>;
+
+type NamedPlan = FundPlan & { name: string };
+
+/** Adds the plan when the comparison has another plan of a fund with the same name. */
+export function nameOf(fund: NamedPlan, all: readonly NamedPlan[]): string {
+  const hasTwin = all.some(
+    ({ schemeCode, name }) => name === fund.name && schemeCode !== fund.schemeCode,
+  );
+  return hasTwin ? `${fund.name} (${describePlan(fund)}, ${fund.schemeCode})` : fund.name;
+}
+
+/** The funds of an answer in the places of the address. */
+export const placeFunds = <Fund extends NamedPlan>(
+  slots: Slots,
+  funds: readonly Fund[],
+): Placed<Fund>[] =>
+  slots.flatMap((code, slot) => {
+    const fund = funds.find(({ schemeCode }) => schemeCode === code);
+    return fund ? [{ ...fund, slot, shortName: nameOf(fund, funds) }] : [];
+  });
 
 const barColors = ['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4', 'bg-series-5'];
 

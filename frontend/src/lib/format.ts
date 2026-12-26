@@ -50,6 +50,10 @@ export function formatPercent(percent: string): string {
   return `${percentFormat.format(percent as Intl.StringNumericLiteral)}%`;
 }
 
+/** Formats a difference between two percentages, such as "1.5000" as "+1.50 points". */
+export const formatPointChange = (points: string): string =>
+  `${percentFormat.format(points as Intl.StringNumericLiteral)} points`;
+
 const pointsFormat = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 3,
   maximumFractionDigits: 3,

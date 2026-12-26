@@ -50,13 +50,24 @@ export const removeFund = (slots: Slots, code: string): Slots =>
   withoutEmptyEnd(slots.map((item) => (item === code ? null : item)));
 
 /** Commas stay readable in the address. */
-export function comparePath(slots: Slots, period: GrowthPeriod = 'MAX'): string {
+export function fundSetPath(
+  page: string,
+  slots: Slots,
+  ...more: readonly (string | false)[]
+): string {
   const params = [
     slots.length > 0 && `schemes=${slots.map((code) => code ?? '').join()}`,
-    period !== 'MAX' && `period=${period}`,
+    ...more,
   ].filter(Boolean);
-  return params.length > 0 ? `/compare?${params.join('&')}` : '/compare';
+  return params.length > 0 ? `${page}?${params.join('&')}` : page;
 }
+
+export const comparePath = (slots: Slots, period: GrowthPeriod = 'MAX'): string =>
+  fundSetPath('/compare', slots, period !== 'MAX' && `period=${period}`);
+
+/** @param pair the two codes of the chosen pair, or undefined for the one with the largest overlap */
+export const overlapPath = (slots: Slots, pair?: string): string =>
+  fundSetPath('/overlap', slots, pair !== undefined && `pair=${pair}`);
 
 function withoutEmptyEnd(slots: Slots): Slots {
   return slots.slice(0, slots.findLastIndex((code) => code !== null) + 1);

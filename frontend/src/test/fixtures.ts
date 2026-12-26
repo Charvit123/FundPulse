@@ -518,7 +518,7 @@ export function comparison(codes: readonly string[], change: object = {}) {
     data: {
       fields: ['OFFICIAL_NAV', 'RETURNS', 'PORTFOLIO', 'OVERLAP'],
       returnsMethodologyVersion: 'PERF-1',
-      portfolioMethodologyVersion: 'PORT-1',
+      portfolioMethodologyVersion: 'PORT-2',
       returnsEndDate: '2026-12-24',
       warnings: ['DIFFERENT_PLANS', 'UNKNOWN_DETAILS', 'DIFFERENT_INDUSTRY_NAMES'],
       unknownSchemeCodes: [] as string[],
@@ -551,6 +551,292 @@ export function comparison(codes: readonly string[], change: object = {}) {
     meta: { ...meta, disclaimerCode: 'PAST_PERFORMANCE' },
   };
 }
+
+/** Invented weights of shares in up to five funds, from which the overlap below is worked out. */
+const overlapShares: [name: string, isin: string, weights: (number | null)[]][] = [
+  ['Demo Bank Limited', 'INE000X01014', [9.4, 8.1, 6.2, 0, 7.5]],
+  ['Demo Software Limited', 'INE000X01022', [7.2, 5.6, 0, 8.8, 4.1]],
+  ['Demo Energy Limited', 'INE000X01030', [6.1, 7.9, 3.3, 0, 0]],
+  ['Demo Motors Limited', 'INE000X01048', [4.8, 2.2, 0, 5.1, 3.6]],
+  ['Demo Pharma Limited', 'INE000X01055', [3.5, 0, 6.7, 4.4, 0]],
+  ['Demo Telecom Limited', 'INE000X01063', [3.1, 3.4, 0, 0, 5.2]],
+  ['Demo Cement Limited', 'INE000X01071', [2.6, 1.2, 2.9, 0, 0]],
+  ['Demo Consumer Products and Household Goods Limited', 'INE000X01089', [2.2, 0, 0, 3.7, 2.4]],
+  ['Demo Tiny Limited', 'INE000X01097', [0.4, null, 0, 0, 0]],
+];
+const overlapSectors: [name: string, weights: number[]][] = [
+  ['Banks', [24.5, 21.3, 18.2, 6.1, 26.4]],
+  ['IT - Software', [13.4, 9.8, 4.4, 19.6, 8.2]],
+  ['Petroleum Products', [8.1, 9.9, 5.2, 0, 3.1]],
+  ['Automobiles', [6.6, 4.3, 0, 8.8, 5.7]],
+];
+const four = (value: number) => value.toFixed(4);
+const totalOf = (values: number[]) => four(values.reduce((sum, value) => sum + value, 0));
+
+function sharedOf(rows: { name: string; isin?: string; one: number; other: number }[]) {
+  return rows
+    .filter(({ one, other }) => one > 0 && other > 0)
+    .sort((a, b) => Math.min(b.one, b.other) - Math.min(a.one, a.other))
+    .map(({ name, isin, one, other }) => ({
+      ...(isin && { isin }),
+      name,
+      firstWeightPercent: four(one),
+      secondWeightPercent: four(other),
+      sharedPercent: four(Math.min(one, other)),
+    }));
+}
+
+const overlapPair = (first: string, second: string, one: number, other: number) => {
+  const stocks = sharedOf(
+    overlapShares.map(([name, isin, weights]) => ({
+      name,
+      isin,
+      one: weights[one] ?? 0,
+      other: weights[other] ?? 0,
+    })),
+  );
+  const sectors = sharedOf(
+    overlapSectors.map(([name, weights]) => ({ name, one: weights[one]!, other: weights[other]! })),
+  );
+  return {
+    firstSchemeCode: first,
+    secondSchemeCode: second,
+    sameFund: false,
+    overlapPercent: totalOf(stocks.map(({ sharedPercent }) => Number(sharedPercent))) as
+      string | null,
+    unavailableReason: null as string | null,
+    firstInCommonPercent: totalOf(stocks.map((stock) => Number(stock.firstWeightPercent))),
+    secondInCommonPercent: totalOf(stocks.map((stock) => Number(stock.secondWeightPercent))),
+    commonStocksWithoutWeight: one === 0 && other === 1 ? 1 : 0,
+    commonStocks: stocks,
+    sectorOverlapPercent: totalOf(sectors.map(({ sharedPercent }) => Number(sharedPercent))),
+    commonSectors: sectors,
+  };
+};
+
+/** Two to five invented funds in the shape of the overlap endpoint. */
+export function overlap(codes: readonly string[], change: object = {}) {
+  return {
+    data: {
+      methodologyVersion: 'PORT-2',
+      warnings: ['DIFFERENT_PORTFOLIO_DATES', 'DIFFERENT_INDUSTRY_NAMES'],
+      unknownSchemeCodes: [] as string[],
+      funds: codes.map((schemeCode, index) => {
+        const { name, amc, category, plan, option } = comparedFund(schemeCode, index);
+        return {
+          schemeCode,
+          name,
+          amcName: amc.name,
+          categoryName: category?.name ?? null,
+          plan,
+          option,
+          planText: null,
+          optionText: null,
+          ended: false,
+          portfolio: {
+            asOfDate: index === 1 ? '2026-10-31' : '2026-11-30',
+            ageDays: index === 1 ? 56 : 26,
+            overdue: index === 1,
+            unavailableReason: null,
+            holdings: 44,
+            holdingsWithoutWeight: index === 1 ? 1 : 0,
+            securities: 42 + index,
+            largestPercent: '9.4000',
+            topFivePercent: '31.0000',
+            topTenPercent: '46.5000',
+            equityWithoutIsinPercent: index === 1 ? '1.5000' : '0.0000',
+            industries: overlapSectors
+              .filter(([, weights]) => weights[index]! > 0)
+              .map(([sector, weights]) => ({ name: sector, weightPercent: four(weights[index]!) })),
+          },
+        };
+      }),
+      pairs: codes.flatMap((first, one) =>
+        codes.slice(one + 1).map((second, step) => overlapPair(first, second, one, one + 1 + step)),
+      ),
+      sharedStocks: overlapShares
+        .map(([name, isin, weights]) => {
+          const holdings = codes.map((_, index) => {
+            const weight = weights[index];
+            return { held: weight !== 0, weightPercent: weight ? four(weight) : null };
+          });
+          return { name, isin, holdings, heldBy: holdings.filter(({ held }) => held).length };
+        })
+        .filter(({ heldBy }) => heldBy > 1)
+        .sort((a, b) => b.heldBy - a.heldBy)
+        .map((stock) => ({
+          ...stock,
+          events:
+            stock.isin === 'INE000X01071'
+              ? [
+                  {
+                    isin: 'INE000X01006',
+                    kind: 'ISIN_CHANGED',
+                    effectiveOn: '2026-11-12',
+                    successorIsin: stock.isin,
+                  },
+                ]
+              : [],
+        })),
+      ...change,
+    },
+    meta,
+  };
+}
+
+const holdingChange = (
+  change: string,
+  name: string,
+  isin: string,
+  weights: [string | null, string | null, string | null],
+  rest: object = {},
+) => ({
+  change,
+  isin,
+  name,
+  earlierName: null,
+  assetClass: 'EQUITY',
+  industry: 'Banks',
+  earlierWeightPercent: weights[0],
+  laterWeightPercent: weights[1],
+  differencePoints: weights[2],
+  earlierQuantity: null,
+  laterQuantity: null,
+  quantityChange: null,
+  events: [],
+  possiblySameAsIsin: null,
+  ...rest,
+});
+
+const groupChange = (
+  change: string,
+  name: string | null,
+  weights: [string | null, string | null, string | null],
+) => ({
+  change,
+  name,
+  earlierWeightPercent: weights[0],
+  laterWeightPercent: weights[1],
+  differencePoints: weights[2],
+});
+
+/** What differs between two invented portfolios, in the shape of the changes endpoint. */
+export function changes(from = '2026-10-31', to = '2026-11-30', change: object = {}) {
+  const holdings = [
+    holdingChange('NEW', 'Demo Motors Limited', 'INE000X01048', [null, '4.2000', null], {
+      industry: 'Automobiles',
+      laterQuantity: '40000',
+    }),
+    holdingChange('REMOVED', 'Demo Steel Limited', 'INE111X01011', ['3.1000', null, null], {
+      industry: 'Ferrous Metals',
+      earlierQuantity: '25000',
+      possiblySameAsIsin: 'INE111X01029',
+    }),
+    holdingChange('NEW', 'Demo Steel Limited', 'INE111X01029', [null, '3.0000', null], {
+      industry: 'Ferrous Metals',
+      laterQuantity: '250000',
+      possiblySameAsIsin: 'INE111X01011',
+    }),
+    holdingChange(
+      'INCREASED',
+      'Demo Bank Limited',
+      'INE000X01014',
+      ['8.0000', '9.5000', '1.5000'],
+      {
+        earlierQuantity: '100000',
+        laterQuantity: '100000',
+        quantityChange: 'SAME',
+      },
+    ),
+    holdingChange(
+      'DECREASED',
+      'Demo Digital Limited',
+      'INE000X01022',
+      ['7.2500', '6.5000', '-0.7500'],
+      {
+        industry: 'IT - Software',
+        earlierName: 'Demo Software Limited',
+        earlierQuantity: '90000',
+        laterQuantity: '80000',
+        quantityChange: 'FEWER',
+      },
+    ),
+    holdingChange(
+      'DECREASED',
+      'Demo Cement Limited',
+      'INE000X01071',
+      ['2.6000', '2.5000', '-0.1000'],
+      {
+        industry: 'Cement',
+        earlierQuantity: '1000',
+        laterQuantity: '5000',
+        events: [
+          {
+            isin: 'INE000X01006',
+            kind: 'ISIN_CHANGED',
+            effectiveOn: '2026-11-12',
+            successorIsin: 'INE000X01071',
+          },
+        ],
+      },
+    ),
+    holdingChange('UNCHANGED', 'Demo Energy Limited', 'INE000X01030', [
+      '5.0000',
+      '5.0000',
+      '0.0000',
+    ]),
+    holdingChange('UNKNOWN', 'Demo Tiny Limited', 'INE000X01097', ['0.0400', null, null]),
+  ];
+  return {
+    data: {
+      schemeCode: 'DEMO-101',
+      methodologyVersion: 'PORT-2',
+      earlier: disclosure(from),
+      later: disclosure(to),
+      unavailableReason: null,
+      daysBetween: (Date.parse(to) - Date.parse(from)) / 86_400_000,
+      counts: ['NEW', 'REMOVED', 'INCREASED', 'DECREASED', 'UNCHANGED', 'UNKNOWN'].map((kind) => ({
+        change: kind,
+        holdings: holdings.filter((item) => item.change === kind).length,
+      })),
+      holdings,
+      earlierUnmatched: [],
+      laterUnmatched: [
+        {
+          name: 'Demo Unlisted Limited',
+          statedIsin: null,
+          assetClass: 'EQUITY',
+          weightPercent: '0.3000',
+        },
+      ],
+      assetClasses: [
+        groupChange('INCREASED', 'EQUITY', ['94.0000', '96.5000', '2.5000']),
+        groupChange('DECREASED', 'CASH', ['6.0000', '3.5000', '-2.5000']),
+      ],
+      industries: [
+        groupChange('INCREASED', 'Banks', ['24.0000', '25.5000', '1.5000']),
+        groupChange('DECREASED', 'IT - Software', ['13.0000', '12.2500', '-0.7500']),
+        groupChange('NEW', 'Automobiles', [null, '4.2000', null]),
+        groupChange('REMOVED', 'Paper', ['1.1000', null, null]),
+      ],
+      ...change,
+    },
+    meta,
+  };
+}
+
+export const noChanges = (unavailableReason: string) =>
+  changes(undefined, undefined, {
+    earlier: null,
+    later: unavailableReason === 'NO_EARLIER_PORTFOLIO' ? disclosure('2026-11-30') : null,
+    unavailableReason,
+    daysBetween: null,
+    counts: [],
+    holdings: [],
+    laterUnmatched: [],
+    assetClasses: [],
+    industries: [],
+  });
 
 export const growth = (codes: readonly string[]) => ({
   data: {
@@ -593,6 +879,7 @@ export function demoBody(address: string): unknown {
   if (pathname.endsWith('/indicative-nav/history')) return estimateDay;
   if (pathname.endsWith('/indicative-nav/contributions')) return contributions();
   if (pathname.endsWith('/funds/compare')) return comparison(codesIn(searchParams));
+  if (pathname.endsWith('/funds/overlap')) return overlap(codesIn(searchParams));
   if (pathname.endsWith('/funds/compare/growth')) return growth(codesIn(searchParams));
   if (pathname.endsWith('/funds/performance')) return comparedPerformance();
   if (pathname.endsWith('/performance')) return performance;
@@ -600,6 +887,9 @@ export function demoBody(address: string): unknown {
   if (pathname.endsWith('/performance/daily')) return dailyNavs;
   if (pathname.endsWith('/nav/series')) return navSeries;
   if (pathname.endsWith('/holdings')) return portfolio(searchParams.get('asOf') ?? undefined);
+  if (pathname.endsWith('/holdings/changes')) {
+    return changes(searchParams.get('from') ?? undefined, searchParams.get('to') ?? undefined);
+  }
   if (pathname.endsWith('/holdings/history')) return disclosureHistory;
   if (pathname.endsWith('/amcs')) return amcList;
   if (pathname.endsWith('/fund-categories')) return categoryList;

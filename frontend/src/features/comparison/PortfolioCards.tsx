@@ -6,13 +6,21 @@ import { DataTable, type Column } from '@/components/DataTable';
 import { formatDay, formatWeight } from '@/lib/format';
 import { ColorMark } from './ColorMark';
 import type { ComparedPortfolio, Weight } from './comparison-data';
-import { barColor, portfolioReasons, type PlacedFund } from './describe-comparison';
+import { barColor, portfolioReasons, type FundMark, type PlacedFund } from './describe-comparison';
 import { alignIndustries, type IndustryRow } from './industries';
 
 const INDUSTRIES_SHOWN = 10;
 
-/** A weight with a bar. All bars of a card share one scale. */
-function WeightBar({ percent, longest, slot }: { percent: string; longest: number; slot: number }) {
+/** A bar below a weight. All bars of a card share one scale. */
+export function WeightBar({
+  percent,
+  longest,
+  slot,
+}: {
+  percent: string;
+  longest: number;
+  slot: number;
+}) {
   const width = longest > 0 ? (Math.max(0, Number(percent)) / longest) * 100 : 0;
   return (
     <span className="mt-1 block h-1.5 rounded-full bg-track" aria-hidden>
@@ -27,8 +35,11 @@ function WeightBar({ percent, longest, slot }: { percent: string; longest: numbe
 const longestOf = (weights: readonly Weight[]) =>
   Math.max(0, ...weights.map(({ weightPercent }) => Number(weightPercent)));
 
-const portfolioOf = ({ portfolio }: PlacedFund): ComparedPortfolio | null =>
-  typeof portfolio === 'string' ? null : portfolio;
+const portfolioOf = <Portfolio extends object>({
+  portfolio,
+}: {
+  portfolio: Portfolio | string;
+}): Portfolio | null => (typeof portfolio === 'string' ? null : portfolio);
 
 /** The ten largest holdings of each fund, side by side. */
 export function TopHoldingsCard({ funds }: { funds: readonly PlacedFund[] }) {
@@ -82,7 +93,7 @@ export function TopHoldingsCard({ funds }: { funds: readonly PlacedFund[] }) {
 }
 
 interface IndustryCardProps {
-  funds: readonly PlacedFund[];
+  funds: readonly (FundMark & { portfolio: Pick<ComparedPortfolio, 'industries'> | string })[];
   /** The names come from different fund houses. */
   namesDiffer: boolean;
 }

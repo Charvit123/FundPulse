@@ -44,6 +44,11 @@
   --fp-series-3: #3c6fb6;
   --fp-series-4: #571f91;
   --fp-series-5: #7d2417;
+  --fp-band-1: #0f5a47;
+  --fp-band-2: #c9a24b;
+  --fp-band-3: #4c9a7d;
+  --fp-band-4: #8a5a3c;
+  --fp-band-5: #7e9bb0;
   --fp-shadow-card: 0 1px 2px #14261f0a, 0 10px 28px #14261f0d;
   --fp-shadow-lift: 0 2px 4px #14261f0d, 0 18px 40px #14261f1a;
   --fp-shadow-menu: 0 18px 50px #14261f33;
@@ -73,6 +78,11 @@
   --fp-series-3: #82abe6;
   --fp-series-4: #a24be0;
   --fp-series-5: #c8502c;
+  --fp-band-1: #3fa583;
+  --fp-band-2: #ddb65c;
+  --fp-band-3: #a9e6d0;
+  --fp-band-4: #be8763;
+  --fp-band-5: #8fb0c8;
   --fp-shadow-card: none;
   --fp-shadow-lift: 0 0 0 1px #355046;
   --fp-shadow-menu: 0 18px 50px #00000080;

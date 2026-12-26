@@ -146,6 +146,19 @@
     background: repeating-linear-gradient(135deg, currentcolor 0 3px, transparent 3px 6px);
   }
 
+  /* A weight as a shade. --heat goes from 0 to 1. Text stays readable on the strongest one. */
+  .heat {
+    background: color-mix(in srgb, var(--fp-series-1) calc(8% + var(--heat) * 40%), transparent);
+  }
+
+  .heat-scale {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fp-series-1) 8%, transparent),
+      color-mix(in srgb, var(--fp-series-1) 48%, transparent)
+    );
+  }
+
   .sky {
     position: absolute;
     inset: 0;
@@ -229,6 +242,12 @@
       transition: width 0.45s var(--ease-soft);
     }
 
+    /* Bands open from left to right, one after another. */
+    .band {
+      animation: open-band 0.8s var(--ease-soft) backwards;
+      animation-delay: calc(var(--row) * 45ms);
+    }
+
     .menu-enter {
       animation: rise-small 0.18s ease;
     }
@@ -271,6 +290,16 @@
 @keyframes grow {
   from {
     transform: scaleX(0);
+  }
+}
+
+@keyframes open-band {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
 

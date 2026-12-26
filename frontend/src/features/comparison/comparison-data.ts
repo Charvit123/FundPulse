@@ -36,8 +36,8 @@ const WARNINGS = [
   'DIFFERENT_INDUSTRY_NAMES',
   'SAME_FUND',
 ] as const;
-const NO_PORTFOLIO = ['AMC_NOT_COVERED', 'NOT_PERMITTED', 'NOT_RECEIVED'] as const;
-const NO_OVERLAP = ['NO_PORTFOLIO', 'NO_SHARES'] as const;
+export const NO_PORTFOLIO = ['AMC_NOT_COVERED', 'NOT_PERMITTED', 'NOT_RECEIVED'] as const;
+export const NO_OVERLAP = ['NO_PORTFOLIO', 'NO_SHARES'] as const;
 
 export type ComparisonWarning = (typeof WARNINGS)[number];
 export type PortfolioUnavailable = (typeof NO_PORTFOLIO)[number];
@@ -219,7 +219,7 @@ function parsePortfolio(item: unknown): ComparedPortfolio | PortfolioUnavailable
   };
 }
 
-function parseWeight(item: unknown): Weight {
+export function parseWeight(item: unknown): Weight {
   const { name, weightPercent } = object(item);
   return { name: optionalText(name), weightPercent: percent(weightPercent) };
 }
