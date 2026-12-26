@@ -43,7 +43,47 @@ const designSystemRoute: RouteObject = {
   lazy: async () => ({ Component: (await import('./pages/DesignSystemPage')).DesignSystemPage }),
 };
 
+/** For operators. It has its own layout, asks for a sign-in, and no public page links to it. */
+const adminRoute: RouteObject = {
+  path: '/admin',
+  hydrateFallbackElement: <></>,
+  errorElement: <RouteErrorPage />,
+  lazy: async () => ({ Component: (await import('@/features/admin/AdminShell')).AdminShell }),
+  children: [
+    {
+      index: true,
+      lazy: async () => ({
+        Component: (await import('@/features/admin/OverviewPage')).OverviewPage,
+      }),
+    },
+    {
+      path: 'jobs',
+      lazy: async () => ({ Component: (await import('@/features/admin/JobsPage')).JobsPage }),
+    },
+    {
+      path: 'rejected-data',
+      lazy: async () => ({
+        Component: (await import('@/features/admin/RejectedDataPage')).RejectedDataPage,
+      }),
+    },
+    {
+      path: 'providers',
+      lazy: async () => ({
+        Component: (await import('@/features/admin/ProvidersPage')).ProvidersPage,
+      }),
+    },
+    {
+      path: 'audit-log',
+      lazy: async () => ({
+        Component: (await import('@/features/admin/AuditLogPage')).AuditLogPage,
+      }),
+    },
+    { path: '*', element: <NotFoundPage /> },
+  ],
+};
+
 export const routes: RouteObject[] = [
+  adminRoute,
   {
     element: <AppShell />,
     // Shown while a lazily loaded first page arrives.

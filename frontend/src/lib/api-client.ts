@@ -9,7 +9,13 @@ interface ApiErrorDetails {
   /** Text written by the server for the reader (RFC 9457 `detail`). */
   detail?: string;
   retryAfterSeconds?: number;
+  fieldErrors?: readonly FieldError[];
   cause?: unknown;
+}
+
+export interface FieldError {
+  field: string;
+  message: string;
 }
 
 export class ApiError extends Error {
@@ -17,6 +23,7 @@ export class ApiError extends Error {
   readonly status?: number;
   readonly detail?: string;
   readonly retryAfterSeconds?: number;
+  readonly fieldErrors: readonly FieldError[];
 
   constructor(kind: ApiErrorKind, message: string, details: ApiErrorDetails = {}) {
     super(message, { cause: details.cause });
@@ -25,6 +32,7 @@ export class ApiError extends Error {
     this.status = details.status;
     this.detail = details.detail;
     this.retryAfterSeconds = details.retryAfterSeconds;
+    this.fieldErrors = details.fieldErrors ?? [];
   }
 }
 
@@ -35,8 +43,22 @@ export interface ApiGetOptions<T> {
   signal?: AbortSignal;
 }
 
-/** Public endpoints are read-only, so GET is the only method offered. */
-export async function apiGet<T>(path: `/${string}`, options: ApiGetOptions<T>): Promise<T> {
+/** For public endpoints. They are read-only and need no cookies. */
+export const apiGet = <T>(path: `/${string}`, options: ApiGetOptions<T>): Promise<T> =>
+  apiRequest(path, { method: 'GET', credentials: 'omit' }, options);
+
+/** Public pages use {@link apiGet}. Only the admin pages send anything. */
+export async function apiRequest<T>(
+  path: `/${string}`,
+  init: {
+    method: string;
+    credentials: RequestCredentials;
+    headers?: Record<string, string>;
+    body?: string;
+  },
+  options: ApiGetOptions<T>,
+): Promise<T> {
+  const name = `${init.method} ${path}`;
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
 
@@ -44,22 +66,23 @@ export async function apiGet<T>(path: `/${string}`, options: ApiGetOptions<T>): 
   let body: unknown;
   try {
     response = await fetch(buildUrl(path, options.params), {
-      headers: { Accept: 'application/json' },
-      credentials: 'omit',
+      ...init,
+      headers: { Accept: 'application/json', ...init.headers },
       signal,
     });
     body = await readJson(response);
   } catch (cause) {
     // A cancelled request is not a failure. The caller has already moved on.
     if (options.signal?.aborted) throw cause;
-    if (timeout.aborted) throw new ApiError('timeout', `GET ${path} timed out`, { cause });
-    throw new ApiError('network', `GET ${path} could not reach the server`, { cause });
+    if (timeout.aborted) throw new ApiError('timeout', `${name} timed out`, { cause });
+    throw new ApiError('network', `${name} could not reach the server`, { cause });
   }
 
   if (!response.ok) {
-    throw new ApiError('http', `GET ${path} returned ${response.status}`, {
+    throw new ApiError('http', `${name} returned ${response.status}`, {
       status: response.status,
       detail: readDetail(body),
+      fieldErrors: readFieldErrors(body),
       retryAfterSeconds: readRetryAfter(response.headers.get('Retry-After')),
     });
   }
@@ -67,7 +90,7 @@ export async function apiGet<T>(path: `/${string}`, options: ApiGetOptions<T>): 
   try {
     return options.parse(body);
   } catch (cause) {
-    throw new ApiError('invalid-response', `GET ${path} returned an unexpected body`, { cause });
+    throw new ApiError('invalid-response', `${name} returned an unexpected body`, { cause });
   }
 }
 
@@ -93,6 +116,20 @@ async function readJson(response: Response): Promise<unknown> {
 function readDetail(body: unknown): string | undefined {
   if (typeof body !== 'object' || body === null || !('detail' in body)) return undefined;
   return typeof body.detail === 'string' ? body.detail : undefined;
+}
+
+function readFieldErrors(body: unknown): FieldError[] {
+  if (typeof body !== 'object' || body === null || !('errors' in body)) return [];
+  if (!Array.isArray(body.errors)) return [];
+  return (body.errors as unknown[]).filter(
+    (error): error is FieldError =>
+      typeof error === 'object' &&
+      error !== null &&
+      'field' in error &&
+      'message' in error &&
+      typeof error.field === 'string' &&
+      typeof error.message === 'string',
+  );
 }
 
 function readRetryAfter(header: string | null): number | undefined {
