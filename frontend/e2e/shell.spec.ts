@@ -17,7 +17,16 @@ test.beforeEach(async ({ page }) => {
 
 for (const colorScheme of themes) {
   for (const [name, viewport] of Object.entries({ phone, desktop })) {
-    for (const path of ['/', '/inav', '/design-system', '/no-such-page']) {
+    for (const path of [
+      '/',
+      '/inav',
+      '/design-system',
+      '/no-such-page',
+      '/methodology',
+      '/data-sources',
+      '/disclaimer',
+      '/privacy',
+    ]) {
       test(`${path} has no accessibility violations, ${colorScheme}, ${name}`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -36,7 +45,7 @@ for (const colorScheme of themes) {
 for (const width of [320, 390, 761, 1080, 1081, 1440]) {
   test(`nothing scrolls sideways at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const path of ['/', '/market', '/design-system']) {
+    for (const path of ['/', '/market', '/design-system', '/methodology', '/privacy']) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       // body clips overflow, so each element is measured instead of the scroll width.

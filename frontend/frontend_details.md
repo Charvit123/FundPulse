@@ -506,3 +506,27 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none in the frontend.
+
+## 2026-12-26: Module 20, pages about the data and hosting
+
+**Functional**
+
+- Methodology, Data sources, Disclaimer and Privacy are built. Disclaimer and Privacy name the operator and a contact address.
+- The bottom of each page has the market risk warning.
+- `/licenses.txt` lists the licences of the bundled software and fonts.
+
+**Technical**
+
+- New folder `src/features/reference`. The pages have no data requests of their own.
+- New optional settings `VITE_OPERATOR_NAME` and `VITE_CONTACT_EMAIL`. A build for a server refuses to start without them. In development the pages say that there is no public operator.
+- `vite.config.ts` writes the licences. Nginx serves the build with a strict Content Security Policy, and nothing in the code had to change for it.
+
+**API contract:** no change. 429 can now come from the web server, with `Retry-After`, which the pages already understood.
+
+**Responsive and accessibility:** WCAG 2.2 AA checks of the four pages in both themes, on phone and desktop widths, without violations.
+
+**Checks run:** formatting, lint, types and build clean, 328 unit tests passed. 244 of 245 browser tests passed in the full run. The failed one was a test that did not wait for the page, and passed 60 times after its correction. 241 browser tests also passed against the hosted build with its security headers.
+
+**Limits and follow-up:** the texts are drafts until a lawyer has read them. `src/features/reference/MethodologyPage.tsx` must follow each new version of a method. Fund Holdings in the menu is still not built.
+
+**Credentials:** none. Both new settings are public.

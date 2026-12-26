@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoBody } from '@/test/fixtures';
 import { jsonResponse, renderApp, stubFetch } from '@/test/render-app';
 import { AppShell } from './layout/AppShell';
-import { dashboard, isActive, navGroups, referencePages } from './navigation';
+import { dashboard, isActive, navGroups } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
 
 // jsdom has no canvas.
@@ -36,7 +36,7 @@ describe('navigation', () => {
     ]);
   });
 
-  const planned = [...menuPages, ...referencePages].filter(
+  const planned = menuPages.filter(
     (page) =>
       ![
         '/funds',

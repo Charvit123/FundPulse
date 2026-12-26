@@ -68,7 +68,10 @@ test('a fund and the period stay in the address', async ({ page }) => {
   await page.setViewportSize(desktop);
   await open(page, pages['accuracy of all funds']);
   await page.getByRole('button', { name: '6 months' }).press('Enter');
-  await page.getByRole('link', { name: 'Demo Alpha Large Cap Fund' }).press('Enter');
+  // The address changes first, and the link when the page is drawn again some milliseconds later.
+  const fund = page.getByRole('link', { name: 'Demo Alpha Large Cap Fund' });
+  await expect(fund).toHaveAttribute('href', /period=6M/);
+  await fund.press('Enter');
   await expect(page).toHaveURL(/period=6M&scheme=DEMO-101$/);
   await page.getByRole('link', { name: 'All funds' }).press('Enter');
   await expect(page).toHaveURL(/\/accuracy\?period=6M$/);

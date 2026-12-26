@@ -24,6 +24,12 @@ const builtPages: Partial<Record<string, () => Promise<MenuPage>>> = {
   '/market': async () => (await import('@/features/market-overview/MarketPage')).MarketPage,
   '/sectors': async () => (await import('@/features/sectors/SectorsPage')).SectorsPage,
   '/accuracy': async () => (await import('@/features/accuracy/AccuracyPage')).AccuracyPage,
+  '/methodology': async () =>
+    (await import('@/features/reference/MethodologyPage')).MethodologyPage,
+  '/data-sources': async () =>
+    (await import('@/features/reference/DataSourcesPage')).DataSourcesPage,
+  '/disclaimer': async () => (await import('@/features/reference/DisclaimerPage')).DisclaimerPage,
+  '/privacy': async () => (await import('@/features/reference/PrivacyPage')).PrivacyPage,
   '/risk': async () => (await import('@/features/risk/RiskPage')).RiskPage,
 };
 

@@ -17,7 +17,8 @@ export function Footer() {
         <FooterLinks label="About the data" links={reference} />
         <p className="max-w-[92ch]">
           FundPulse is an information product. It does not sell funds, place orders or give personal
-          financial advice.
+          financial advice. Mutual fund investments are subject to market risks. Read all scheme
+          related documents carefully.
         </p>
       </div>
     </footer>
