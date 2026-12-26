@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -165,6 +166,44 @@ public class EstimateRepository {
                 .param("method", method)
                 .query((rs, row) -> estimate(rs))
                 .list().stream().collect(Collectors.toMap(StoredEstimate::schemeId, Function.identity()));
+    }
+
+    /** The newest price time with estimates and how good they are, whatever their sources. */
+    public Quality newestQuality(String method) {
+        Instant newest = jdbc.sql("""
+                        SELECT valuation_time FROM estimate_run
+                        WHERE method_version = :method AND status IN ('SUCCEEDED', 'PARTIAL') AND shown + withheld > 0
+                        ORDER BY valuation_time DESC LIMIT 1
+                        """)
+                .param("method", method)
+                .query(Timestamp.class)
+                .optional().map(Timestamp::toInstant).orElse(null);
+        if (newest == null) {
+            return new Quality(null, null, 0, Map.of(), null, null);
+        }
+        Map<String, Long> withheld = new TreeMap<>();
+        jdbc.sql("""
+                        SELECT withheld_reason, count(*) AS funds FROM portfolio_estimate
+                        WHERE method_version = :method AND valuation_time = :valuation AND status = 'WITHHELD'
+                        GROUP BY withheld_reason
+                        """)
+                .param("method", method)
+                .param("valuation", Timestamp.from(newest))
+                .query(rs -> {
+                    withheld.put(rs.getString("withheld_reason"), rs.getLong("funds"));
+                });
+        return jdbc.sql("""
+                        SELECT max(calculated_at) AS calculated_at, count(movement) AS shown,
+                               min(coverage) FILTER (WHERE movement IS NOT NULL) AS lowest,
+                               percentile_disc(0.5) WITHIN GROUP (ORDER BY coverage)
+                                   FILTER (WHERE movement IS NOT NULL) AS median
+                        FROM portfolio_estimate WHERE method_version = :method AND valuation_time = :valuation
+                        """)
+                .param("method", method)
+                .param("valuation", Timestamp.from(newest))
+                .query((rs, row) -> new Quality(newest, instant(rs, "calculated_at"), rs.getLong("shown"), withheld,
+                        rs.getBigDecimal("lowest"), rs.getBigDecimal("median")))
+                .single();
     }
 
     /** The estimates of one moment, also those that were withheld. */
@@ -328,5 +367,10 @@ public class EstimateRepository {
     /** What all estimates of a run share. {@link StoredEstimate} explains the fields. */
     public record Moment(String method, LocalDate tradeDate, Instant valuationTime, Instant calculatedAt,
             LocalDate baseNavDate, String priceProvider, long runId) {
+    }
+
+    /** @param withheld funds by reason */
+    public record Quality(Instant valuationAt, Instant calculatedAt, long shown, Map<String, Long> withheld,
+            BigDecimal lowestCoverage, BigDecimal medianCoverage) {
     }
 }

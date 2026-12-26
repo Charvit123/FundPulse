@@ -4,6 +4,10 @@ spring:
     password: ${FUNDPULSE_DB_PASSWORD:local-only}
 
 fundpulse:
+  admin:
+    # The local address has no HTTPS, and a one-time code would only slow down development.
+    require-code: false
+    secure-cookies: false
   market-data:
     provider: ${FUNDPULSE_PRICE_PROVIDER:SYNTHETIC}
   price-ingestion:

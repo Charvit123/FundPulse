@@ -1,5 +1,6 @@
 package com.fundpulse.reconciliation.domain;
 
+import com.fundpulse.shared.api.ScheduledJob;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ class ReconciliationSchedule {
         this.service = service;
     }
 
+    @ScheduledJob("RECONCILIATION")
     @Scheduled(cron = "0 15/30 20-23 * * *", zone = IST)
     @Scheduled(cron = "0 45 8 * * *", zone = IST)
     @Scheduled(cron = "0 5 11 * * *", zone = IST)

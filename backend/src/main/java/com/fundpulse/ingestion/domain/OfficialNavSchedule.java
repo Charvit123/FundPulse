@@ -1,6 +1,7 @@
 package com.fundpulse.ingestion.domain;
 
 import com.fundpulse.ingestion.api.Trigger;
+import com.fundpulse.shared.api.ScheduledJob;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,7 @@ class OfficialNavSchedule {
         this.ingestion = ingestion;
     }
 
+    @ScheduledJob(OfficialNavIngestion.JOB)
     @Scheduled(cron = "0 0/30 20-23 * * *", zone = IST)
     @Scheduled(cron = "0 30 7,10 * * *", zone = IST)
     void run() {

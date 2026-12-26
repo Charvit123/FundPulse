@@ -11,7 +11,10 @@ public interface StockPriceJobs {
     /** @param tradeDate a past trading day whose price files were missed, or null for today */
     Run fetchPrices(LocalDate tradeDate);
 
-    /** Reads end-of-day prices again for every trading day in the range, also those that are already stored. */
+    /**
+     * Reads end-of-day prices again for every trading day in the range, also those that are already stored. Without a
+     * range, only the latest trading days that are not stored yet.
+     */
     Run fetchDailyPrices(LocalDate from, LocalDate to);
 
     /**

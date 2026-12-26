@@ -397,7 +397,7 @@ class StockPriceOperationsIntegrationTest {
     void nobodyElseCanSeeOrControlAnything(String method, String path) throws Exception {
         HttpMethod verb = HttpMethod.valueOf(method);
         mvc.perform(request(verb, ADMIN + "/" + path))
-                .andExpect(status().isForbidden());
+                .andExpect(method.equals("GET") ? status().isUnauthorized() : status().isForbidden());
         mvc.perform(request(verb, ADMIN + "/" + path)
                         .header("Authorization", "Bearer wrong"))
                 .andExpect(status().isForbidden());

@@ -78,7 +78,7 @@ class FoundationIntegrationTest {
     @Test
     void refusesEverythingThatIsNotAPublicReadInTheStandardFormat() throws Exception {
         assertProblem(send("POST", "/api/v1/market-data/prices"), 403, "ACCESS_DENIED");
-        assertProblem(send("GET", "/api/v1/admin/runs"), 403, "ACCESS_DENIED");
+        assertProblem(send("GET", "/api/v1/admin/runs"), 401, "SIGN_IN_REQUIRED");
         assertProblem(send("GET", "/actuator/env"), 403, "ACCESS_DENIED");
         assertProblem(send("GET", "/api/v1/market-data/unknown"), 404, "NOT_FOUND");
     }

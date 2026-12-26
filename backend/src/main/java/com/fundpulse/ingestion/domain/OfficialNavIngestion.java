@@ -78,6 +78,9 @@ class OfficialNavIngestion implements OfficialNavJob {
             return Run.notStarted(Result.NOT_PERMITTED,
                     "The right to store NAVs from " + provider.code() + " is not confirmed.");
         }
+        if (trigger == Trigger.SCHEDULE && runs.pause(JOB).isPresent()) {
+            return Run.notStarted(Result.PAUSED, "An operator has paused NAV ingestion.");
+        }
         OptionalLong started = runs.start(JOB, provider.code(), trigger, now, LEASE);
         if (started.isEmpty()) {
             log.info("NAV ingestion is already running");

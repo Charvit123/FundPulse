@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Finds the plan that a scheme code stands for. */
 public interface SchemePlans {
@@ -25,4 +26,10 @@ public interface SchemePlans {
 
     /** Every fund of the categories that may be shown, whatever its structure or status. */
     List<SchemeProfile> inCategories(Collection<String> categoryCodes);
+
+    /** Everything that is not known to have ended, including funds that may not be shown. For operators only. */
+    Running running();
+
+    record Running(Set<Long> schemeIds, Set<Long> planIds) {
+    }
 }

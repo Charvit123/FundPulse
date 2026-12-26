@@ -16,6 +16,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fundpulse.holdings.api.PortfolioMonitor;
+import com.fundpulse.ingestion.api.RejectedData.Kind;
+import com.fundpulse.ingestion.api.RejectedData;
+import com.fundpulse.shared.api.InvalidInputException;
+import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.ingestion.adapter.portfolio.PortfolioFiles.Percent;
 import com.fundpulse.ingestion.adapter.portfolio.PortfolioFiles.SheetContent;
 import com.fundpulse.ingestion.api.PortfolioUpload;
@@ -59,6 +64,10 @@ class HoldingsIntegrationTest {
 
     @Autowired
     PortfolioUpload uploads;
+    @Autowired
+    RejectedData rejected;
+    @Autowired
+    PortfolioMonitor monitor;
     @Autowired
     MutableClock clock;
     @Autowired
@@ -230,6 +239,30 @@ class HoldingsIntegrationTest {
         assertThat(upload(file).result()).isEqualTo(Result.SUCCEEDED);
         assertThat(count("disclosure_issue")).isZero();
         assertThat(count("disclosure_file")).isEqualTo(1);
+    }
+
+    @Test
+    void anOperatorCanReadAStoredFileAgainUnlessALaterOneIsInUse() {
+        jdbc.sql("UPDATE scheme SET name = 'Not known yet' WHERE name = :fund").param("fund", FUND).update();
+        assertThat(upload(portfolio("A", FUND, "31 Oct 2026")).result()).isEqualTo(Result.PARTIAL);
+        long file = jdbc.sql("SELECT max(id) FROM disclosure_file").query(Long.class).single();
+        RejectedData.Entry entry = rejected.list(Kind.PORTFOLIO_DISCLOSURE, 0, 25).entries().getFirst();
+        assertThat(entry.fileId()).isEqualTo(file);
+        assertThat(entry.reason()).isEqualTo("UNKNOWN_SCHEME");
+        assertThat(entry.effect()).isEqualTo("PORTFOLIO_REJECTED");
+
+        jdbc.sql("UPDATE scheme SET name = :fund WHERE name = 'Not known yet'").param("fund", FUND).update();
+        assertThat(uploads.readAgain(file).portfolios().getFirst().change().name()).isEqualTo("ADDED");
+        assertThat(uploads.readAgain(file).portfolios().getFirst().change().name()).isEqualTo("UNCHANGED");
+        assertThat(rejected.list(Kind.PORTFOLIO_DISCLOSURE, 0, 25).total()).isZero();
+        assertThat(monitor.snapshot().overdue()).isEqualTo(1);
+
+        clock.set("2026-12-24T07:00:00Z");
+        upload(portfolio("A", FUND, "30 Nov 2026"));
+        assertThatThrownBy(() -> uploads.readAgain(file)).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> uploads.readAgain(-1)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(monitor.snapshot().current()).isEqualTo(1);
+        assertThat(monitor.snapshot().latestAsOf()).isEqualTo("2026-11-30");
     }
 
     @Test

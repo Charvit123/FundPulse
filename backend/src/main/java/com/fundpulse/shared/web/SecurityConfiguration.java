@@ -15,7 +15,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Public research data is readable by anyone. Everything not listed here is denied.
- * The admin module will add its own filter chain for /api/v1/admin.
+ * The admin module has its own filter chains for /api/v1/admin.
  */
 @Configuration
 class SecurityConfiguration {
@@ -47,7 +47,7 @@ class SecurityConfiguration {
                 .build();
     }
 
-    /** No accounts exist yet. This also stops Spring Boot from creating a default user. */
+    /** The admin module checks its own accounts. This stops Spring Boot from creating a default user. */
     @Bean
     UserDetailsService noUsers() {
         return new InMemoryUserDetailsManager();

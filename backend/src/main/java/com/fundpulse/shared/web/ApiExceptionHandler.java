@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -44,6 +46,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> invalidInput(InvalidInputException e, HttpServletRequest request) {
         return ResponseEntity.badRequest().body(Problems.invalidFields(HttpStatus.BAD_REQUEST,
                 List.of(new FieldProblem(e.getField(), e.getMessage())), request));
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> signInRequired(AuthenticationException e, HttpServletRequest request) {
+        return respond(HttpStatus.UNAUTHORIZED, "Sign in to use this address.", request);
+    }
+
+    /** Does not say which part was wrong, or whether the account exists. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> signInRefused(BadCredentialsException e, HttpServletRequest request) {
+        return respond(HttpStatus.UNAUTHORIZED, "The sign-in was refused.", request);
     }
 
     @ExceptionHandler

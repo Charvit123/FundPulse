@@ -1,10 +1,13 @@
 package com.fundpulse.ingestion.persistence;
 
 import com.fundpulse.holdings.api.DisclosureIssue;
+import com.fundpulse.ingestion.api.PortfolioUpload.Upload;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -47,6 +50,26 @@ public class DisclosureFiles {
                 .single();
     }
 
+    /** A stored file, with the address and publishing date of its newest portfolio when it has one. */
+    public Optional<StoredFile> find(long fileId) {
+        return jdbc.sql("""
+                        SELECT f.provider_code, f.file_name, f.content, own.source_url, own.published_on,
+                               EXISTS (SELECT 1 FROM portfolio_disclosure other
+                                       WHERE other.provider_code = f.provider_code AND other.file_id <> f.id
+                                         AND other.id > COALESCE(own.id, 0) AND other.received_at > f.received_at
+                                      ) AS replaced
+                        FROM disclosure_file f LEFT JOIN LATERAL (
+                            SELECT id, source_url, published_on FROM portfolio_disclosure
+                            WHERE file_id = f.id ORDER BY id DESC LIMIT 1) own ON TRUE
+                        WHERE f.id = :id
+                        """)
+                .param("id", fileId)
+                .query((rs, row) -> new StoredFile(new Upload(rs.getString("provider_code"), rs.getString("file_name"),
+                        rs.getBytes("content"), rs.getString("source_url"),
+                        rs.getObject("published_on", LocalDate.class)), rs.getBoolean("replaced")))
+                .optional();
+    }
+
     /** Replaces the problems that an earlier reading of the file found. */
     @Transactional
     public void recordIssues(long fileId, long runId, Collection<DisclosureIssue> issues) {
@@ -64,5 +87,9 @@ public class DisclosureFiles {
             statement.setString(6, issue.reason().effect().name());
             statement.setString(7, issue.source());
         });
+    }
+
+    /** @param replaced whether portfolios of the same source came from another file later */
+    public record StoredFile(Upload upload, boolean replaced) {
     }
 }

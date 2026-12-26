@@ -21,7 +21,8 @@ public class EstimateRuns {
 
     /** Starts a run, or returns empty when another run still holds its lease. */
     @Transactional
-    public OptionalLong start(String method, String priceProvider, Instant valuation, Instant now, Duration lease) {
+    public OptionalLong start(String method, String priceProvider, Instant valuation, boolean byOperator, Instant now,
+            Duration lease) {
         jdbc.sql("""
                         UPDATE estimate_run SET status = 'FAILED', finished_at = :now, message = 'Lease expired'
                         WHERE status = 'RUNNING' AND lease_until < :now
@@ -29,15 +30,16 @@ public class EstimateRuns {
                 .param("now", Timestamp.from(now))
                 .update();
         return jdbc.sql("""
-                        INSERT INTO estimate_run (method_version, price_provider_code, valuation_time, status,
+                        INSERT INTO estimate_run (method_version, price_provider_code, valuation_time, started_by, status,
                                                   started_at, lease_until)
-                        VALUES (:method, :provider, :valuation, 'RUNNING', :now, :leaseUntil)
+                        VALUES (:method, :provider, :valuation, :startedBy, 'RUNNING', :now, :leaseUntil)
                         ON CONFLICT ((TRUE)) WHERE status = 'RUNNING' DO NOTHING
                         RETURNING id
                         """)
                 .param("method", method)
                 .param("provider", priceProvider)
                 .param("valuation", Timestamp.from(valuation))
+                .param("startedBy", byOperator ? "OPERATOR" : "SCHEDULE")
                 .param("now", Timestamp.from(now))
                 .param("leaseUntil", Timestamp.from(now.plus(lease)))
                 .query(Long.class)

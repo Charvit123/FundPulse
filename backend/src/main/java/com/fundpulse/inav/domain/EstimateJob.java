@@ -65,6 +65,10 @@ public class EstimateJob {
     }
 
     public Result run() {
+        return run(false);
+    }
+
+    Result run(boolean byOperator) {
         Reach reach = prices.reach().orElse(null);
         if (reach == null) {
             return Result.NO_PRICES;
@@ -94,7 +98,7 @@ public class EstimateJob {
             return Result.UP_TO_DATE;
         }
         OptionalLong started =
-                runs.start(EquityMethod.VERSION, reach.provider().code(), valuation, now, LEASE);
+                runs.start(EquityMethod.VERSION, reach.provider().code(), valuation, byOperator, now, LEASE);
         if (started.isEmpty()) {
             log.info("Estimates are already being calculated");
             return Result.ALREADY_RUNNING;

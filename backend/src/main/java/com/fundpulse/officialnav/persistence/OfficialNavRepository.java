@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -40,6 +41,24 @@ public class OfficialNavRepository {
     OfficialNavRepository(JdbcTemplate template, JdbcClient jdbc) {
         this.template = template;
         this.jdbc = jdbc;
+    }
+
+    /** How far the NAVs of these plans reach, from any source. */
+    public Reach reach(Collection<Long> planIds, LocalDate expected) {
+        return jdbc.sql("""
+                        SELECT count(*) AS plans, count(n.nav_date) AS with_nav, max(n.nav_date) AS latest,
+                               count(*) FILTER (WHERE n.nav_date >= :expected::DATE) AS up_to_date,
+                               max(n.received_at) AS received
+                        FROM unnest(:plans::BIGINT[]) AS p(id) LEFT JOIN LATERAL (
+                            SELECT nav_date, received_at FROM official_nav
+                            WHERE scheme_plan_id = p.id AND is_current ORDER BY nav_date DESC LIMIT 1) n ON TRUE
+                        """)
+                .param("plans", planIds.toArray(Long[]::new))
+                .param("expected", expected)
+                .query((rs, row) -> new Reach(rs.getLong("plans"), rs.getLong("with_nav"), rs.getLong("up_to_date"),
+                        rs.getObject("latest", LocalDate.class),
+                        rs.getTimestamp("received") == null ? null : rs.getTimestamp("received").toInstant()))
+                .single();
     }
 
     /** Stored values for the plans and days in the list. The result can also have other days of the same plans. */
@@ -225,5 +244,9 @@ public class OfficialNavRepository {
     }
 
     public record Revision(ValidNav nav, int number) {
+    }
+
+    /** @param upToDate plans with a NAV of the expected date or later */
+    public record Reach(long plans, long withNav, long upToDate, LocalDate latestDate, Instant lastReceivedAt) {
     }
 }

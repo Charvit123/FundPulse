@@ -302,7 +302,7 @@ class AccuracyIntegrationTest {
         mvc.perform(get(ALL + "/funds")).andExpect(jsonPath("$.data", empty()));
 
         String operator = "/api/v1/admin/estimation-accuracy";
-        mvc.perform(get(operator)).andExpect(status().isForbidden());
+        mvc.perform(get(operator)).andExpect(status().isUnauthorized());
         mvc.perform(get(operator).header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))

@@ -2,6 +2,7 @@ package com.fundpulse.inav.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -64,7 +65,7 @@ class EstimateJobTest {
         when(calendar.sessionBefore(TODAY)).thenReturn(Optional.of(session(TODAY.minusDays(1))));
         when(schemes.inCategories(any())).thenReturn(
                 List.of(new SchemeProfile(1, true, false), new SchemeProfile(2, true, false)));
-        when(runs.start(any(), any(), any(), any(), any())).thenReturn(OptionalLong.of(9));
+        when(runs.start(any(), any(), any(), anyBoolean(), any(), any())).thenReturn(OptionalLong.of(9));
         when(runs.renew(anyLong(), any(), any())).thenReturn(true);
     }
 

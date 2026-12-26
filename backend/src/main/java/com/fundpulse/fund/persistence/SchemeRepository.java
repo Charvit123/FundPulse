@@ -3,6 +3,7 @@ package com.fundpulse.fund.persistence;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -32,6 +33,12 @@ public interface SchemeRepository extends Repository<Scheme, Long>, JpaSpecifica
 
     @Query("SELECT s.id AS id, s.name AS name FROM Scheme s WHERE s.amc.id = :amcId")
     List<SchemeName> findNames(long amcId);
+
+    @Query("""
+            SELECT s.id FROM Scheme s
+            WHERE s.status IS NULL OR s.status = com.fundpulse.fund.domain.SchemeStatus.ACTIVE
+            """)
+    Set<Long> findRunningIds();
 
     interface SchemeName {
         Long getId();

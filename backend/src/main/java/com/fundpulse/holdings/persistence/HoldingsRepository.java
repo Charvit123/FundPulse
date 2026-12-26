@@ -10,6 +10,7 @@ import com.fundpulse.holdings.domain.ValidPortfolio;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -188,6 +189,25 @@ public class HoldingsRepository {
         return found;
     }
 
+    /** How far the portfolios of these schemes reach, from any source. */
+    public Reach reach(Collection<Long> schemeIds, LocalDate oldestCurrent) {
+        return jdbc.sql("""
+                        SELECT (SELECT count(*) FROM disclosure_source) AS sources, count(*) AS schemes,
+                               count(d.as_of_date) AS with_portfolio, max(d.as_of_date) AS latest,
+                               count(*) FILTER (WHERE d.as_of_date >= :oldest) AS current,
+                               max(d.received_at) AS received
+                        FROM unnest(:schemes::BIGINT[]) AS s(id) LEFT JOIN LATERAL (
+                            SELECT as_of_date, received_at FROM portfolio_disclosure
+                            WHERE scheme_id = s.id AND is_current ORDER BY as_of_date DESC LIMIT 1) d ON TRUE
+                        """)
+                .param("schemes", schemeIds.toArray(Long[]::new))
+                .param("oldest", oldestCurrent)
+                .query((rs, row) -> new Reach(rs.getLong("sources"), rs.getLong("schemes"),
+                        rs.getLong("with_portfolio"), rs.getLong("current"), rs.getObject("latest", LocalDate.class),
+                        rs.getTimestamp("received") == null ? null : rs.getTimestamp("received").toInstant()))
+                .single();
+    }
+
     /** The lines of several portfolios by disclosure ID, in the order of the source. */
     public Map<Long, List<Holding>> holdingsOf(Collection<Long> disclosureIds) {
         Map<Long, List<Holding>> found = new HashMap<>();
@@ -237,5 +257,10 @@ public class HoldingsRepository {
     }
 
     public record Current(long id, int revision, String fingerprint) {
+    }
+
+    /** @param current schemes whose newest portfolio is not too old */
+    public record Reach(long sources, long schemes, long withPortfolio, long current, LocalDate latestAsOf,
+            Instant lastReceivedAt) {
     }
 }

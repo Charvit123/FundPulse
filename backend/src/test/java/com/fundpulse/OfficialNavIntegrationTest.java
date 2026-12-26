@@ -311,8 +311,10 @@ class OfficialNavIntegrationTest {
     @Test
     void theTokenOpensNothingElse() throws Exception {
         String authorization = "Bearer " + TOKEN;
-        mvc.perform(get(RUNS).header("Authorization", authorization)).andExpect(status().isForbidden());
+        mvc.perform(get(RUNS).header("Authorization", authorization)).andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/api/v1/admin/other").header("Authorization", authorization))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/admin/session").header("Authorization", authorization))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/funds").header("Authorization", authorization)).andExpect(status().isForbidden());
     }

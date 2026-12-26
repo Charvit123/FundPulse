@@ -43,6 +43,17 @@ spring:
 server:
   port: ${FUNDPULSE_PORT:8080}
   shutdown: graceful
+  # Only for people who sign in under /api/v1/admin. Public pages have no session.
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: FUNDPULSE_ADMIN_SESSION
+        path: /api/v1/admin
+        http-only: true
+        same-site: strict
+        secure: ${fundpulse.admin.secure-cookies}
   # A chart can have thousands of NAVs.
   compression:
     enabled: true
@@ -92,8 +103,14 @@ fundpulse:
     retry-delay: PT5S
     max-bytes: 33554432
   admin:
-    # Without a token every admin address is refused.
+    # Optional, for scripts. People sign in with an account. Empty switches this way in off.
     token: ${FUNDPULSE_ADMIN_TOKEN:}
+    # Encrypts the secrets of the one-time codes in the database.
+    code-key: ${FUNDPULSE_ADMIN_CODE_KEY:}
+    # Both are switched off for local development only.
+    require-code: true
+    secure-cookies: true
+    session-length: PT8H
   # Used only when the provider is NSE_SNAPSHOT15. Values are from NSE's Snapshot 15 CM document, v1.31.
   nse-snapshot:
     hosts: ${FUNDPULSE_NSE_HOSTS:snapshotsftp1.nseindia.com,snapshotsftp2.nseindia.com}

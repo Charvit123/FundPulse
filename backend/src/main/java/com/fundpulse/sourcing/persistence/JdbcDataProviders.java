@@ -78,7 +78,7 @@ class JdbcDataProviders implements DataProviders {
                 .toList();
     }
 
-    private static DataProvider map(ResultSet rs) throws SQLException {
+    static DataProvider map(ResultSet rs) throws SQLException {
         Set<UsageRight> rights = EnumSet.noneOf(UsageRight.class);
         addIf(rs, "can_store", UsageRight.STORE, rights);
         addIf(rs, "can_display", UsageRight.DISPLAY, rights);

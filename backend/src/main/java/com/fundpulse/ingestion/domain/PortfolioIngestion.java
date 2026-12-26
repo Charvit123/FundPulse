@@ -10,13 +10,16 @@ import com.fundpulse.holdings.api.HoldingsWriter.Stored;
 import com.fundpulse.ingestion.api.PortfolioUpload;
 import com.fundpulse.ingestion.api.Trigger;
 import com.fundpulse.ingestion.persistence.DisclosureFiles;
+import com.fundpulse.ingestion.persistence.DisclosureFiles.StoredFile;
 import com.fundpulse.ingestion.persistence.IngestionRuns;
 import com.fundpulse.ingestion.persistence.IngestionRuns.Outcome;
 import com.fundpulse.ingestion.persistence.IngestionRuns.Status;
 import com.fundpulse.ingestion.source.PortfolioFormat;
 import com.fundpulse.ingestion.source.PortfolioFormat.PortfolioFile;
 import com.fundpulse.ingestion.source.PortfolioFormat.UnreadableFileException;
+import com.fundpulse.shared.api.InvalidInputException;
 import com.fundpulse.shared.api.MarketTime;
+import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProviders;
 import com.fundpulse.sourcing.api.UsageRight;
 import java.security.MessageDigest;
@@ -91,6 +94,18 @@ class PortfolioIngestion implements PortfolioUpload {
         runs.finish(runId, outcome(run), clock.instant());
         log.info("Portfolio ingestion {} finished: {}, {}", runId, run.result(), run.message());
         return run;
+    }
+
+    @Override
+    public Run readAgain(long fileId) {
+        StoredFile file = files.find(fileId)
+                .orElseThrow(() -> new ResourceNotFoundException("There is no portfolio file with this number."));
+        if (file.replaced()) {
+            // The newest reading of a day is shown, so an old file would hide a corrected one.
+            throw new InvalidInputException("fileId",
+                    "belongs to an older file than the portfolios in use. Upload it again if it is the right one");
+        }
+        return store(file.upload());
     }
 
     private Run ingest(long runId, Source source, PortfolioFormat format, Upload upload, Instant receivedAt) {

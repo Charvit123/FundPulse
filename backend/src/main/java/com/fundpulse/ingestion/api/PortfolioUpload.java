@@ -12,6 +12,14 @@ public interface PortfolioUpload {
     Run store(Upload upload);
 
     /**
+     * Reads a stored file again, for example after a missing fund was added.
+     *
+     * @throws com.fundpulse.shared.api.ResourceNotFoundException when there is no such file
+     * @throws com.fundpulse.shared.api.InvalidInputException     when portfolios from a later file are in use
+     */
+    Run readAgain(long fileId);
+
+    /**
      * @param provider    the source of the file, which decides the fund house and the format
      * @param sourceUrl   where the fund house published the file, or null
      * @param publishedOn when it did, or null when unknown

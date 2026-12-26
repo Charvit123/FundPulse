@@ -4,11 +4,15 @@ import com.fundpulse.marketdata.api.PriceMonitor;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /** What an operator needs to see and switch for stock prices. */
 public interface StockPriceControl {
 
     Health health();
+
+    /** Empty when the schedule is active. */
+    Optional<Pause> currentPause();
 
     /** Runs of the price, end-of-day and ISIN jobs, newest first. */
     RunList runs(int page, int size);

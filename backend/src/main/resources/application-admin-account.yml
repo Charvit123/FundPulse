@@ -1,0 +1,14 @@
+# Added to the profile of an environment to run the account command once. Nothing is served or scheduled.
+server:
+  address: 127.0.0.1
+  port: 0
+
+fundpulse:
+  price-ingestion:
+    enabled: false
+  official-nav-ingestion:
+    enabled: false
+  indicative-nav:
+    enabled: false
+  reconciliation:
+    enabled: false

@@ -96,4 +96,9 @@ class SchemePlanLookup implements SchemePlans {
                         scheme.getStatus() == SchemeStatus.CLOSED || scheme.getStatus() == SchemeStatus.MERGED))
                 .toList();
     }
+
+    @Override
+    public Running running() {
+        return new Running(schemes.findRunningIds(), plans.findRunningIds());
+    }
 }

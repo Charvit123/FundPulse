@@ -168,7 +168,7 @@ class SyntheticPricesIntegrationTest {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
         mvc.perform(post("/api/v1/market-data/prices")).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/env")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/v1/admin/runs")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/runs")).andExpect(status().isUnauthorized());
     }
 
     private long count(String table) {

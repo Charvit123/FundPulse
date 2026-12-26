@@ -22,6 +22,6 @@ public interface OfficialNavJob {
         SUCCEEDED,
         /** The file was read, but none of its rows could be used. */
         PARTIAL,
-        FAILED, ALREADY_RUNNING, NOT_PERMITTED, NO_PROVIDER
+        FAILED, ALREADY_RUNNING, PAUSED, NOT_PERMITTED, NO_PROVIDER
     }
 }

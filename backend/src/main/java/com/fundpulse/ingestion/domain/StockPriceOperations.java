@@ -17,12 +17,13 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 @Service
 class StockPriceOperations implements StockPriceJobs, StockPriceControl {
 
-    private static final int RIGHTS_WARNING_DAYS = 30;
+    static final int RIGHTS_WARNING_DAYS = 30;
     private static final int HOLIDAYS_WARNING_DAYS = 45;
     /** Keeps one request to a reasonable length. A longer history takes several. */
     private static final int MAX_DAYS = 366;
@@ -61,6 +62,12 @@ class StockPriceOperations implements StockPriceJobs, StockPriceControl {
 
     @Override
     public Run fetchDailyPrices(LocalDate from, LocalDate to) {
+        if (from == null && to == null) {
+            return dailyPrices.run(Trigger.OPERATOR, null, null);
+        }
+        if (from == null || to == null) {
+            throw new InvalidInputException(from == null ? "from" : "to", "is needed too");
+        }
         requireNotFuture("to", to);
         if (from.isAfter(to)) {
             throw new InvalidInputException("from", "must not be after to");
@@ -123,6 +130,11 @@ class StockPriceOperations implements StockPriceJobs, StockPriceControl {
     public RunList runs(int page, int size) {
         return runs.list(List.of(PriceIngestion.JOB, DailyPriceIngestion.JOB, IsinIngestion.JOB), size,
                 (long) page * size);
+    }
+
+    @Override
+    public Optional<Pause> currentPause() {
+        return runs.pause(PriceJobRunner.PAUSE);
     }
 
     @Override
