@@ -1,9 +1,8 @@
-package com.fundpulse.comparison.domain;
+package com.fundpulse.holdings.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fundpulse.comparison.domain.PortfolioFigures.Position;
-import com.fundpulse.holdings.api.AssetClass;
+import com.fundpulse.holdings.api.PortfolioFigures.Position;
 import com.fundpulse.holdings.api.DisclosedPortfolios.DisclosedHolding;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -25,6 +24,8 @@ class PortfolioFiguresTest {
 
         PortfolioFigures figures = figures();
         assertThat(figures.topTen()).isEqualByComparingTo("0.75");
+        // 8% to 12%
+        assertThat(figures.topFive()).isEqualByComparingTo("0.50");
         assertThat(figures.largest()).isEqualByComparingTo("0.12");
         assertThat(figures.top()).hasSize(10).first().extracting(Position::name).isEqualTo("S12");
         assertThat(figures.lines()).isEqualTo(13);

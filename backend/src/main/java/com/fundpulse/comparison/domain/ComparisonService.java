@@ -2,27 +2,27 @@ package com.fundpulse.comparison.domain;
 
 import com.fundpulse.fund.api.FundCatalog;
 import com.fundpulse.fund.api.FundCatalog.PlanDescription;
+import com.fundpulse.fund.api.FundCatalog.Selection;
 import com.fundpulse.holdings.api.DisclosedPortfolios;
 import com.fundpulse.holdings.api.DisclosedPortfolios.DisclosedPortfolio;
 import com.fundpulse.holdings.api.DisclosedPortfolios.Missing;
+import com.fundpulse.holdings.api.PortfolioFigures;
 import com.fundpulse.officialnav.api.NavPoint;
 import com.fundpulse.officialnav.api.OfficialNavReader;
-import com.fundpulse.overlap.api.PairOverlap;
+import com.fundpulse.overlap.api.PortfolioOverlaps;
+import com.fundpulse.overlap.api.PortfolioOverlaps.Fund;
+import com.fundpulse.overlap.api.PortfolioOverlaps.Pair;
 import com.fundpulse.performance.api.FundReturns;
 import com.fundpulse.performance.api.FundReturns.Compared;
 import com.fundpulse.performance.api.FundReturns.ComparedGrowth;
 import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
 import com.fundpulse.performance.api.FundReturns.PlanReturns;
-import com.fundpulse.shared.api.InvalidInputException;
 import com.fundpulse.shared.api.MarketTime;
-import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,24 +37,28 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ComparisonService {
 
+    private static final String CODES = "schemeCodes";
+
     private final FundCatalog catalog;
     private final OfficialNavReader navs;
     private final FundReturns returns;
     private final DisclosedPortfolios portfolios;
+    private final PortfolioOverlaps overlaps;
     private final Clock clock;
 
     ComparisonService(FundCatalog catalog, OfficialNavReader navs, FundReturns returns, DisclosedPortfolios portfolios,
-            Clock clock) {
+            PortfolioOverlaps overlaps, Clock clock) {
         this.catalog = catalog;
         this.navs = navs;
         this.returns = returns;
         this.portfolios = portfolios;
+        this.overlaps = overlaps;
         this.clock = clock;
     }
 
     /** Funds are in the order of the codes. An unknown code is reported, so that the rest of a shared link works. */
     public Comparison compare(List<String> schemeCodes, Set<ComparedField> fields) {
-        Known known = known(schemeCodes);
+        Selection known = catalog.select(CODES, schemeCodes);
         LocalDate today = MarketTime.dateOf(clock.instant());
         Map<Long, NavPoint> latestNavs = fields.contains(ComparedField.OFFICIAL_NAV) ? latestNavs(known, today)
                 : Map.of();
@@ -72,34 +76,23 @@ public class ComparisonService {
                     portfolio == null ? null : portfolio(portfolio, today),
                     needsPortfolios && portfolio == null ? portfolios.whyMissing(plan.profile().amcId()) : null);
         }).toList();
+        List<Pair> pairs = fields.contains(ComparedField.OVERLAP) ? overlaps.pairs(known.plans().stream()
+                .map(plan -> new Fund(plan.profile().schemeCode(), plan.profile().schemeId(),
+                        disclosed.get(plan.profile().schemeId()))).toList()) : List.of();
         return new Comparison(funds, known.unknown(), compared == null ? null : compared.endDate(),
-                fields.contains(ComparedField.OVERLAP) ? overlaps(known.plans(), disclosed) : List.of(),
-                ComparisonWarning.of(funds), sources(Stream.of(
+                pairs, ComparisonWarning.of(funds), sources(Stream.of(
                         known.plans().stream().flatMap(plan -> plan.sources().stream()),
                         latestNavs.values().stream().map(NavPoint::source),
                         compared == null ? Stream.<DataProvider>empty() : compared.sources().stream(),
-                        disclosed.values().stream().map(DisclosedPortfolio::source)).flatMap(Function.identity())));
+                        disclosed.values().stream().map(DisclosedPortfolio::source),
+                        pairs.stream().flatMap(pair -> pair.sources().stream())).flatMap(Function.identity())));
     }
 
     public ComparedGrowth growth(List<String> schemeCodes, GrowthPeriod period) {
-        return returns.growth(known(schemeCodes).codes(), period);
+        return returns.growth(catalog.select(CODES, schemeCodes).codes(), period);
     }
 
-    private Known known(List<String> schemeCodes) {
-        Set<String> seen = new HashSet<>();
-        schemeCodes.stream().filter(code -> !seen.add(code)).findFirst().ifPresent(code -> {
-            throw new InvalidInputException("schemeCodes", "must not have " + code + " more than once");
-        });
-        Map<String, PlanDescription> found = catalog.describe(schemeCodes);
-        if (found.isEmpty()) {
-            throw new ResourceNotFoundException(
-                    "No fund with the scheme codes " + String.join(", ", schemeCodes) + " is available.");
-        }
-        return new Known(schemeCodes.stream().filter(found::containsKey).map(found::get).toList(),
-                schemeCodes.stream().filter(code -> !found.containsKey(code)).toList());
-    }
-
-    private Map<Long, NavPoint> latestNavs(Known known, LocalDate today) {
+    private Map<Long, NavPoint> latestNavs(Selection known, LocalDate today) {
         return navs.onOrBefore(known.plans().stream().map(plan -> plan.profile().id()).toList(), List.of(today))
                 .entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().get(today)));
@@ -111,31 +104,8 @@ public class ComparisonService {
                 PortfolioFigures.of(portfolio.holdings()));
     }
 
-    /** Every pair once, in the order of the funds. */
-    private static List<Pair> overlaps(List<PlanDescription> plans, Map<Long, DisclosedPortfolio> disclosed) {
-        List<Pair> pairs = new ArrayList<>();
-        for (int i = 0; i < plans.size(); i++) {
-            for (int j = i + 1; j < plans.size(); j++) {
-                DisclosedPortfolio first = disclosed.get(plans.get(i).profile().schemeId());
-                DisclosedPortfolio second = disclosed.get(plans.get(j).profile().schemeId());
-                pairs.add(new Pair(plans.get(i).profile().schemeCode(), plans.get(j).profile().schemeCode(),
-                        plans.get(i).profile().schemeId() == plans.get(j).profile().schemeId(),
-                        first == null || second == null ? null
-                                : PairOverlap.between(first.holdings(), second.holdings())));
-            }
-        }
-        return pairs;
-    }
-
     private static List<DataProvider> sources(Stream<DataProvider> sources) {
         return sources.distinct().sorted(Comparator.comparing(DataProvider::code)).toList();
-    }
-
-    private record Known(List<PlanDescription> plans, List<String> unknown) {
-
-        List<String> codes() {
-            return plans.stream().map(plan -> plan.profile().schemeCode()).toList();
-        }
     }
 
     /**
@@ -153,10 +123,6 @@ public class ComparisonService {
      * @param overdue whether a newer portfolio should have arrived
      */
     public record Portfolio(LocalDate asOf, long ageDays, boolean overdue, PortfolioFigures figures) {
-    }
-
-    /** @param overlap null when a fund has no portfolio */
-    public record Pair(String first, String second, boolean sameFund, PairOverlap overlap) {
     }
 
     /** @param returnsEndDate the last day of every return, or null when there are none */

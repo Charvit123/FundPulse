@@ -1,15 +1,46 @@
 package com.fundpulse.fund.api;
 
+import com.fundpulse.shared.api.InvalidInputException;
+import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Describes plans for display. */
 public interface FundCatalog {
 
     /** By scheme code. Codes that are unknown, or whose fund may not be shown, are left out. */
     Map<String, PlanDescription> describe(Collection<String> schemeCodes);
+
+    /**
+     * The plans in the order of the codes. An unknown code is reported, so that the rest of a shared link works.
+     *
+     * @param field name of the request parameter, for the message about a repeated code
+     */
+    default Selection select(String field, List<String> schemeCodes) {
+        Set<String> seen = new HashSet<>();
+        schemeCodes.stream().filter(code -> !seen.add(code)).findFirst().ifPresent(code -> {
+            throw new InvalidInputException(field, "must not have " + code + " more than once");
+        });
+        Map<String, PlanDescription> found = describe(schemeCodes);
+        if (found.isEmpty()) {
+            throw new ResourceNotFoundException(
+                    "No fund with the scheme codes " + String.join(", ", schemeCodes) + " is available.");
+        }
+        return new Selection(schemeCodes.stream().filter(found::containsKey).map(found::get).toList(),
+                schemeCodes.stream().filter(code -> !found.containsKey(code)).toList());
+    }
+
+    /** @param unknown codes that do not exist or may not be shown */
+    record Selection(List<PlanDescription> plans, List<String> unknown) {
+
+        public List<String> codes() {
+            return plans.stream().map(plan -> plan.profile().schemeCode()).toList();
+        }
+    }
 
     /**
      * @param category  null when the fund has no known category

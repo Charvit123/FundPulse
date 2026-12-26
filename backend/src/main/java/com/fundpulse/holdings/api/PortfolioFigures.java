@@ -1,6 +1,5 @@
-package com.fundpulse.comparison.domain;
+package com.fundpulse.holdings.api;
 
-import com.fundpulse.holdings.api.AssetClass;
 import com.fundpulse.holdings.api.DisclosedPortfolios.DisclosedHolding;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -16,19 +15,24 @@ import java.util.Set;
 
 /**
  * What a disclosed portfolio is made of. Weights are fractions of net assets, as disclosed and never adjusted to 100%.
- * The method is in docs/FINANCIAL_CALCULATIONS.md.
+ * The method is {@link #METHODOLOGY} in docs/FINANCIAL_CALCULATIONS.md.
  *
  * @param lines             lines of the portfolio, including cash
  * @param linesWithoutWeight lines that no figure here includes
  * @param securities        positions apart from cash and derivatives
  * @param largest           weight of the largest position, or null without one
+ * @param topFive           weight of the five largest positions together, or null without one
  * @param topTen            weight of the ten largest positions together, or null without one
  * @param top               the ten largest positions, largest first
  * @param equityWithoutIsin weight of Indian shares that cannot be compared with another portfolio
  * @param industries        of shares only, in the fund house's words, largest first
  */
 public record PortfolioFigures(int lines, int linesWithoutWeight, int securities, BigDecimal largest,
-        BigDecimal topTen, List<Position> top, BigDecimal equityWithoutIsin, List<Industry> industries) {
+        BigDecimal topFive, BigDecimal topTen, List<Position> top, BigDecimal equityWithoutIsin,
+        List<Industry> industries) {
+
+    /** Changes when a rule for concentration, industries, overlap or portfolio changes changes a published figure. */
+    public static final String METHODOLOGY = "PORT-2";
 
     private static final int TOP = 10;
     private static final Set<AssetClass> NOT_SECURITIES = EnumSet.of(AssetClass.CASH, AssetClass.DERIVATIVE);
@@ -42,12 +46,13 @@ public record PortfolioFigures(int lines, int linesWithoutWeight, int securities
     public record Industry(String name, BigDecimal weight) {
     }
 
-    static PortfolioFigures of(List<DisclosedHolding> holdings) {
+    public static PortfolioFigures of(List<DisclosedHolding> holdings) {
         List<DisclosedHolding> known = holdings.stream().filter(holding -> holding.weight() != null).toList();
         List<Position> positions = positions(known);
         List<Position> top = positions.stream().limit(TOP).toList();
         return new PortfolioFigures(holdings.size(), holdings.size() - known.size(), positions.size(),
                 top.isEmpty() ? null : top.getFirst().weight(),
+                top.isEmpty() ? null : sum(top.stream().limit(5).map(Position::weight).toList()),
                 top.isEmpty() ? null : sum(top.stream().map(Position::weight).toList()), top,
                 sum(known.stream().filter(holding -> holding.assetClass() == AssetClass.EQUITY
                         && holding.isin() == null).map(DisclosedHolding::weight).toList()),
@@ -79,7 +84,7 @@ public record PortfolioFigures(int lines, int linesWithoutWeight, int securities
         Map<String, List<DisclosedHolding>> groups = new LinkedHashMap<>();
         holdings.stream()
                 .filter(holding -> holding.assetClass() != null && SHARES.contains(holding.assetClass()))
-                .forEach(holding -> groups.computeIfAbsent(industryKey(holding.industry()), key -> new ArrayList<>())
+                .forEach(holding -> groups.computeIfAbsent(nameKey(holding.industry()), key -> new ArrayList<>())
                         .add(holding));
         return groups.values().stream()
                 .map(lines -> new Industry(lines.getFirst().industry(),
@@ -89,7 +94,8 @@ public record PortfolioFigures(int lines, int linesWithoutWeight, int securities
                 .toList();
     }
 
-    private static String industryKey(String name) {
+    /** Equal for names that differ only in letter case or spaces. Empty for a missing name. */
+    public static String nameKey(String name) {
         return Objects.requireNonNullElse(name, "").toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
     }
 

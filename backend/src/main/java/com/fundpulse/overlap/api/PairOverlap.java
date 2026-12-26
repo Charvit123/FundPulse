@@ -1,75 +1,44 @@
 package com.fundpulse.overlap.api;
 
-import com.fundpulse.holdings.api.AssetClass;
-import com.fundpulse.holdings.api.DisclosedPortfolios.DisclosedHolding;
+import com.fundpulse.marketdata.api.SecurityEvent;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * How much of two disclosed portfolios is in the same Indian shares: the sum of the smaller of the two weights of each
- * share that both hold. The method is in docs/FINANCIAL_CALCULATIONS.md. Cash, debt and foreign shares never count.
+ * How much of two disclosed portfolios is the same. The method is in docs/FINANCIAL_CALCULATIONS.md. All weights are
+ * fractions of net assets.
  *
- * @param weight        fraction of net assets, or null when a portfolio has no shares that could be matched
- * @param stocks        shares in both portfolios with both weights known, the largest shared weight first
- * @param withoutWeight shares in both portfolios that do not count, because a weight is not known
+ * @param weight         sum of the smaller of the two weights of each Indian share that both hold, or null when a
+ *                       portfolio has no shares that could be matched. Cash, debt and foreign shares never count
+ * @param firstInCommon  weight of the common shares in the first portfolio, or null like weight
+ * @param secondInCommon the same in the second portfolio
+ * @param stocks         shares in both portfolios with both weights known, the largest shared weight first
+ * @param withoutWeight  shares in both portfolios that do not count, because a weight is not known
+ * @param sectorWeight   sum of the smaller of the two weights of each industry name that both have, or null when a
+ *                       portfolio names no industries
+ * @param sectors        industry names in both portfolios, the largest shared weight first
  */
-public record PairOverlap(BigDecimal weight, List<CommonStock> stocks, int withoutWeight) {
+public record PairOverlap(BigDecimal weight, BigDecimal firstInCommon, BigDecimal secondInCommon,
+        List<CommonStock> stocks, int withoutWeight, BigDecimal sectorWeight, List<CommonSector> sectors) {
 
-    /** @param name as in the first portfolio, or else the second. Null when neither has one */
-    public record CommonStock(String isin, String name, BigDecimal firstWeight, BigDecimal secondWeight) {
+    /**
+     * @param isin   on the later of the two portfolio dates
+     * @param name   as in the first portfolio, or else the second. Null when neither has one
+     * @param events recorded events without which the two would not have been matched, or that ended the listing
+     */
+    public record CommonStock(String isin, String name, BigDecimal firstWeight, BigDecimal secondWeight,
+            List<SecurityEvent> events) {
 
         public BigDecimal shared() {
             return firstWeight.min(secondWeight);
         }
     }
 
-    public static PairOverlap between(List<DisclosedHolding> first, List<DisclosedHolding> second) {
-        Map<String, Position> firstShares = shares(first);
-        Map<String, Position> secondShares = shares(second);
-        if (firstShares.isEmpty() || secondShares.isEmpty()) {
-            return new PairOverlap(null, List.of(), 0);
-        }
-        List<CommonStock> stocks = new ArrayList<>();
-        int withoutWeight = 0;
-        for (Map.Entry<String, Position> share : firstShares.entrySet()) {
-            Position one = share.getValue();
-            Position other = secondShares.get(share.getKey());
-            if (other == null) {
-                continue;
-            }
-            if (one.weight() == null || other.weight() == null) {
-                withoutWeight++;
-            } else {
-                stocks.add(new CommonStock(share.getKey(), one.name() != null ? one.name() : other.name(),
-                        one.weight(), other.weight()));
-            }
-        }
-        stocks.sort(Comparator.comparing(CommonStock::shared).reversed().thenComparing(CommonStock::isin));
-        return new PairOverlap(stocks.stream().map(CommonStock::shared).reduce(BigDecimal.ZERO, BigDecimal::add),
-                List.copyOf(stocks), withoutWeight);
-    }
+    /** @param name as in the first portfolio */
+    public record CommonSector(String name, BigDecimal firstWeight, BigDecimal secondWeight) {
 
-    /** One position for each ISIN, because a file can list a share twice. Short positions are not holdings. */
-    private static Map<String, Position> shares(List<DisclosedHolding> holdings) {
-        Map<String, Position> shares = new HashMap<>();
-        holdings.stream()
-                .filter(holding -> holding.assetClass() == AssetClass.EQUITY && holding.isin() != null)
-                .forEach(holding -> shares.merge(holding.isin(), new Position(holding.name(), holding.weight()),
-                        Position::plus));
-        shares.values().removeIf(share -> share.weight() != null && share.weight().signum() <= 0);
-        return shares;
-    }
-
-    /** @param weight null when the weight of any of its lines is not known */
-    private record Position(String name, BigDecimal weight) {
-
-        Position plus(Position other) {
-            return new Position(name != null ? name : other.name,
-                    weight == null || other.weight == null ? null : weight.add(other.weight));
+        public BigDecimal shared() {
+            return firstWeight.min(secondWeight);
         }
     }
 }

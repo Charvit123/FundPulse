@@ -4,6 +4,7 @@ import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.holdings.api.AssetClass;
 import com.fundpulse.holdings.api.DisclosedPortfolios;
+import com.fundpulse.holdings.api.PortfolioFigures;
 import com.fundpulse.holdings.persistence.HoldingsRepository;
 import com.fundpulse.marketdata.api.SecurityLookup;
 import com.fundpulse.shared.api.MarketTime;
@@ -21,7 +22,6 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -140,17 +140,13 @@ public class HoldingsService {
     /** Groups that differ only in letter case or spaces are one group. Lines without a group are kept as null. */
     private static List<Share> shares(List<Holding> holdings, Function<Holding, String> group) {
         Map<String, List<Holding>> groups = new LinkedHashMap<>();
-        holdings.forEach(holding -> groups.computeIfAbsent(comparable(group.apply(holding)), key -> new ArrayList<>())
-                .add(holding));
+        holdings.forEach(holding -> groups.computeIfAbsent(
+                PortfolioFigures.nameKey(group.apply(holding)), key -> new ArrayList<>()).add(holding));
         return groups.values().stream()
                 .map(lines -> new Share(group.apply(lines.getFirst()), sum(lines), lines.size()))
                 .sorted(Comparator.comparing(Share::weight).reversed()
                         .thenComparing(Share::name, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
-    }
-
-    private static String comparable(String name) {
-        return name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
     }
 
     private static BigDecimal sum(Collection<Holding> holdings) {

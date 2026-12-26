@@ -62,12 +62,7 @@ class ComparisonIntegrationTest {
     void rightsAndTime() {
         clock.set("2026-12-24T15:30:00Z");
         jdbc.sql("UPDATE data_provider SET can_derive = TRUE WHERE code = 'TEST_FUNDS'").update();
-        jdbc.sql("""
-                INSERT INTO data_provider (code, name, synthetic, can_store, can_display, can_derive)
-                VALUES ('BETA_PORTFOLIOS', 'Beta portfolios (test)', TRUE, TRUE, TRUE, TRUE)
-                """).update();
-        jdbc.sql("INSERT INTO disclosure_source SELECT 'BETA_PORTFOLIOS', id, 'MONTHLY_SPREADSHEET' FROM amc "
-                + "WHERE code = 'demo-beta'").update();
+        TestPortfolios.coverBeta(jdbc);
         jdbc.sql("""
                 INSERT INTO ingestion_run (job, provider_code, status, started_at, lease_until)
                 VALUES ('TEST_FIXTURE', 'TEST_FUNDS', 'SUCCEEDED', now(), now())
@@ -116,6 +111,7 @@ class ComparisonIntegrationTest {
                 .andExpect(jsonPath("$.data.funds[0].portfolio.topHoldings[0].name").value("Demo Bank Limited"))
                 .andExpect(jsonPath("$.data.funds[0].portfolio.industries[*].name",
                         contains("Banks", "Software", null)))
+                .andExpect(jsonPath("$.data.portfolioMethodologyVersion").value("PORT-2"))
                 // Software min(40, 30) and Bank min(50, 20)
                 .andExpect(jsonPath("$.data.overlaps.length()").value(1))
                 .andExpect(jsonPath("$.data.overlaps[0].overlapPercent").value("50.0000"))
@@ -339,30 +335,7 @@ class ComparisonIntegrationTest {
                 "('TREPS', NULL, 'CASH', NULL, 0.05)");
     }
 
-    /** @param lines SQL rows with name, ISIN, kind of asset, industry and weight */
     private void disclose(String provider, String scheme, String day, String... lines) {
-        String key = scheme + day;
-        jdbc.sql("""
-                        INSERT INTO disclosure_file (provider_code, sha256, file_name, content, received_at,
-                                                     ingestion_run_id)
-                        SELECT :provider, :key, 'test.xlsx', '', now(), max(id) FROM ingestion_run
-                        """).param("provider", provider).param("key", key).update();
-        jdbc.sql("""
-                        INSERT INTO portfolio_disclosure (scheme_id, as_of_date, revision, is_current, provider_code,
-                                                          file_id, sheet_name, holding_count, fingerprint, received_at,
-                                                          ingestion_run_id)
-                        SELECT s.id, :day::DATE, 1, TRUE, :provider, f.id, 'test', :count, :key, now(),
-                               f.ingestion_run_id
-                        FROM scheme s, disclosure_file f WHERE s.name = :scheme AND f.sha256 = :key
-                        """)
-                .param("day", day).param("provider", provider).param("count", lines.length).param("key", key)
-                .param("scheme", scheme).update();
-        jdbc.sql("""
-                        INSERT INTO portfolio_holding (disclosure_id, position, source_row, name, isin, asset_class,
-                                                       industry, weight, source_text)
-                        SELECT d.id, row_number() OVER (), 1, v.name, v.isin, v.type, v.industry, v.weight, 'test'
-                        FROM portfolio_disclosure d, (VALUES %s) AS v (name, isin, type, industry, weight)
-                        WHERE d.fingerprint = :key
-                        """.formatted(String.join(", ", lines))).param("key", key).update();
+        TestPortfolios.disclose(jdbc, provider, scheme, day, lines);
     }
 }

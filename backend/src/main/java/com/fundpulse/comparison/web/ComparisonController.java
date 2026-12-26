@@ -6,15 +6,17 @@ import com.fundpulse.comparison.domain.ComparedField.Unsupported;
 import com.fundpulse.comparison.domain.ComparisonService;
 import com.fundpulse.comparison.domain.ComparisonService.ComparedFund;
 import com.fundpulse.comparison.domain.ComparisonService.Comparison;
-import com.fundpulse.comparison.domain.ComparisonService.Pair;
 import com.fundpulse.comparison.domain.ComparisonService.Portfolio;
 import com.fundpulse.comparison.domain.ComparisonWarning;
 import com.fundpulse.fund.api.FundCatalog.PlanDescription;
 import com.fundpulse.fund.api.OptionType;
 import com.fundpulse.fund.api.PlanType;
 import com.fundpulse.holdings.api.DisclosedPortfolios.Missing;
+import com.fundpulse.holdings.api.PortfolioFigures;
 import com.fundpulse.officialnav.api.NavPoint;
 import com.fundpulse.overlap.api.PairOverlap;
+import com.fundpulse.overlap.api.PortfolioOverlaps.OverlapUnavailable;
+import com.fundpulse.overlap.api.PortfolioOverlaps.Pair;
 import com.fundpulse.performance.api.FundReturns;
 import com.fundpulse.performance.api.FundReturns.ComparedGrowth;
 import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
@@ -54,8 +56,6 @@ import org.springframework.web.bind.annotation.RestController;
         description = "Two to five plans side by side. Differences are described, never ranked, scored or recommended.")
 class ComparisonController {
 
-    /** Changes when a rule for concentration, industries or overlap changes a published figure. */
-    private static final String PORTFOLIO_METHODOLOGY = "PORT-1";
     private static final String DISCLAIMER = "PAST_PERFORMANCE";
     private static final String CODE = "[A-Z0-9-]{1,20}";
     private static final String CODE_MESSAGE = "must be a scheme code";
@@ -145,7 +145,7 @@ class ComparisonController {
             List<UnsupportedView> unsupportedFields) {
 
         static ComparisonView from(Comparison comparison, Set<ComparedField> fields) {
-            return new ComparisonView(fields, FundReturns.METHODOLOGY, PORTFOLIO_METHODOLOGY,
+            return new ComparisonView(fields, FundReturns.METHODOLOGY, PortfolioFigures.METHODOLOGY,
                     comparison.returnsEndDate(), comparison.warnings(), comparison.unknownCodes(),
                     comparison.funds().stream()
                             .map(fund -> ComparedFundView.from(fund, fields.contains(ComparedField.PORTFOLIO)))
@@ -261,9 +261,8 @@ class ComparisonController {
 
         static OverlapView from(Pair pair) {
             PairOverlap overlap = pair.overlap();
-            if (overlap == null || overlap.weight() == null) {
-                return new OverlapView(pair.first(), pair.second(), null, overlap == null
-                        ? OverlapUnavailable.NO_PORTFOLIO : OverlapUnavailable.NO_SHARES, pair.sameFund(), 0, 0,
+            if (pair.unavailable() != null) {
+                return new OverlapView(pair.first(), pair.second(), null, pair.unavailable(), pair.sameFund(), 0, 0,
                         List.of());
             }
             return new OverlapView(pair.first(), pair.second(), percent(overlap.weight()), null, pair.sameFund(),
@@ -272,13 +271,6 @@ class ComparisonController {
                             stock.name(), stock.isin(), percent(stock.firstWeight()),
                             percent(stock.secondWeight()))).toList());
         }
-    }
-
-    enum OverlapUnavailable {
-        /** At least one of the funds has no portfolio that may be used. */
-        NO_PORTFOLIO,
-        /** At least one of the portfolios has no Indian shares with an ISIN. */
-        NO_SHARES
     }
 
     record CommonStockView(String name, String isin, String firstWeightPercent, String secondWeightPercent) {

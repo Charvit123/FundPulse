@@ -41,8 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
         description = "Portfolios that fund houses published for a past day. They are not live positions.")
 class HoldingsController {
 
-    private static final String CODE = "[A-Z0-9-]{1,20}";
-    private static final String CODE_MESSAGE = "must be a scheme code";
+    static final String CODE = "[A-Z0-9-]{1,20}";
+    static final String CODE_MESSAGE = "must be a scheme code";
 
     private final HoldingsService service;
 
@@ -74,16 +74,16 @@ class HoldingsController {
     }
 
     /** One minute, so that data disappears quickly when a source's rights end. */
-    private static <T> ResponseEntity<T> cached(T body) {
+    static <T> ResponseEntity<T> cached(T body) {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic()).body(body);
     }
 
-    private static String percent(BigDecimal fraction) {
+    static String percent(BigDecimal fraction) {
         return fraction == null ? null
                 : fraction.movePointRight(2).setScale(4, RoundingMode.HALF_EVEN).toPlainString();
     }
 
-    private static String plain(BigDecimal value) {
+    static String plain(BigDecimal value) {
         return value == null ? null : value.stripTrailingZeros().toPlainString();
     }
 
