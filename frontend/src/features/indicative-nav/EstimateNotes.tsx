@@ -1,11 +1,15 @@
+import { Link } from 'react-router';
 import { Card, CardHeader } from '@/components/Card';
 import { formatPercent, formatWeight } from '@/lib/format';
+import { accuracyPath } from '@/features/funds/describe-fund';
 import type { FundEstimate } from './estimate-data';
 
 /** What the method assumes, with the size of each assumption for this fund. */
 export function EstimateNotes({
+  schemeCode,
   estimate,
 }: {
+  schemeCode: string;
   estimate: Exclude<FundEstimate, { status: 'UNAVAILABLE' }>;
 }) {
   const { equityPercent, cashPercent, otherPercent, weightBasis } = estimate.basis;
@@ -46,7 +50,13 @@ export function EstimateNotes({
           Fund expenses, money flowing in and out, and the fund’s own valuation rules are not
           included.
         </li>
-        <li>FundPulse has not yet measured how close these estimates are to official NAVs.</li>
+        <li>
+          How close it was on earlier days is listed under{' '}
+          <Link to={accuracyPath(schemeCode)} className="font-semibold underline">
+            past estimates and official NAVs
+          </Link>
+          , as far as they could be compared.
+        </li>
       </ul>
     </Card>
   );

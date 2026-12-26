@@ -23,6 +23,7 @@ const builtPages: Partial<Record<string, () => Promise<MenuPage>>> = {
   '/overlap': async () => (await import('@/features/overlap/OverlapPage')).OverlapPage,
   '/market': async () => (await import('@/features/market-overview/MarketPage')).MarketPage,
   '/sectors': async () => (await import('@/features/sectors/SectorsPage')).SectorsPage,
+  '/accuracy': async () => (await import('@/features/accuracy/AccuracyPage')).AccuracyPage,
   '/risk': async () => (await import('@/features/risk/RiskPage')).RiskPage,
 };
 

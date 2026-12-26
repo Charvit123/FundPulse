@@ -1450,11 +1450,237 @@ export const categoryMovers = (category: string) => {
   };
 };
 
+const inavMeta = { ...meta, disclaimerCode: 'INAV_STANDARD' };
+
+/** Weekdays up to 24 December 2026, oldest first. Holidays do not matter for a fixture. */
+function weekdays(number: number): string[] {
+  const days: string[] = [];
+  for (let day = new Date('2026-12-24T00:00:00Z'); days.length < number;) {
+    if (day.getUTCDay() % 6 !== 0) days.unshift(day.toISOString().slice(0, 10));
+    day = new Date(day.getTime() - 86_400_000);
+  }
+  return days;
+}
+
+/** Invented official changes and errors in percent, the same in every run. */
+const accuracyDays = weekdays(64).map((date, index) => ({
+  date,
+  official: Math.sin(index * 1.7) * 0.8 + Math.cos(index * 0.6) * 0.35,
+  error: Math.sin(index * 2.9) * 0.06 + (index % 13 === 5 ? 0.09 : 0.01),
+}));
+
+function errorSize(errors: readonly number[]) {
+  const sizes = errors.map(Math.abs).sort((a, b) => a - b);
+  const middle = sizes.length / 2;
+  const median =
+    sizes.length % 2 === 0 ? (sizes[middle - 1]! + sizes[middle]!) / 2 : sizes[Math.floor(middle)]!;
+  return {
+    medianPercent: median.toFixed(4),
+    meanPercent: (sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toFixed(4),
+    percentile95Percent: sizes[Math.ceil(sizes.length * 0.95) - 1]!.toFixed(4),
+    largestPercent: sizes.at(-1)!.toFixed(4),
+  };
+}
+
+/** @param noChangeWins shows estimates that were worse than a forecast of no change */
+function accuracySummary(days: typeof accuracyDays, funds = 1, excluded = 2, noChangeWins = false) {
+  const errors = days.map(({ error }) => error);
+  const noChange = days.map(({ official }) => (noChangeWins ? official / 1000 : -official));
+  const closer = errors.filter((error, index) => Math.abs(error) < Math.abs(noChange[index]!));
+  return {
+    comparisons: days.length * funds,
+    days: days.length,
+    funds: days.length > 0 ? funds : 0,
+    excluded,
+    requiredDays: 20,
+    statistics:
+      days.length < 20
+        ? null
+        : {
+            absoluteError: errorSize(errors),
+            noChangeError: errorSize(noChange),
+            averageSignedErrorPercent: (
+              errors.reduce((sum, error) => sum + error, 0) / errors.length
+            ).toFixed(4),
+            closerThanNoChangePercent: ((closer.length / errors.length) * 100).toFixed(4),
+            averageCoveragePercent: '97.4120',
+            averagePortfolioAgeDays: '24.6',
+          },
+  };
+}
+
+const accuracyScope = (params: URLSearchParams) => ({
+  estimateVersion: params.get('method') ?? 'EQ-1',
+  accuracyVersion: 'ACC-1',
+  estimateVersions: ['EQ-1'],
+  basis: params.get('basis') ?? 'LAST_INTRADAY',
+  period: params.get('period') ?? '3M',
+  from: '2026-09-27',
+  to: '2026-12-26',
+});
+
+const accuracyGroups = (days: typeof accuracyDays, funds = 1) => [
+  { group: 'COVERAGE_COMPLETE', summary: accuracySummary(days.slice(0, -12), funds, 0) },
+  { group: 'COVERAGE_PARTIAL', summary: accuracySummary(days.slice(-12), funds, 0) },
+  { group: 'PORTFOLIO_UP_TO_15_DAYS', summary: accuracySummary([], funds, 0) },
+  { group: 'PORTFOLIO_16_TO_30_DAYS', summary: accuracySummary(days.slice(0, 40), funds, 0) },
+  { group: 'PORTFOLIO_OVER_30_DAYS', summary: accuracySummary(days.slice(40), funds, 0) },
+];
+
+interface AccuracyOptions {
+  params?: URLSearchParams;
+  /** Fewer than 20 days have no statistics. */
+  dayCount?: number;
+  noChangeWins?: boolean;
+}
+
+/** Invented results in the shape of GET /api/v1/estimation-accuracy. */
+export function accuracyOverview({
+  params = new URLSearchParams(),
+  dayCount = 62,
+  noChangeWins = false,
+}: AccuracyOptions = {}) {
+  const days = accuracyDays.slice(2, 2 + dayCount);
+  return {
+    data: {
+      scope: accuracyScope(params),
+      unavailableReason: null as string | null,
+      summary: accuracySummary(days, 2, 5, noChangeWins),
+      groups: accuracyGroups(days, 2),
+      days: [
+        ...accuracyDays.slice(0, 2).map(({ date }) => ({
+          date,
+          compared: 0,
+          excluded: 2,
+          medianAbsoluteErrorPercent: null,
+          medianNoChangeErrorPercent: null,
+        })),
+        ...days.map(({ date, official, error }) => ({
+          date,
+          compared: 2,
+          excluded: 0,
+          medianAbsoluteErrorPercent: Math.abs(error).toFixed(4),
+          medianNoChangeErrorPercent: Math.abs(official).toFixed(4),
+        })),
+      ],
+      exclusions: [
+        { reason: 'ESTIMATE_WITHHELD', count: 3 },
+        { reason: 'NO_OFFICIAL_NAV', count: 2 },
+      ],
+      categories: [{ code: 'large-cap', name: 'Large Cap Fund' }],
+    },
+    meta: inavMeta,
+  };
+}
+
+/** An answer that has only a reason. */
+export function noAccuracy(reason: string) {
+  const { data, meta: origin } = accuracyOverview({ dayCount: 0 });
+  return {
+    data: {
+      ...data,
+      unavailableReason: reason,
+      summary: accuracySummary([], 0, 0),
+      groups: [],
+      days: [],
+      exclusions: [],
+      results: [],
+    },
+    meta: { ...origin, demo: false, sources: [] },
+  };
+}
+
+export const fundAccuracies = () => ({
+  data: [
+    {
+      schemeCode: 'DEMO-101',
+      fundName: alphaFund.name,
+      amcName: alphaFund.amc.name,
+      summary: accuracySummary(accuracyDays.slice(2), 1, 2),
+    },
+    {
+      schemeCode: 'DEMO-301',
+      fundName: 'Demo Gamma Large Cap Fund',
+      amcName: 'Demo Gamma Mutual Fund',
+      summary: accuracySummary(accuracyDays.slice(-9), 1, 3),
+    },
+  ],
+  page: { number: 0, size: 25, totalElements: 2 },
+  meta: inavMeta,
+});
+
+/** Invented results in the shape of GET /api/v1/funds/{schemeCode}/estimation-accuracy. */
+export function planAccuracy({
+  params = new URLSearchParams(),
+  dayCount = 62,
+  noChangeWins = false,
+}: AccuracyOptions = {}) {
+  const days = accuracyDays.slice(2, 2 + dayCount);
+  const baseNav = 31;
+  const results = days.map(({ date, official, error }, index) => {
+    const officialNav = baseNav * (1 + official / 100);
+    const signedError = (officialNav * error) / 100;
+    const indicativeNav = officialNav + signedError;
+    return {
+      date,
+      exclusionReason: null as string | null,
+      withheldReason: null as string | null,
+      valuationAt: `${date}T09:59:00Z` as string | null,
+      comparison: {
+        indicativeNav: indicativeNav.toFixed(4),
+        officialNav: officialNav.toFixed(4),
+        baseNav: baseNav.toFixed(4),
+        baseNavDate: accuracyDays[index + 1]!.date,
+        estimatedChangePercent: ((indicativeNav / baseNav - 1) * 100).toFixed(4),
+        officialChangePercent: official.toFixed(4),
+        signedError: signedError.toFixed(4),
+        absoluteError: Math.abs(signedError).toFixed(4),
+        errorPercent: error.toFixed(4),
+        noChangeErrorPercent: ((baseNav / officialNav - 1) * 100).toFixed(4),
+        coveragePercent: '97.4120',
+        weightBasis: 'UPDATED',
+        portfolioDate: '2026-11-30',
+        portfolioAgeDays: 24,
+      },
+    };
+  });
+  const [first, second] = accuracyDays;
+  const leftOut = { valuationAt: null, withheldReason: null, comparison: null };
+  return {
+    data: {
+      schemeCode: 'DEMO-101',
+      scope: accuracyScope(params),
+      unavailableReason: null as string | null,
+      summary: accuracySummary(days, 1, 2, noChangeWins),
+      groups: accuracyGroups(days),
+      exclusions: [
+        { reason: 'ESTIMATE_WITHHELD', count: 1 },
+        { reason: 'NO_OFFICIAL_NAV', count: 1 },
+      ],
+      results: [
+        ...results.toReversed(),
+        { ...leftOut, date: second!.date, exclusionReason: 'NO_OFFICIAL_NAV' },
+        {
+          ...leftOut,
+          date: first!.date,
+          exclusionReason: 'ESTIMATE_WITHHELD',
+          withheldReason: 'LOW_COVERAGE',
+        },
+      ],
+    },
+    meta: inavMeta,
+  };
+}
+
 const codesIn = (params: URLSearchParams) => (params.get('schemeCodes') ?? '').split(',');
 
 /** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname, searchParams } = new URL(address, 'http://localhost');
+  if (/\/funds\/[^/]+\/estimation-accuracy$/.test(pathname))
+    return planAccuracy({ params: searchParams });
+  if (pathname.endsWith('/estimation-accuracy')) return accuracyOverview({ params: searchParams });
+  if (pathname.endsWith('/estimation-accuracy/funds')) return fundAccuracies();
   if (pathname.endsWith('/market/overview')) return marketOverview();
   if (pathname.endsWith('/market/movers'))
     return categoryMovers(searchParams.get('category') ?? '');

@@ -47,6 +47,7 @@ describe('navigation', () => {
         '/market',
         '/sectors',
         '/risk',
+        '/accuracy',
       ].includes(page.to),
   );
   it.each(planned)('opens $to', async ({ to, label }) => {

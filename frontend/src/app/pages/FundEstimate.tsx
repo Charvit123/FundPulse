@@ -27,7 +27,7 @@ export function FundEstimate() {
         <>
           <EstimateDayCard schemeCode={schemeCode} basis={estimate.basis} />
           <ContributionSection schemeCode={schemeCode} basis={estimate.basis} />
-          <EstimateNotes estimate={estimate} />
+          <EstimateNotes schemeCode={schemeCode} estimate={estimate} />
         </>
       )}
     </>

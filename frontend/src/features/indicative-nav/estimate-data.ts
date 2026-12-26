@@ -16,7 +16,7 @@ const UNAVAILABLE = [
   'NOT_PERMITTED',
   'NOT_RELEASED',
 ] as const;
-const WITHHELD = [
+export const WITHHELD = [
   'NOT_OPEN_ENDED',
   'FUND_ENDED',
   'NO_PORTFOLIO',

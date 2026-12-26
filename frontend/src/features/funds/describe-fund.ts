@@ -25,4 +25,7 @@ export const estimatePath = (schemeCode: string) => `${fundPath(schemeCode)}/est
 
 export const sectorsPath = (schemeCode: string) => `${fundPath(schemeCode)}/sectors`;
 
+export const accuracyPath = (schemeCode: string) =>
+  `/accuracy?scheme=${encodeURIComponent(schemeCode)}`;
+
 export const riskPath = (schemeCode: string) => `${fundPath(schemeCode)}/risk`;
