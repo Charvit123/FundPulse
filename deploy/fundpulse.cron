@@ -1,0 +1,6 @@
+# Copy to /etc/cron.d/fundpulse. Change the folder if FundPulse is somewhere else. Times are UTC, as on the server.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 03:00 IST
+30 21 * * * root /opt/fundpulse/deploy/backup.sh daily 2>&1 | logger -t fundpulse-backup
+*/5 * * * * root flock --nonblock /run/fundpulse-monitor.lock /opt/fundpulse/deploy/monitor.sh 2>&1 | logger -t fundpulse-monitor

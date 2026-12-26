@@ -1,0 +1,139 @@
+# Staging and production on one server. compose.yaml in the root folder is only for development.
+# Use it through the scripts in this folder. For everything else: deploy/compose.sh ps, deploy/compose.sh logs app
+name: fundpulse
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    # journald keeps the log of all containers for the time in deploy/journald.conf.
+    driver: ${FUNDPULSE_LOG_DRIVER:-journald}
+
+services:
+  web:
+    <<: *common
+    image: fundpulse-web:${FUNDPULSE_VERSION:?Use deploy/release.sh}
+    build:
+      context: ../frontend
+      dockerfile: ../deploy/nginx/Dockerfile
+      additional_contexts:
+        nginx: ./nginx
+      args:
+        # Shown on the Disclaimer and Privacy pages.
+        VITE_OPERATOR_NAME: ${FUNDPULSE_OPERATOR_NAME:?}
+        VITE_CONTACT_EMAIL: ${FUNDPULSE_CONTACT_EMAIL:?}
+    environment:
+      FUNDPULSE_ENVIRONMENT: ${FUNDPULSE_ENVIRONMENT:?}
+      FUNDPULSE_DOMAIN: ${FUNDPULSE_DOMAIN:?}
+      FUNDPULSE_CONTACT_EMAIL: ${FUNDPULSE_CONTACT_EMAIL:?}
+      FUNDPULSE_ADMIN_ALLOW: ${FUNDPULSE_ADMIN_ALLOW:-}
+      FUNDPULSE_ACME_URL: ${FUNDPULSE_ACME_URL:-https://acme-v02.api.letsencrypt.org/directory}
+      FUNDPULSE_ACME_CA_FILE: ${FUNDPULSE_ACME_CA_FILE:-/etc/ssl/certs/ca-certificates.crt}
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: "true"
+      NGINX_ENVSUBST_FILTER: "^(FUNDPULSE_|NGINX_LOCAL)"
+    ports:
+      # Only IPv4. Docker can replace the visitor's address with its own for IPv6, and limits and the allow-list need it.
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+    volumes:
+      - certificates:/var/lib/acme
+    networks: [outside]
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 256m
+
+  app:
+    <<: *common
+    image: fundpulse-app:${FUNDPULSE_VERSION:?}
+    build:
+      context: ../backend
+    environment:
+      SPRING_PROFILES_ACTIVE: ${FUNDPULSE_ENVIRONMENT:?}
+      FUNDPULSE_DB_URL: jdbc:postgresql://${FUNDPULSE_DB_HOST:-db}:${FUNDPULSE_DB_PORT:-5432}/${FUNDPULSE_DB_NAME:-fundpulse}?sslmode=${FUNDPULSE_DB_SSLMODE:-disable}&reWriteBatchedInserts=true
+      FUNDPULSE_DB_USERNAME: ${FUNDPULSE_DB_USERNAME:-fundpulse}
+      FUNDPULSE_DB_PASSWORD: ${FUNDPULSE_DB_PASSWORD:?}
+      FUNDPULSE_PRICE_PROVIDER: ${FUNDPULSE_PRICE_PROVIDER:-NONE}
+      FUNDPULSE_NAV_PROVIDER: ${FUNDPULSE_NAV_PROVIDER:-NONE}
+      FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT: ${FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT:-20}
+      FUNDPULSE_ADMIN_TOKEN: ${FUNDPULSE_ADMIN_TOKEN:-}
+      FUNDPULSE_ADMIN_CODE_KEY: ${FUNDPULSE_ADMIN_CODE_KEY:?}
+      # Empty unless deploy/admin-account.sh runs.
+      FUNDPULSE_ADMIN_ACCOUNT_ACTION:
+      FUNDPULSE_ADMIN_ACCOUNT_USERNAME:
+      FUNDPULSE_ADMIN_ACCOUNT_ROLE:
+      FUNDPULSE_ADMIN_ACCOUNT_PASSWORD:
+      FUNDPULSE_ADMIN_ACCOUNT_CODE_SECRET:
+      FUNDPULSE_NSE_USERNAME: ${FUNDPULSE_NSE_USERNAME:-}
+      FUNDPULSE_NSE_PRIVATE_KEY_FILE: ${FUNDPULSE_NSE_PRIVATE_KEY_FILE:-}
+      FUNDPULSE_NSE_PRIVATE_KEY_PASSPHRASE: ${FUNDPULSE_NSE_PRIVATE_KEY_PASSPHRASE:-}
+      FUNDPULSE_NSE_KNOWN_HOSTS_FILE: ${FUNDPULSE_NSE_KNOWN_HOSTS_FILE:-}
+      FUNDPULSE_NSE_RECORD_TRAILER_BYTES: ${FUNDPULSE_NSE_RECORD_TRAILER_BYTES:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    ports:
+      # For operators on the server and the monitoring. Visitors come through web.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # The key and known_hosts file of a price source. User 10001 must be able to read them.
+      - ./secrets:/run/fundpulse:ro
+    networks: [outside, data]
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    cap_drop: [ALL]
+    mem_limit: ${FUNDPULSE_APP_MEMORY:-1536m}
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
+
+  # Leave it out by emptying COMPOSE_PROFILES when a managed PostgreSQL service is used.
+  db:
+    <<: *common
+    profiles: [database]
+    image: postgres:17
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "effective_cache_size=1GB", "-c", "log_min_duration_statement=2000"]
+    environment:
+      POSTGRES_DB: ${FUNDPULSE_DB_NAME:-fundpulse}
+      POSTGRES_USER: ${FUNDPULSE_DB_USERNAME:-fundpulse}
+      POSTGRES_PASSWORD: ${FUNDPULSE_DB_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [data]
+    shm_size: 256m
+    mem_limit: ${FUNDPULSE_DB_MEMORY:-1536m}
+    stop_grace_period: 60s
+    healthcheck:
+      # Over the network, because the server already answers locally while it is still being set up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      retries: 20
+
+  # Only for the backup and restore scripts. It reaches the database of both kinds of setup in the same way.
+  tools:
+    profiles: [tools]
+    image: postgres:17
+    environment:
+      PGHOST: ${FUNDPULSE_DB_HOST:-db}
+      PGPORT: ${FUNDPULSE_DB_PORT:-5432}
+      PGDATABASE: ${FUNDPULSE_DB_NAME:-fundpulse}
+      PGUSER: ${FUNDPULSE_DB_USERNAME:-fundpulse}
+      PGPASSWORD: ${FUNDPULSE_DB_PASSWORD:?}
+      PGSSLMODE: ${FUNDPULSE_DB_SSLMODE:-disable}
+    networks: [outside, data]
+
+networks:
+  outside:
+  data:
+    internal: true
+
+volumes:
+  database:
+  certificates:
