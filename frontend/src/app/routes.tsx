@@ -1,44 +1,40 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { ComparisonPage } from '@/features/comparison/ComparisonPage';
-import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
-import { TrackerPage } from '@/features/indicative-nav/TrackerPage';
-import { OverlapPage } from '@/features/overlap/OverlapPage';
-import { PerformancePage } from '@/features/performance/PerformancePage';
-import { RiskPage } from '@/features/risk/RiskPage';
-import { SectorsPage } from '@/features/sectors/SectorsPage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
-import { FundEstimate } from './pages/FundEstimate';
-import { FundHoldings } from './pages/FundHoldings';
-import { FundOverview } from './pages/FundOverview';
-import { FundPage } from './pages/FundPage';
-import { FundPerformance } from './pages/FundPerformance';
-import { FundRisk } from './pages/FundRisk';
-import { FundSectors } from './pages/FundSectors';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlannedPage } from './pages/PlannedPage';
 
-/** Pages that are built. Every other page in the menu says that it is not built yet. */
-const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose: string }>>> = {
-  '/funds': FundExplorerPage,
-  '/inav': TrackerPage,
-  '/performance': PerformancePage,
-  '/compare': ComparisonPage,
-  '/overlap': OverlapPage,
-  '/sectors': SectorsPage,
-  '/risk': RiskPage,
+type MenuPage = ComponentType<{ title: string; purpose: string }>;
+
+/**
+ * Pages that are built. Every other page in the menu says that it is not built yet.
+ * Each one is loaded when it is opened, so that the dashboard does not wait for the code of the others.
+ */
+const builtPages: Partial<Record<string, () => Promise<MenuPage>>> = {
+  '/funds': async () => (await import('@/features/funds/FundExplorerPage')).FundExplorerPage,
+  '/inav': async () => (await import('@/features/indicative-nav/TrackerPage')).TrackerPage,
+  '/performance': async () =>
+    (await import('@/features/performance/PerformancePage')).PerformancePage,
+  '/compare': async () => (await import('@/features/comparison/ComparisonPage')).ComparisonPage,
+  '/overlap': async () => (await import('@/features/overlap/OverlapPage')).OverlapPage,
+  '/market': async () => (await import('@/features/market-overview/MarketPage')).MarketPage,
+  '/sectors': async () => (await import('@/features/sectors/SectorsPage')).SectorsPage,
+  '/risk': async () => (await import('@/features/risk/RiskPage')).RiskPage,
 };
 
 const menuRoutes: RouteObject[] = [
   ...navGroups.flatMap((group) => group.items),
   ...referencePages,
 ].map(({ to, label, purpose }) => {
-  const Page = builtPages[to] ?? PlannedPage;
-  return { path: to, element: <Page key={to} title={label} purpose={purpose} /> };
+  const load = builtPages[to];
+  const show = (Page: MenuPage) => <Page key={to} title={label} purpose={purpose} />;
+  return load
+    ? { path: to, lazy: async () => ({ element: show(await load()) }) }
+    : { path: to, element: show(PlannedPage) };
 });
 
 const designSystemRoute: RouteObject = {
@@ -60,14 +56,42 @@ export const routes: RouteObject[] = [
           ...menuRoutes,
           {
             path: '/funds/:schemeCode',
-            element: <FundPage />,
+            lazy: async () => ({ Component: (await import('./pages/FundPage')).FundPage }),
             children: [
-              { index: true, element: <FundOverview /> },
-              { path: 'estimate', element: <FundEstimate /> },
-              { path: 'performance', element: <FundPerformance /> },
-              { path: 'holdings', element: <FundHoldings /> },
-              { path: 'sectors', element: <FundSectors /> },
-              { path: 'risk', element: <FundRisk /> },
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('./pages/FundOverview')).FundOverview,
+                }),
+              },
+              {
+                path: 'estimate',
+                lazy: async () => ({
+                  Component: (await import('./pages/FundEstimate')).FundEstimate,
+                }),
+              },
+              {
+                path: 'performance',
+                lazy: async () => ({
+                  Component: (await import('./pages/FundPerformance')).FundPerformance,
+                }),
+              },
+              {
+                path: 'holdings',
+                lazy: async () => ({
+                  Component: (await import('./pages/FundHoldings')).FundHoldings,
+                }),
+              },
+              {
+                path: 'sectors',
+                lazy: async () => ({
+                  Component: (await import('./pages/FundSectors')).FundSectors,
+                }),
+              },
+              {
+                path: 'risk',
+                lazy: async () => ({ Component: (await import('./pages/FundRisk')).FundRisk }),
+              },
             ],
           },
           ...(designSystemEnabled ? [designSystemRoute] : []),

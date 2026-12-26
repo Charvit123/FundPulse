@@ -1,17 +1,22 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoStatus } from '@/test/fixtures';
+import { demoBody } from '@/test/fixtures';
 import { jsonResponse, renderApp, stubFetch } from '@/test/render-app';
 import { AppShell } from './layout/AppShell';
 import { dashboard, isActive, navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
 
+// jsdom has no canvas.
+vi.mock('@/components/chart/draw-chart', () => ({
+  drawChart: () => ({ show: vi.fn(), remove: vi.fn() }),
+}));
+
 const menuPages = navGroups.flatMap((group) => group.items);
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
 beforeEach(() => {
-  stubFetch(() => jsonResponse(demoStatus));
+  vi.stubGlobal('fetch', (input: string) => Promise.resolve(jsonResponse(demoBody(input))));
 });
 
 describe('navigation', () => {
@@ -33,9 +38,16 @@ describe('navigation', () => {
 
   const planned = [...menuPages, ...referencePages].filter(
     (page) =>
-      !['/funds', '/inav', '/performance', '/compare', '/overlap', '/sectors', '/risk'].includes(
-        page.to,
-      ),
+      ![
+        '/funds',
+        '/inav',
+        '/performance',
+        '/compare',
+        '/overlap',
+        '/market',
+        '/sectors',
+        '/risk',
+      ].includes(page.to),
   );
   it.each(planned)('opens $to', async ({ to, label }) => {
     renderApp(to);
@@ -127,7 +139,7 @@ describe('header', () => {
     renderApp();
     expect(await screen.findByText('Market status is not available')).toBeVisible();
     expect(screen.queryByText('Demo data, not real funds')).not.toBeInTheDocument();
-    await heading('Mutual fund research, with a date beside every figure');
+    await heading('Mutual funds at a glance');
   });
 
   it('switches the theme and remembers it', async () => {

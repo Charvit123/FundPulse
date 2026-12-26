@@ -1208,11 +1208,256 @@ export const growth = (codes: readonly string[]) => ({
   meta,
 });
 
+const mover = (code: string, name: string, changePercent: string, change: object = {}) => ({
+  schemeCode: code,
+  name,
+  amcName: 'Demo Alpha Mutual Fund',
+  categoryCode: 'large-cap',
+  categoryName: 'Large Cap Fund',
+  changePercent,
+  coveragePercent: '99.5199',
+  complete: true,
+  portfolioDate: '2026-11-30',
+  dayChangePercents: ['0.1000', '0.3000', null, changePercent],
+  ...change,
+});
+
+const medianAt = (time: string, medianChangePercent: string) => ({
+  valuationAt: `2026-12-24T${time}:00Z`,
+  medianChangePercent,
+  funds: 7,
+});
+
+export const marketEstimates = {
+  demo: true,
+  methodologyVersion: 'EQ-1',
+  unavailableReason: null as string | null,
+  basis: {
+    tradeDate: '2026-12-24',
+    valuationAt: '2026-12-24T08:50:00Z',
+    calculatedAt: '2026-12-24T09:05:00Z',
+    freshness: 'DELAYED',
+    sessionEnded: false,
+    priceDelayMinutes: 15,
+    lowestCoveragePercent: '91.9999',
+    medianCoveragePercent: '98.4000',
+    oldestPortfolioDate: '2026-11-15',
+    newestPortfolioDate: '2026-11-30',
+  } as Record<string, unknown> | null,
+  funds: { total: 9, up: 5, down: 2, unchanged: 0, withoutEstimate: 2 },
+  withoutEstimate: [
+    { reason: 'LOW_COVERAGE', funds: 1 },
+    { reason: 'NO_PORTFOLIO', funds: 1 },
+  ],
+  direction: 'MOSTLY_UP' as string | null,
+  medianChangePercent: '0.2712' as string | null,
+  day: [
+    medianAt('08:35', '0.0500'),
+    medianAt('08:40', '-0.0800'),
+    medianAt('08:45', '0.1900'),
+    medianAt('08:50', '0.2712'),
+  ],
+  rises: [
+    mover('DEMO-101', 'Demo Alpha Large Cap Fund', '0.9815'),
+    mover('DEMO-111', 'Demo North Flexi Cap Fund', '0.7300', {
+      amcName: 'Demo North Mutual Fund',
+      categoryCode: 'flexi-cap',
+      categoryName: 'Flexi Cap Fund',
+      coveragePercent: '91.9999',
+      complete: false,
+    }),
+    mover('DEMO-112', 'Demo East Mid Cap Fund', '0.4100'),
+    mover('DEMO-113', 'Demo West Value Fund', '0.2712'),
+  ],
+  falls: [
+    mover('DEMO-121', 'Demo Coastal Small Cap Fund', '-0.8800', {
+      amcName: 'Demo Beta Mutual Fund',
+    }),
+    mover('DEMO-122', 'Demo South Small Cap Fund', '-0.1200'),
+  ],
+  sectors: {
+    funds: 6,
+    fundsWithoutSectors: 1,
+    sectors: [
+      ['Banks', 6, '24.5000', '0.9400'],
+      ['IT - Software', 6, '14.2000', '-0.7100'],
+      ['Petroleum Products', 5, '9.1000', '0.5800'],
+      ['Pharmaceuticals', 5, '7.3000', '0.4100'],
+      ['Finance', 4, '6.2000', null],
+      ['Automobiles', 4, '5.8000', '0.0900'],
+      ['Cement', 3, '3.1000', '-0.3700'],
+      ['Power', 2, '1.4000', '0.0000'],
+    ].map(([name, funds, averageWeightPercent, changePercent]) => ({
+      name,
+      funds,
+      averageWeightPercent,
+      changePercent,
+    })),
+  },
+};
+
+const marketCategory = (code: string, name: string, funds: number, medians: (string | null)[]) => ({
+  code,
+  group: 'Equity Scheme',
+  name,
+  funds,
+  periods: ['1W', '1M', '3M', '6M', '1Y', '3Y', '5Y', '10Y'].map((period, index) => ({
+    period,
+    annualised: index > 4,
+    medianReturnPercent: medians[index] ?? null,
+    funds: medians[index] ? funds - (index > 4 ? 1 : 0) : 0,
+    fundsWithLargeNavChange: code === 'small-cap' && period === '1Y' ? 1 : 0,
+  })),
+});
+
+const marketMeta = { ...meta, disclaimerCode: 'INAV_STANDARD' };
+
+/** The body of GET /api/v1/market/overview. */
+export const marketOverview = (change: object = {}) => ({
+  data: {
+    createdAt: '2026-12-24T09:05:30Z',
+    session: {
+      date: '2026-12-24',
+      state: 'OPEN',
+      opensAt: '2026-12-24T03:45:00Z',
+      closesAt: '2026-12-24T10:00:00Z',
+      endsAt: '2026-12-24T10:10:00Z',
+      holiday: null,
+      next: { date: '2026-12-28', opensAt: '2026-12-28T03:45:00Z' },
+    },
+    notices: [
+      { kind: 'FUNDS_WITHOUT_ESTIMATE', funds: 2 },
+      { kind: 'NAVS_LATE', funds: 1 },
+    ],
+    estimates: marketEstimates,
+    categories: {
+      demo: true,
+      methodologyVersion: 'PERF-1',
+      disclaimerCode: 'PAST_PERFORMANCE',
+      unavailableReason: null,
+      endDate: '2026-12-23',
+      categories: [
+        marketCategory('flexi-cap', 'Flexi Cap Fund', 3, [
+          '0.4000',
+          '1.2000',
+          '2.1000',
+          '4.4000',
+          '9.4400',
+          '12.1000',
+          '13.0000',
+        ]),
+        marketCategory('large-cap', 'Large Cap Fund', 5, [
+          '0.3000',
+          '0.9000',
+          '1.8000',
+          '4.0000',
+          '9.5700',
+          '11.2000',
+          '12.4000',
+        ]),
+        marketCategory('small-cap', 'Small Cap Fund', 4, [
+          '-0.8000',
+          '-1.9000',
+          '-3.0000',
+          '-2.2000',
+          '-4.1000',
+          '15.8000',
+        ]),
+      ],
+    },
+    indices: { demo: false, unavailableReason: 'INDEX_DATA_NOT_LICENSED', indices: [] as object[] },
+    freshness: {
+      prices: {
+        demo: true,
+        source: 'Simulated prices',
+        delayMinutes: 15,
+        status: 'DELAYED',
+        unavailableReason: null,
+        pricesAsOf: '2026-12-24T08:50:00Z',
+        receivedAt: '2026-12-24T09:05:00Z',
+      },
+      officialNavs: {
+        newest: '2026-12-23',
+        expected: '2026-12-23',
+        upToDate: 11,
+        late: 1,
+        missing: 0,
+      },
+      portfolios: {
+        newest: '2026-11-30',
+        oldest: '2026-11-15',
+        disclosed: 11,
+        overdue: 0,
+        missing: 1,
+      },
+    },
+    ...change,
+  },
+  meta: marketMeta,
+});
+
+/** As it is until a list of real funds is loaded. */
+export const emptyMarketOverview = (change: object = {}) =>
+  marketOverview({
+    notices: [],
+    estimates: {
+      ...marketEstimates,
+      demo: false,
+      unavailableReason: 'NO_SUPPORTED_FUNDS',
+      basis: null,
+      funds: { total: 0, up: 0, down: 0, unchanged: 0, withoutEstimate: 0 },
+      withoutEstimate: [],
+      direction: null,
+      medianChangePercent: null,
+      day: [],
+      rises: [],
+      falls: [],
+      sectors: { funds: 0, fundsWithoutSectors: 0, sectors: [] },
+    },
+    categories: {
+      demo: false,
+      methodologyVersion: 'PERF-1',
+      disclaimerCode: 'PAST_PERFORMANCE',
+      unavailableReason: 'NO_NAV',
+      endDate: null,
+      categories: [],
+    },
+    freshness: {
+      prices: marketOverview().data.freshness.prices,
+      officialNavs: { newest: null, expected: '2026-12-23', upToDate: 0, late: 0, missing: 0 },
+      portfolios: { newest: null, oldest: null, disclosed: 0, overdue: 0, missing: 0 },
+    },
+    ...change,
+  });
+
+/** The body of GET /api/v1/market/movers for one category. */
+export const categoryMovers = (category: string) => {
+  const inCategory = ({ categoryCode }: { categoryCode: string }) => categoryCode === category;
+  const rises = marketEstimates.rises.filter(inCategory);
+  const falls = marketEstimates.falls.filter(inCategory);
+  return {
+    data: {
+      category,
+      methodologyVersion: 'EQ-1',
+      unavailableReason: null,
+      basis: marketEstimates.basis,
+      funds: rises.length + falls.length,
+      day: marketEstimates.day.map(({ valuationAt }) => valuationAt),
+      rises,
+      falls,
+    },
+    meta: marketMeta,
+  };
+};
+
 const codesIn = (params: URLSearchParams) => (params.get('schemeCodes') ?? '').split(',');
 
 /** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname, searchParams } = new URL(address, 'http://localhost');
+  if (pathname.endsWith('/market/overview')) return marketOverview();
+  if (pathname.endsWith('/market/movers'))
+    return categoryMovers(searchParams.get('category') ?? '');
   if (pathname.endsWith('/funds')) return fundList([alphaFund, betaFund], 60);
   if (pathname.endsWith('/funds/indicative-nav'))
     return estimates(alphaEstimate, noEstimate('WITHHELD', 'LOW_COVERAGE'));

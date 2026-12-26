@@ -151,6 +151,31 @@
     background: color-mix(in srgb, var(--fp-series-1) calc(8% + var(--heat) * 40%), transparent);
   }
 
+  /* A movement as a tint: green for a rise, red for a fall. --heat goes from 0 to 1. */
+  .tint {
+    background: color-mix(
+      in srgb,
+      var(--tint, var(--fp-gain)) calc(8% + var(--heat) * 24%),
+      var(--fp-card)
+    );
+  }
+
+  .tint[data-falls] {
+    --tint: var(--fp-loss);
+  }
+
+  .letter-tile {
+    background: color-mix(in srgb, var(--tile) 24%, var(--fp-card));
+  }
+
+  .return-bar {
+    background: linear-gradient(90deg, var(--fp-band-1), var(--fp-band-3));
+  }
+
+  .return-bar[data-falls] {
+    background: var(--fp-loss);
+  }
+
   .heat-scale {
     background: linear-gradient(
       90deg,
@@ -242,7 +267,8 @@
       transition: width 0.45s var(--ease-soft);
     }
 
-    .ring-part {
+    .ring-part,
+    .gauge-part {
       animation: draw-ring 0.9s var(--ease-soft) backwards;
       animation-delay: calc(var(--row) * 70ms);
     }

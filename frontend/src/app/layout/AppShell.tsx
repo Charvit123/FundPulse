@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation, useNavigation } from 'react-router';
 import { Notice } from '@/components/Notice';
 import { useOnline } from '@/lib/use-online';
 import { Footer } from './Footer';
@@ -11,6 +11,7 @@ export function AppShell({ children = <Outlet /> }: { children?: ReactNode }) {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
   const online = useOnline();
+  const isLoadingPage = useNavigation().state === 'loading';
 
   // A page change is silent for screen readers, so the new heading receives focus.
   useEffect(() => {
@@ -31,6 +32,11 @@ export function AppShell({ children = <Outlet /> }: { children?: ReactNode }) {
       >
         Skip to main content
       </a>
+      {isLoadingPage && (
+        <div role="status" className="loading-delay fixed inset-x-0 top-0 z-30 h-1 bg-gold">
+          <span className="sr-only">Loading the page</span>
+        </div>
+      )}
       <Header />
       <main id="main" ref={main} tabIndex={-1} className="shell min-h-[60vh] outline-none">
         {!online && (

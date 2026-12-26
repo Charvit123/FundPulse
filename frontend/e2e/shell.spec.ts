@@ -1,19 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-
-// Invented values in the shape of the real endpoint. No backend is needed for these tests.
-const status = {
-  demo: true,
-  source: 'Simulated prices',
-  attribution: 'Simulated',
-  delayMinutes: 15,
-  status: 'DELAYED',
-  unavailableReason: null,
-  message: 'Simulated data, not real market prices.',
-  marketOpen: true,
-  pricesAsOf: '2026-12-24T08:50:00Z',
-  receivedAt: '2026-12-24T09:05:00Z',
-};
+import { demoBody } from '../src/test/fixtures';
 
 const themes = ['light', 'dark'] as const;
 const phone = { width: 360, height: 740 };
@@ -21,8 +8,11 @@ const desktop = { width: 1440, height: 900 };
 
 const theme = (page: Page) => page.locator('html').getAttribute('data-theme');
 
+// Invented values in the shape of the real endpoints. No backend is needed for these tests.
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/market-data/status', (route) => route.fulfill({ json: status }));
+  await page.route('**/api/v1/**', (route) =>
+    route.fulfill({ json: demoBody(route.request().url()) }),
+  );
 });
 
 for (const colorScheme of themes) {

@@ -195,7 +195,7 @@ describe('performance of one fund', () => {
     await userEvent.click(within(plans).getByRole('link', { name: /Regular, Monthly IDCW/ }));
     expect(router.state.location.pathname).toBe('/funds/DEMO-102/performance');
     await userEvent.click(screen.getByRole('link', { name: 'Overview' }));
-    expect(router.state.location.pathname).toBe('/funds/DEMO-102');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/funds/DEMO-102'));
   });
 });
 
