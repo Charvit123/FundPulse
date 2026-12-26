@@ -525,7 +525,16 @@ The dashboard shows short lists and this page shows complete ones. They use the 
 - Estimates come first, and past returns have their own section with an "official NAV" badge. No table has both.
 - Index levels are closing levels of the benchmarks that funds name, never levels from during the day. The section says "Index levels are not licensed" today.
 
-### 5.13 Reference pages
+### 5.13 Admin pages `/admin`
+
+Built in Module 18 with the shared components and both themes. They have their own plain header without the market strip, are not linked from public pages, and ask search engines not to list them. The sign-in appears in place of the page that was asked for. Viewers see the same pages without buttons.
+
+- The overview starts with what needs attention, in words that say what to do. Shares are rounded down, so 100% means complete.
+- A button that starts work answers with what happened, including when nothing was started.
+- A pause needs a reason. Recording rights needs the evidence and a confirmation, because it can open real data to visitors.
+- Pages read again by themselves only while a job is running, so that an open page does not keep a session alive.
+
+### 5.14 Reference pages
 
 `/methodology` lists topics (estimate, coverage, returns, risk, overlap, accuracy). Each topic has: plain summary, formula, worked example with synthetic values, and limits. `/data-sources` lists each source with its schedule, delay, attribution and latest date. `/disclaimer` and `/privacy` hold legal text, which needs qualified review. Unknown URLs show a not-found page with search.
 
@@ -848,7 +857,7 @@ The current backend provides stock prices and their feed status only (`/api/v1/m
 
 **Assumptions:** the disclosure age is highlighted from day 36, and the refresh and coverage values come from Module 1. None has been tested with users.
 
-**Not covered here:** admin screens, logo and brand identity, final legal text, and marketing pages.
+**Not covered here:** logo and brand identity, final legal text, and marketing pages.
 
 **Limits:** no user testing has been done. Text contrast was measured in both themes at desktop size, and the mockups were rendered at 1440, 820, 390 and 360 px. Real accessibility testing needs the built interface.
 

@@ -1,6 +1,6 @@
 # FundPulse: API
 
-Public endpoints accept `GET` only and need no account. The [operator endpoints](#operator-endpoints) need a token. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
+Public endpoints accept `GET` only and need no account. The [operator endpoints](#operator-endpoints) need a sign-in or a token. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
 
 - Prices are in INR, as decimal strings. Percentages are in percent, as decimal strings with 4 decimals.
 - Times are UTC instants. `tradeDate` is the date in IST.
@@ -26,9 +26,11 @@ Every error is an RFC 9457 body with the type `application/problem+json`:
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | An input is not valid. Only this code has `errors` |
 | `INVALID_REQUEST` | other 4xx | The request could not be read or handled |
+| `SIGN_IN_REQUIRED` | 401 | Only for operator addresses: nobody is signed in, the session has ended, or the sign-in was refused |
 | `ACCESS_DENIED` | 403 | The address or method is not public |
 | `NOT_FOUND` | 404 | The address or the requested item does not exist |
 | `METHOD_NOT_ALLOWED` | 405 | Another method is needed |
+| `TOO_MANY_REQUESTS` | 429 | Too many sign-ins at the same moment. Try again |
 | `SERVICE_UNAVAILABLE` | 503 | The database is not available. Try again later |
 | `INTERNAL_ERROR` | 5xx | A fault in FundPulse. The cause is only in the server log |
 
@@ -621,9 +623,41 @@ Returns `data`, `page` and `feed`. `feed` is the status object above. Each price
 
 ## Operator endpoints
 
+They are not in the public API description. Every address under `/api/v1/admin` is closed, also one that does not exist. There are two ways in:
+
+| | For people | For scripts |
+|---|---|---|
+| How | `POST /session`, then the cookie | Header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>` |
+| Role | `VIEWER` can only use `GET`. `OPERATOR` can use everything | As `OPERATOR`, but without `/session` and without recording rights, which need the name of a person |
+| Changes | Need the header `X-XSRF-TOKEN` with the value of the cookie `XSRF-TOKEN` | Need nothing more, because browsers never send this header by themselves |
+| Without it | 401 `SIGN_IN_REQUIRED`, or 403 for a change without `X-XSRF-TOKEN` | 403 `ACCESS_DENIED` for a wrong token, or when none is configured |
+
+[OPERATIONS.md](OPERATIONS.md#admin-accounts) says how accounts are made. These addresses serve the admin pages, so they can change together with them:
+
+| Endpoint under `/api/v1/admin` | Purpose |
+|---|---|
+| `GET /session` | `account` with `username`, `role` and `sessionEndsAt`, or `null`. Open to everyone, and sets the `XSRF-TOKEN` cookie |
+| `POST /session` | JSON with `username`, `password` and `code`. Every refusal is the same 401 |
+| `DELETE /session` | Signs out |
+| `GET /overview` | `problems` as `area` and `code`, and the state of `prices`, `navs`, `portfolios` and `estimates` |
+| `GET /metrics` | Requests, memory, database and the runs of the last 24 hours |
+| `GET /jobs` | Every job with its schedule, pause, last run and last success. `inputs` names the days it accepts |
+| `POST /jobs/{job}/runs` | Starts a job. JSON with `tradeDate`, `from` or `to`, all optional |
+| `PUT /jobs/{job}/schedule` | JSON with `paused`, and `reason` for a pause. Both price jobs are paused together |
+| `GET /runs` | Runs of all jobs, newest first. `job`, `status`, `page` (0 to 100) and `size` (1 to 100) |
+| `GET /rejected-data` | `kind` is `STOCK_PRICES`, `OFFICIAL_NAV` or `PORTFOLIO_DISCLOSURE`. With `page` and `size` |
+| `POST /portfolio-files/{fileId}/runs` | Reads a stored portfolio file again. 400 when a later file has replaced it |
+| `GET /providers` | Sources with rights, evidence, and the `state` of each setting: `SET`, `NOT_SET`, `MISSING`, `PLACEHOLDER` or `FILE_NOT_READABLE`. Never a value |
+| `PUT /providers/{code}/rights` | JSON with all `rights`, `rightsEndOn` and `evidenceUrl` (`https`). Replaces what is recorded |
+| `GET /audit-log` | Newest first, with `page` and `size` |
+
+A started job answers 200 with `result`, `runId` and `message`. After 8 seconds the answer is `RUNNING`, and the run goes on. `BUSY` means that four such runs are active and nothing was started. The other results are those of each job below, and for estimates also `MARKET_CLOSED`, `MARKET_OPEN` and `NO_PRICES`.
+
+The addresses below answer only when the run has ended.
+
 ### `POST /api/v1/admin/official-nav-runs`
 
-Starts official NAV ingestion now, and answers when it has ended. That usually takes seconds, and up to about 9 minutes when the source does not answer. It needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Without a configured token, or with a wrong one, the answer is 403. It is not in the public API description.
+Starts official NAV ingestion now, and answers when it has ended. That usually takes seconds, and up to about 9 minutes when the source does not answer. It also accepts a sign-in, like every address here.
 
 ```
 curl -X POST -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" http://localhost:8080/api/v1/admin/official-nav-runs
@@ -637,6 +671,7 @@ The status is 200 for every attempt, and `result` says how it went:
 | `PARTIAL` | The file was read, but none of its rows could be used |
 | `FAILED` | Nothing was stored. `message` says why |
 | `ALREADY_RUNNING` | Another run is in progress |
+| `PAUSED` | Only in the history of the schedule. A run that an operator starts ignores a pause |
 | `NOT_PERMITTED` | The right to store the source's data is not recorded. Nothing was fetched |
 | `NO_PROVIDER` | `FUNDPULSE_NAV_PROVIDER` is `NONE` |
 
@@ -644,7 +679,7 @@ The status is 200 for every attempt, and `result` says how it went:
 
 ### `POST /api/v1/admin/portfolio-disclosures`
 
-Stores a fund house's public portfolio file. It needs the same token. [Data sources](DATA_SOURCES.md) says what must be set up first.
+Stores a fund house's public portfolio file. [Data sources](DATA_SOURCES.md) says what must be set up first.
 
 | Form field | Meaning |
 |---|---|
@@ -661,7 +696,7 @@ curl -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" -F provider=EXAMPLE_PORTF
 
 ### `GET /api/v1/admin/estimation-accuracy`
 
-The same answer as the public one in `accuracy`, also before the release, by default for `1Y`. `releaseCheck` has `released`, `days`, `requiredDays` (60), `enoughDays` and `medianBeatsNoChange` (`null` without statistics). It decides nothing by itself, and with `meta.demo` `true` it is no evidence. It needs the operator token.
+The same answer as the public one in `accuracy`, also before the release, by default for `1Y`. `releaseCheck` has `released`, `days`, `requiredDays` (60), `enoughDays` and `medianBeatsNoChange` (`null` without statistics). It decides nothing by itself, and with `meta.demo` `true` it is no evidence.
 
 ### `POST /api/v1/admin/reconciliation-runs?from=2026-12-07`
 
@@ -669,7 +704,7 @@ Compares finished days now. Without `from` it looks at the last 10 trading days,
 
 ### Stock prices: `/api/v1/admin/stock-prices`
 
-They need the same token. [OPERATIONS.md](OPERATIONS.md) has examples and says what to do about each problem.
+[OPERATIONS.md](OPERATIONS.md) has examples and says what to do about each problem.
 
 | Endpoint | Purpose |
 |---|---|

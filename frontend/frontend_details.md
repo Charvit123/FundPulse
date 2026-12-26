@@ -478,3 +478,31 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 18, admin pages
+
+**Functional**
+
+- `/admin` with a sign-in, and the pages Overview, Jobs, Rejected data, Data sources and Audit log. No public page links to them, and search engines are asked not to list them.
+- Operators can start jobs, also for chosen days, repeat a failed one, pause and resume, read a portfolio file again and record rights. Viewers see the same without buttons.
+- When a session ends, the sign-in comes back and everything that was loaded is forgotten.
+
+**Technical**
+
+- New folder `src/features/admin` with its own layout. Its code is loaded only under `/admin`. No new dependency.
+- `lib/api-client.ts`: `apiRequest` is the shared part, and `apiGet` for public pages still sends no cookies. Errors now have the fields that the server refused.
+- Changes send the value of the `XSRF-TOKEN` cookie as a header. The session cookie cannot be read by scripts, and nothing is kept in the storage of the browser.
+- Codes that a newer server may add are shown as readable words instead of failing.
+
+**API contract:** uses the new addresses under `/api/v1/admin`. They must be on the same address as the pages.
+
+**Responsive and accessibility:** automated WCAG 2.2 AA checks of all pages, the sign-in and the rights dialog, in both themes, on phone and desktop widths. No sideways scrolling at 320, 761 and 1081 px. Focus returns to the button after a dialog.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium): formatting, lint, types and build clean, 326 of 326 unit tests and 229 of 229 browser tests passed, 23 and 43 of them new. Also used with the real backend, and looked at in screenshots.
+
+**Limits and follow-up**
+
+- No upload pages. The files are sent by command, as `docs/OPERATIONS.md` describes.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none in the frontend.

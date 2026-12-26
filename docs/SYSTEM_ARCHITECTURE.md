@@ -100,7 +100,7 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `comparison` | Aligned view of two to five funds | `fund`, `officialnav`, `performance`, `risk`, `holdings`, `overlap`, `sourcing` |
 | `marketoverview` | One answer for the dashboard and the Market Overview page: session, estimates of all funds, category medians, index levels and data ages. It keeps the answer for 30 seconds, so many visitors cause one calculation | `fund`, `performance`, `inav`, `officialnav`, `holdings`, `marketdata`, `calendar`, `sourcing` |
 | `ingestion` | Jobs, raw files, validation, quarantine, adapters | `fund`, `officialnav`, `marketdata`, `holdings`, `calendar`, `sourcing` |
-| `admin` | Admin users, login, audit log, operator endpoints | `ingestion`, `sourcing`, `inav`, `reconciliation`, `holdings`, `marketdata`, `fund` |
+| `admin` | Admin users, login, audit log, operator endpoints | `ingestion`, `sourcing`, `inav`, `reconciliation`, `holdings`, `officialnav`, `marketdata`, `fund` |
 
 Every module may use `shared`. There are no cycles. This covers all 14 functional areas in `INSTRUCTIONS.md` section 8, and adds only `shared`, `sourcing` and `calendar`, which several areas need.
 
@@ -442,7 +442,14 @@ Two separate Spring Security filter chains apply these rules. Anything not expli
 - Production admin access is limited to a VPN or an IP allow-list.
 - Every change is written to an append-only audit log: who, what, when, before and after. Secrets are left out.
 
-**As built on 2026-12-26:** there are no operator accounts yet. The one admin address, which starts NAV ingestion, needs a long random token from the environment and is off without it. Browsers never send the token by themselves, so CSRF does not apply. `ingestion_run.started_by` records that an operator started a run, but not who. The login, roles and audit log above belong to the admin module. Until then, use the token only over HTTPS and limit `/api/v1/admin` to a VPN or IP allow-list.
+**As built on 2026-12-26, in Module 18:**
+
+- Accounts are made by the command in [OPERATIONS.md](OPERATIONS.md#admin-accounts). Passwords use bcrypt. One-time codes are required everywhere except in the `local` profile, and their secrets are encrypted.
+- Three filter chains: public addresses, people with a session, and scripts with the shared token from the environment. The token cannot sign in or record rights, and the audit log names it `token`.
+- The account is read again on every request, so a change or a disabled account takes effect at once.
+- Provider settings are shown as present or missing. The provider in use and all credentials can be changed only on the server.
+- Not in the application: the VPN or IP allow-list, which belongs to the proxy, and the 180-day storage of security logs.
+- With several instances, sessions would need shared storage (D-12). The next check and the application figures are those of one instance.
 
 ### 12.3 Main threats
 

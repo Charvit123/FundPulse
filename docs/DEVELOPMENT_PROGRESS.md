@@ -655,3 +655,42 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Comparison with a benchmark: blocked, no licence
 
 **Next module:** the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 18, Admin Operations and Data Quality
+
+**Status:** Complete. It watches invented data so far, because no real source is approved.
+
+**Goal and scope:** A secured area where operators see jobs, failures, sources, freshness and coverage, and can safely repeat or pause work. Not included: public registration, anything personal, upload pages, and changing the source or a credential in the browser.
+
+**Dependencies:** Modules 5 to 17, whose jobs, sources and data it watches.
+
+**Design:** section 12.2 of `docs/SYSTEM_ARCHITECTURE.md`. Named accounts made on the server, one-time codes, a server session, two roles and an audit log that can only be added to. The shared token stays for scripts, on a separate path. Each module reports its own state and history through its public interface, and `admin` only puts them together.
+
+**Files:** migration `V13__admin_operations.sql`; the `admin` module; monitors, job histories and controls in `ingestion`, `officialnav`, `holdings`, `inav`, `reconciliation` and `sourcing`; `application-admin-account.yml`; `frontend/src/features/admin`, `routes.tsx`, `api-client.ts`; tests and the documents.
+
+**Commands run:** `mvn test`, `mvn test -Dtest=...` for single classes, `mvn package`, `npx vitest run`, `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npx playwright test --trace off`, and the packaged application with the built frontend on a temporary database.
+
+**Results:** all 696 backend tests, 326 frontend tests and 229 browser tests have passed. In the full backend run 1 of 695 failed, was fixed, and passed when its class was run again. The full backend suite was not run once more after that. Details are in both change logs.
+
+**Manual check:** make an account with the command in `docs/OPERATIONS.md`, Admin accounts. Start the backend with the `local` profile and the frontend with `npm run dev`. Open http://localhost:5173/admin, sign in, press "Run now" for stock prices, pause and resume them, and look at the audit log. Then make a `VIEWER` and see that the buttons are gone. `curl -i http://localhost:8080/api/v1/admin/jobs` without a sign-in answers 401.
+
+**Risks:** someone who can reach the sign-in and knows a username can lock that account, so production needs the VPN or IP allow-list. The owner of the database table can remove the protection of the audit log. No outside security review has been done.
+
+**Credentials:** new are `FUNDPULSE_ADMIN_CODE_KEY` and the values of the account command, in `credentials.md` and `backend/.env.example` as placeholders.
+
+**Completion**
+
+- [x] Admin sign-in, one-time codes, roles, lockout and sessions
+- [x] Every admin address protected, checked by a test that goes through all of them
+- [x] Provider rights, and settings as present or missing, never their values
+- [x] Job status, schedule, runs, messages and rejected data
+- [x] Provider health, freshness and coverage
+- [x] Run now, run again, run for chosen days, read a file again, pause and resume
+- [x] Basic metrics
+- [x] Audit log that can only be added to
+- [x] Security, integration, UI and browser tests
+- [x] Setup and recovery procedures
+- [ ] Upload pages and a page to enter missing fund names and ISINs: not in this module, done on the server
+- [ ] VPN or IP allow-list, and log storage for 180 days: belong to the deployment
+
+**Next module:** the next prompt that Charvit submits. Not started.

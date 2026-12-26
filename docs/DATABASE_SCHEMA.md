@@ -43,6 +43,8 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `rejected_price` | ingestion | Stock prices that could not be used, with the reason |
 | `ingestion_pause` | ingestion | Jobs that an operator has paused |
 | `rejected_nav` | ingestion | NAV rows that could not be used, with the reason and the original row |
+| `admin_account` | admin | People who may use the admin pages. No visitors, and no personal data except a username |
+| `admin_audit_entry` | admin | Who changed what. Rows can only be added |
 
 **Growth:** at most about 75 price rows per stock per day. 2,000 stocks would add up to 150,000 rows a day. No old prices are deleted yet, because the retention limit depends on the licence.
 
@@ -188,6 +190,17 @@ WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.
 - Statistics are not stored. They are worked out on request.
 
 **Growth:** 500 funds with 2 Growth plans and 2 bases would add about 2,000 rows a day.
+
+## Admin operations
+
+`V13__admin_operations.sql`.
+
+- `admin_account` holds a bcrypt hash of the password. The secret of the one-time codes is encrypted with a key that is not in the database. `last_code_step` makes a code work once, and `credentials_version` ends open sessions after a change.
+- `admin_audit_entry` has a trigger that refuses `UPDATE`, `DELETE` and `TRUNCATE`. `actor` is text without a foreign key, so an entry stays true whatever happens to the account.
+- `estimate_run.started_by` says whether an operator started the run, as in the other run tables.
+- Two indexes put the newest rejected prices and NAVs first.
+
+Sessions are kept in the memory of the application, not in the database.
 
 ## Market overview
 

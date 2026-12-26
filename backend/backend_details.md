@@ -507,3 +507,49 @@ The packaged application was run on a temporary database with two invented funds
 - Statistics are worked out on request. That has not been measured with a real number of funds.
 
 **Credentials:** none needed. The operator endpoints use the existing `FUNDPULSE_ADMIN_TOKEN`.
+
+## 2026-12-26: Module 18, admin operations and data quality
+
+**Functional**
+
+- People sign in to `/api/v1/admin` with an account, a password and a one-time code. `VIEWER` reads, `OPERATOR` also changes. There is no sign-up.
+- New addresses for the overview, metrics, jobs, runs, rejected data, sources, rights and the audit log. The older operator addresses also accept a sign-in now.
+- Official NAVs can be paused like prices. Operators can start both estimate jobs and read a stored portfolio file again.
+- Everything an operator changes is in an audit log that can only be added to.
+
+**Technical**
+
+- `admin`: `SignInService`, `OneTimeCode` (RFC 6238) and `CodeSecrets` (AES-256-GCM) for the sign-in, `AccountCommand` for accounts in the profile `admin-account`, `JobOverview`, `JobOperations`, `OperationsOverview` and `OperationalMetrics` for the pages, `AuditLog` for the entries.
+- `AdminSecurityConfiguration` has one filter chain for the token, without a session, and one for people, with a session and CSRF protection. The token cannot sign in or record rights.
+- `shared.api.JobHistory` and `@ScheduledJob`: each module reports its own runs and names its schedules. A test fails when a scheduled method has no name.
+- Monitors in `officialnav`, `holdings` and `inav`, `OfficialNavControl`, `RejectedData` and `ProviderSettings` in `ingestion`, `ProviderRegistry` in `sourcing`.
+- Migration `V13__admin_operations.sql`: `admin_account`, `admin_audit_entry`, `estimate_run.started_by` and two indexes.
+- Settings: `FUNDPULSE_ADMIN_CODE_KEY`, and `fundpulse.admin.require-code`, `secure-cookies` and `session-length`. No new dependency.
+
+**Contract changes**
+
+- Without a sign-in or token, admin addresses answer 401 `SIGN_IN_REQUIRED` instead of 403. A change without a CSRF token, and a wrong token, still answer 403.
+- With the token, an unknown admin address answers 404 instead of 403.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): the full suite ran 695 tests, of which 1 failed, because the new test class left runs in the shared test database. After the fix that class and `AdminIntegrationTest` passed. One more test was added later, with the rounding of the next check, and passed. That makes 696, 53 more than in Module 17. The full suite was not repeated after these two changes.
+
+The tests found one real fault: counting a wrong sign-in failed in the database, so an account would not have been locked. It is fixed.
+
+The packaged application was run on a temporary database, with accounts made by the command. Signing in, a refusal, starting, pausing, signing out and disabling an account during its session worked. None of the passwords, tokens and keys that were used is in the logs.
+
+**Decisions**
+
+- Accounts are kept in the application and not with an identity provider, because none is chosen. Sessions are kept on the server, so they can be ended at once.
+- Every refused sign-in has the same answer. The reason is only in the audit log.
+- The source and its credentials stay in the environment. An admin page that could change them would have to store them.
+- Recording rights needs a person and an address of the evidence, because it can open real data to visitors.
+- A failed start does not print a mistyped token or key, which the earlier check did.
+
+**Limits and follow-up**
+
+- Missing fund names, ISINs, holidays, corporate actions and the release of estimates are still entered with SQL, which the audit log does not see.
+- Estimates from closing prices keep no list of runs.
+- Application figures and the next check belong to one instance.
+- The PowerShell commands in `docs/OPERATIONS.md` were not run, because there was no PowerShell on the machine used.
+
+**Credentials:** `FUNDPULSE_ADMIN_CODE_KEY` and the values of the account command, see `credentials.md`.

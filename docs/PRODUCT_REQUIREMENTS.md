@@ -257,6 +257,8 @@ Built in Module 17 as `ACC-1`, on invented data. The benchmark baseline of AC-5 
 | AD-6 | Record each provider's rights, evidence link and review date | Must |
 | AD-7 | Append-only audit log of every admin change | Must |
 
+Built in Module 18, except for these parts: missing fund names and ISINs are entered on the server and not on a page (AD-3), disclosure files are uploaded by command (AD-4), and the release of iNAV is changed in the database (AD-5). A source is stopped at once by pausing its jobs and removing its rights.
+
 ### 5.11 Acceptance rules for every public page
 
 1. Loading, empty, partial, stale, error and unavailable states are designed and tested.

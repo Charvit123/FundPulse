@@ -1,8 +1,111 @@
 # FundPulse: Operations
 
-How to watch and control stock prices and estimates. The other jobs are described in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
+How to set up, watch and repair FundPulse. The admin pages at `/admin` are the normal way. The commands on this page do the same for scripts, and what the pages do not offer. All addresses are in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
 
-Unless written in full, every address on this page starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
+## Admin accounts
+
+There is no sign-up, no reset page and no first password. Accounts are made only by a command on the server, by someone who has its settings and its database. An account has one of two roles:
+
+| Role | Can |
+|---|---|
+| `VIEWER` | See everything under `/admin` |
+| `OPERATOR` | Also start and pause jobs, read files again and record rights |
+
+### First setup
+
+1. Create two random values and keep them in the secret manager: `FUNDPULSE_ADMIN_CODE_KEY`, needed for one-time codes, and only if scripts need it, `FUNDPULSE_ADMIN_TOKEN`. In both cases `openssl rand -hex 32` gives a good value. Restart the application with them.
+2. Create a secret for the authenticator app of the new person. It is 32 letters and digits:
+
+   ```
+   openssl rand 20 | base32
+   ```
+
+   ```powershell
+   $b = [byte[]]::new(20); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+   $bits = -join ($b | ForEach-Object { [Convert]::ToString($_, 2).PadLeft(8, '0') })
+   -join (0..31 | ForEach-Object { 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[[Convert]::ToInt32($bits.Substring($_ * 5, 5), 2)] })
+   ```
+
+   Enter it in the app by hand as a time-based code with 6 digits and 30 seconds. Do not send it by mail or chat.
+3. Run the command below with the same database settings as the application. It makes the account, or replaces its role, password and codes, and then ends. It does not open the application to anyone. The password has 14 to 72 characters.
+
+   ```
+   # bash. read -s keeps the values out of the history of the shell
+   read -rsp 'Password: ' FUNDPULSE_ADMIN_ACCOUNT_PASSWORD; echo
+   read -rsp 'Secret of the codes: ' FUNDPULSE_ADMIN_ACCOUNT_CODE_SECRET; echo
+   export FUNDPULSE_ADMIN_ACCOUNT_PASSWORD FUNDPULSE_ADMIN_ACCOUNT_CODE_SECRET
+   export FUNDPULSE_ADMIN_ACCOUNT_ACTION=SAVE FUNDPULSE_ADMIN_ACCOUNT_USERNAME=NAME FUNDPULSE_ADMIN_ACCOUNT_ROLE=OPERATOR
+   java -jar fundpulse-backend.jar --spring.profiles.active=prod,admin-account
+   unset FUNDPULSE_ADMIN_ACCOUNT_PASSWORD FUNDPULSE_ADMIN_ACCOUNT_CODE_SECRET
+   ```
+
+   ```powershell
+   # PowerShell, for local development from the backend folder. One-time codes are switched off in the local profile
+   $env:FUNDPULSE_ADMIN_ACCOUNT_ACTION = 'SAVE'
+   $env:FUNDPULSE_ADMIN_ACCOUNT_USERNAME = 'NAME'
+   $env:FUNDPULSE_ADMIN_ACCOUNT_ROLE = 'OPERATOR'
+   $env:FUNDPULSE_ADMIN_ACCOUNT_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Password' -AsSecureString)).Password
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,admin-account"
+   Remove-Item Env:FUNDPULSE_ADMIN_ACCOUNT_PASSWORD
+   ```
+
+   It says `The account NAME is ready`. A mistake is named by its variable, never with the value.
+4. Open `/admin` and sign in.
+
+**In production,** also limit `/admin` and `/api/v1/admin` to a VPN or an IP allow-list at the proxy, and use HTTPS only. The limit is needed for another reason too: anyone who can reach the sign-in and knows a username can lock that account again and again. The admin pages and the API must be on the same address, because the cookie is not sent to another one.
+
+### How a session behaves
+
+It ends after 30 minutes without a request, after 8 hours, at sign-out, when the application restarts, and as soon as the account is changed or disabled. Five wrong attempts lock an account for 15 minutes. The sign-in never says which value was wrong or whether it is locked: the audit log does, with `REFUSED` and `LOCKED`. Each one-time code works once.
+
+### Recovery
+
+| Situation | What to do |
+|---|---|
+| Lost password or phone | Run the command with `SAVE` again, with a new password and a new secret |
+| Someone leaves, or an account may be stolen | Run it with `FUNDPULSE_ADMIN_ACCOUNT_ACTION=DISABLE` and the username. Open sessions end at once. Then read the audit log for that person |
+| Account is locked | Wait 15 minutes, or run the command with `SAVE`. If nobody made those attempts, someone else can reach the sign-in: check the allow-list |
+| Codes are refused although the password is right | Compare the clocks of the phone and the server. 30 seconds of difference are accepted |
+| `FUNDPULSE_ADMIN_TOKEN` leaked | Set a new value and restart. In the audit log, its actions have the name `token` |
+| `FUNDPULSE_ADMIN_CODE_KEY` leaked or lost | Set a new value, restart, and run `SAVE` with a new secret for every account. Until then nobody can sign in |
+| No account works | The command needs only the server and the database, so it always helps |
+| Restored an old database backup | Accounts are also from that day. Disable those that were disabled since, before the application is reachable |
+
+### Audit log
+
+It has every sign-in, refusal, start, pause, upload, change of rights and change of an account, with who, when, what and the outcome. A run has two entries with the same `requestId`, which is also in the server log. If an entry cannot be written, the action does not happen. The database refuses to change, delete or empty it, but the owner of the table could remove that protection. For stronger evidence, run the application with a database user that does not own the table, and copy the entries elsewhere. It keeps no IP addresses, which the log of the proxy has. Never write a secret into the reason of a pause.
+
+Changes made directly with SQL on this page are not in the audit log.
+
+## Admin pages
+
+| Page | Shows | Operators can |
+|---|---|---|
+| Overview | What needs attention, freshness and coverage of prices, NAVs, portfolios and estimates, and figures of the application | |
+| Jobs | Schedule, next check, last run and past runs with their messages | Run now, run again, run for chosen days, pause and resume |
+| Rejected data | Prices, NAV rows and portfolio problems that could not be used | Read a stored portfolio file again |
+| Data sources | Rights, evidence, and whether each setting is there | Record rights |
+| Audit log | Who did what | |
+
+- **Starting a job twice is safe.** Only one run of a job is active, over all instances. Stored data is not added again. A run that lasts longer than 8 seconds goes on in the background, and the page follows it.
+- **Reading a portfolio file again** is for a cause that is now repaired, such as a missing fund name. It is refused when a later file has already replaced a portfolio of that file, because an old file must not replace a newer one.
+- **Changing the source** is not possible on the page. Set `FUNDPULSE_PRICE_PROVIDER` or `FUNDPULSE_NAV_PROVIDER` and restart. The page only says whether a credential is there, never its value.
+- **Next check and the figures under Application** belong to the one server that answers, and start again when it restarts.
+- **Estimates from closing prices** keep no list of runs. The audit log has the outcome when an operator started them.
+- The `ISIN` list and portfolio files are uploaded with the commands below. There is no upload page.
+
+### When a job is stuck
+
+| Situation | What to do |
+|---|---|
+| A run stays `RUNNING` after a crash | Nothing. Its lease ends after at most 10 minutes, and the next run takes over |
+| "The scheduled work ended with an unexpected error" | Search the server log for the job's time. The schedule tries again at its next time |
+| `BUSY` | Four runs that operators started are active. Wait for one to end |
+| A credential of a source changed | Set the new value, restart, look at Data sources, then use Run now |
+
+## Stock prices by command
+
+Unless written in full, every address below starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
 
 ## What runs by itself
 
@@ -10,7 +113,6 @@ Unless written in full, every address on this page starts with `/api/v1/admin/st
 |---|---|---|
 | `STOCK_PRICES` | Every 5 minutes in market hours, plus the provider's delay and 30 minutes | Reads every price file of the day that is not stored yet |
 | `DAILY_STOCK_PRICES` | 17:15, 19:15, 21:15 and 07:45 IST | Reads the end-of-day prices of the last 7 trading days that are not stored yet |
-
 | Estimates from official closes | 17:45, 19:45, 21:45 and 08:15 IST | For the accuracy check, after the end-of-day prices. Never after the next session has opened |
 | Comparison with official NAVs | Every 30 minutes from 20:15 to 23:45, 08:45 and 11:05 IST | Looks at the last 10 trading days |
 
@@ -23,7 +125,7 @@ NSE does not say when its end-of-day file is ready, so these times are a guess t
 | Problem | What to do |
 |---|---|
 | `NO_PROVIDER` | Set `FUNDPULSE_PRICE_PROVIDER` |
-| `STORE_RIGHT_NOT_CONFIRMED`, `DISPLAY_RIGHT_NOT_CONFIRMED` | Record the contract's rights, see [DATA_SOURCES.md](DATA_SOURCES.md) |
+| `STORE_RIGHT_NOT_CONFIRMED`, `DISPLAY_RIGHT_NOT_CONFIRMED` | Record the contract's rights under Data sources, see [DATA_SOURCES.md](DATA_SOURCES.md) |
 | `RIGHTS_END_SOON` | The rights end within 30 days. Fetching and showing prices then stop by themselves. Renew the contract and update `rights_end_on` |
 | `PAUSED` | `pause` says why and since when. Resume when that is solved |
 | `REPEATED_FAILURES` | Look at the messages in `/runs`. The schedule tries again at `nextAttemptAt`. Start a run to test a fix at once |
@@ -134,7 +236,7 @@ A special session on a holiday or weekend also has times: `open_time`, `close_ti
 
 ## Estimates
 
-The estimate job has no operator address. It is watched and controlled in the database.
+Under Jobs, operators can start both estimate jobs. The release, categories and corporate actions are controlled in the database.
 
 It looks for new prices every minute, and calculates every approved fund once for each new price time. It does nothing outside a session, on a holiday, when the holidays of the year are not known, or when the prices are stale. Only one run can be active, over all instances of the application. If the application stops during a run, the next one takes over after at most 5 minutes.
 
