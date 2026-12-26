@@ -88,6 +88,13 @@ class FoundationIntegrationTest {
         assertProblem(send("GET", "/api/v1/market-data;x=1/status"), 400, "INVALID_REQUEST");
     }
 
+    @Test
+    void refusesAnAddressThatIsNotUtf8() throws Exception {
+        for (String path : new String[] {"/api/v1/funds?search=%ED%A0%80", "/api/v1/market-data/prices?page=%FF"}) {
+            assertProblem(send("GET", path), 400, "INVALID_REQUEST");
+        }
+    }
+
     /** Prices are written with SQL and other modules may use JPA, so both must share one transaction. */
     @Test
     void jpaAndSqlShareATransaction() {

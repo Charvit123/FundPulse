@@ -348,6 +348,17 @@ class AdminIntegrationTest {
     }
 
     @Test
+    void refusesTextThatTheDatabaseCannotStore() throws Exception {
+        assertThat(new Browser().signIn("oli\\u0000via", PASSWORD, code()).statusCode()).isEqualTo(400);
+
+        HttpResponse<String> pause = signedIn("olivia").send("PUT", "/jobs/OFFICIAL_NAV/schedule",
+                "{\"paused\": true, \"reason\": \"a\\u0000b\"}");
+        assertThat(pause.statusCode()).isEqualTo(400);
+        assertThat(this.<String>read(pause, "$.code")).isEqualTo("INVALID_REQUEST");
+        assertThat(jdbc.sql("SELECT count(*) FROM ingestion_pause").query(Long.class).single()).isZero();
+    }
+
+    @Test
     void pausesAndResumesWithAReason() throws Exception {
         Browser browser = signedIn("olivia");
         assertThat(browser.send("PUT", "/jobs/OFFICIAL_NAV/schedule", "{\"paused\": true}").statusCode()).isEqualTo(400);

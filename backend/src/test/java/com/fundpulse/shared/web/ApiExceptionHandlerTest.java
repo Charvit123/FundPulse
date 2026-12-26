@@ -10,18 +10,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fundpulse.shared.api.ApiResponse;
 import com.fundpulse.shared.api.ApiResponse.Meta;
 import com.fundpulse.shared.api.ApiResponse.Source;
+import com.fundpulse.shared.api.ApiResponse;
 import com.fundpulse.shared.api.PageInfo;
 import com.fundpulse.shared.api.ResourceNotFoundException;
+import java.sql.SQLException;
 import java.util.List;
+import org.hibernate.TransactionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.MDC;
 import org.springframework.dao.QueryTimeoutException;
+import org.springframework.jdbc.BadSqlGrammarException;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.jdbc.UncategorizedSQLException;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -50,16 +55,17 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.requestId").value("abc-12345"));
     }
 
-    @Test
-    void hidesTheCauseOfAnUnexpectedError() throws Exception {
-        mvc.perform(get("/fail/bug"))
+    @ParameterizedTest
+    @ValueSource(strings = {"bug", "query"})
+    void hidesTheCauseOfAnUnexpectedError(String kind) throws Exception {
+        mvc.perform(get("/fail/" + kind))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(content().string(not(containsString("secret"))));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"connection", "transaction", "timeout"})
+    @ValueSource(strings = {"connection", "transaction", "timeout", "restart", "rollback"})
     void saysThatTheDataIsUnavailableWhenTheDatabaseIs(String kind) throws Exception {
         mvc.perform(get("/fail/" + kind))
                 .andExpect(status().isServiceUnavailable())
@@ -126,6 +132,11 @@ class ApiExceptionHandlerTest {
                 case "connection" -> new CannotGetJdbcConnectionException("secret host");
                 case "transaction" -> new CannotCreateTransactionException("secret host");
                 case "timeout" -> new QueryTimeoutException("secret query");
+                case "restart" -> new UncategorizedSQLException("task", "secret query",
+                        new SQLException("terminating connection due to administrator command", "57P01"));
+                case "rollback" -> new JpaSystemException(new TransactionException("secret host",
+                        new SQLException("Connection is closed")));
+                case "query" -> new BadSqlGrammarException("task", "secret query", new SQLException("x", "42601"));
                 default -> new IllegalStateException("secret internals");
             };
         }

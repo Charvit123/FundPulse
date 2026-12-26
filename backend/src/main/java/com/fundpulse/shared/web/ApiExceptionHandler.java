@@ -4,12 +4,17 @@ import com.fundpulse.shared.api.InvalidInputException;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.shared.web.Problems.FieldProblem;
 import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
+import org.apache.tomcat.util.http.InvalidParameterException;
+import org.hibernate.TransactionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +41,9 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** SQL states of text and of JSON with the character number 0, which JSON allows and PostgreSQL does not. */
+    private static final Set<String> UNSTORABLE_TEXT = Set.of("22021", "22P05");
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> notFound(ResourceNotFoundException e, HttpServletRequest request) {
@@ -72,6 +80,34 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         log.error("The database is not available", e);
         return respond(HttpStatus.SERVICE_UNAVAILABLE, "The data is not available right now. Try again soon.",
                 request);
+    }
+
+    /** The query string cannot be read, for example because it is not UTF-8. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> unreadableParameters(InvalidParameterException e, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.resolve(e.getErrorCode());
+        return respond(status != null && status.is4xxClientError() ? status : HttpStatus.BAD_REQUEST,
+                "The request could not be read.", request);
+    }
+
+    /** Tells a lost connection and text that cannot be stored apart from errors of our own. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> databaseFailed(DataAccessException e, HttpServletRequest request) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            // Ending a transaction only fails when the connection is gone, for example when the database restarts.
+            if (cause instanceof TransactionException) {
+                return databaseUnavailable(e, request);
+            }
+            if (cause instanceof SQLException sql && sql.getSQLState() != null) {
+                if (sql.getSQLState().startsWith("08") || sql.getSQLState().startsWith("57P")) {
+                    return databaseUnavailable(e, request);
+                }
+                if (UNSTORABLE_TEXT.contains(sql.getSQLState())) {
+                    return respond(HttpStatus.BAD_REQUEST, "The request has a character that is not allowed.", request);
+                }
+            }
+        }
+        return unexpected(e, request);
     }
 
     @ExceptionHandler
