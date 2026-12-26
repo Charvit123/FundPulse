@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoStatus } from '@/test/render-app';
+import { demoStatus } from '@/test/fixtures';
 import { describeMarketStatus, parseMarketStatus } from './market-status';
 
 const market = parseMarketStatus(demoStatus);

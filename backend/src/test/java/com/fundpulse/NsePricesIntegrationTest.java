@@ -69,7 +69,7 @@ class NsePricesIntegrationTest {
     @BeforeEach
     void reset() {
         clock.set("2026-12-24T05:30:20Z");
-        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state").update();
+        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state CASCADE").update();
         rights(true, true);
     }
 

@@ -62,7 +62,7 @@ export const navGroups: readonly NavGroup[] = [
       {
         to: '/funds',
         label: 'Explore Mutual Funds',
-        purpose: 'Search and filter schemes by name, fund house and category.',
+        purpose: 'Search and filter schemes by name, AMC, category, plan and option.',
         icon: Search,
       },
       {

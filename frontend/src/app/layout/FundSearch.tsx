@@ -8,7 +8,7 @@ interface FundSearchProps {
   onSearch?: () => void;
 }
 
-/** Opens the explorer with `?q=`. Suggestions while typing come with the fund search API. */
+/** Opens the explorer with `?q=`. There are no suggestions while typing yet. */
 export function FundSearch({ name = 'Funds', className, onSearch }: FundSearchProps) {
   const navigate = useNavigate();
   return (

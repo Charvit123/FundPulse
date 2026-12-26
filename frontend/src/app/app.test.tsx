@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { demoStatus, jsonResponse, renderApp, stubFetch } from '@/test/render-app';
+import { demoStatus } from '@/test/fixtures';
+import { jsonResponse, renderApp, stubFetch } from '@/test/render-app';
 import { AppShell } from './layout/AppShell';
 import { dashboard, isActive, navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
@@ -30,7 +31,8 @@ describe('navigation', () => {
     ]);
   });
 
-  it.each([...menuPages, ...referencePages])('opens $to', async ({ to, label }) => {
+  const planned = [...menuPages, ...referencePages].filter((page) => page.to !== '/funds');
+  it.each(planned)('opens $to', async ({ to, label }) => {
     renderApp(to);
     await heading(label);
     await waitFor(() => expect(document.title).toBe(`${label} | FundPulse`));
@@ -73,7 +75,7 @@ describe('navigation', () => {
     await userEvent.type(screen.getByRole('searchbox'), ' small & mid {Enter}');
     await heading('Explore Mutual Funds');
     expect(router.state.location.search).toBe('?q=small+%26+mid');
-    expect(screen.getByText(/no results for “small & mid”/)).toBeVisible();
+    expect(screen.getByRole('searchbox', { name: /scheme code/ })).toHaveValue('small & mid');
   });
 });
 

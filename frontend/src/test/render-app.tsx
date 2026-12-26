@@ -5,20 +5,6 @@ import { vi } from 'vitest';
 import { routes } from '@/app/routes';
 import { createQueryClient } from '@/lib/query-client';
 
-/** A test fixture in the shape of GET /api/v1/market-data/status. The values are invented. */
-export const demoStatus = {
-  demo: true,
-  source: 'Simulated prices',
-  attribution: 'Simulated',
-  delayMinutes: 15,
-  status: 'DELAYED',
-  unavailableReason: null,
-  message: 'Simulated data, not real market prices.',
-  marketOpen: true,
-  pricesAsOf: '2026-12-24T08:50:00Z',
-  receivedAt: '2026-12-24T09:05:00Z',
-};
-
 export function jsonResponse(body: unknown, init?: ResponseInit): Response {
   return new Response(JSON.stringify(body), {
     headers: { 'Content-Type': 'application/json' },

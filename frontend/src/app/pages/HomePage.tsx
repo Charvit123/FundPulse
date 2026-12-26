@@ -14,7 +14,8 @@ export function HomePage() {
       purpose="FundPulse is for exploring and comparing Indian mutual funds, and for seeing how they may be moving today."
     >
       <Notice title="FundPulse is still being built">
-        The sections below can be opened, but none of them shows fund data yet.
+        Explore Mutual Funds is the first finished section. The others can be opened, but show no
+        data yet.
       </Notice>
       <div className="stagger grid gap-4.5 tablet:grid-cols-2">
         {navGroups.map((group) => (

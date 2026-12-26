@@ -43,18 +43,65 @@ New endpoints return `data`, `page` for lists, and `meta`:
 | Field | Meaning |
 |---|---|
 | `data` | The result |
-| `page` | `number` (from 0), `size` and `totalElements`. Left out when `data` is not a list |
+| `page` | `number` (from 0), `size` and `totalElements`. Left out when the result has no pages |
 | `meta.demo` | `true` when any of the data is invented. Clients must show a demo banner |
 | `meta.sources` | `name`, `attribution` and `delayMinutes` of each source |
 | `meta.disclaimerCode` | The disclaimer to show, or `null` |
-
-The two market data endpoints below are older and keep their own shape, because the frontend already reads it.
 
 ## Health
 
 `GET /actuator/health/liveness` says whether the application runs. `GET /actuator/health/readiness` also needs the database. Both return only a status. Old prices do not make the application unhealthy.
 
-## `GET /api/v1/market-data/status`
+## Funds
+
+No fund list is loaded yet, so these return empty lists. Only data whose source has display rights is returned. When rights end, answers cached for up to 60 seconds are the last ones shown.
+
+### `GET /api/v1/funds`
+
+| Parameter | Default | Meaning and limits |
+|---|---|---|
+| `q` | none | Up to 100 characters. Every word must be in the fund or AMC name, or the text must be one complete scheme code or ISIN. Letter case does not matter |
+| `amc`, `category` | all | Up to 50 codes each, comma-separated. More codes widen the result |
+| `plan` | all | `DIRECT` or `REGULAR` |
+| `option` | all | `GROWTH`, `IDCW` or `BONUS` |
+| `status` | all | `ACTIVE`, `MERGED` or `CLOSED`. A fund without a known status matches none of them |
+| `sort` | `NAME` | `NAME`, `AMC` or `CATEGORY`. Funds without a category are last in both directions |
+| `direction` | `ASC` | `ASC` or `DESC` |
+| `page` | 0 | 0 to 100000 |
+| `size` | 25 | 1 to 100 |
+
+The list has one entry per scheme. `plans` holds only the plans that fit `plan`, `option` and a searched code or ISIN. One plan must fit all of them.
+
+| Field | Meaning |
+|---|---|
+| `name` | Scheme name |
+| `amc` | `code` and `name` |
+| `category` | `code`, `group`, `name`, `validFrom` and `validTo`, or `null` |
+| `benchmark` | Name, or `null` when unknown or not permitted |
+| `structure` | `OPEN_ENDED`, `CLOSE_ENDED`, `INTERVAL` or `null` |
+| `status`, `statusAsOf` | Both `null` when no source states the status |
+| `mergedInto` | Name of the fund it was merged into, or `null` |
+| `launchDate` | Date or `null` |
+| `sourceAsOf` | Date of the edition of the source |
+| `plans[]` | `schemeCode`, `plan`, `option`, `planText`, `optionText`, `isin` and `isinReinvestment`. All but `schemeCode` can be `null`. The two texts are the source's own words |
+
+### `GET /api/v1/funds/{schemeCode}`
+
+The same fields for the fund that the code belongs to, with all its plans. 404 when it is unknown or may not be shown.
+
+### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`
+
+`code`, `name`, `websiteUrl` (can be `null`) and `schemeCount`. The list is sorted by name and has no pages.
+
+### `GET /api/v1/fund-categories`
+
+`code`, `group`, `name`, `validFrom` and `validTo`, sorted by group and name. The list has no pages.
+
+## Market data
+
+The two endpoints below are older and keep their own shape, because the frontend already reads it.
+
+### `GET /api/v1/market-data/status`
 
 Returns the source of stock prices and their age:
 
@@ -70,7 +117,7 @@ Returns the source of stock prices and their age:
 | `pricesAsOf` | Newest price time from the provider |
 | `receivedAt` | When FundPulse received it |
 
-## `GET /api/v1/market-data/prices`
+### `GET /api/v1/market-data/prices`
 
 | Parameter | Default | Limits |
 |---|---|---|

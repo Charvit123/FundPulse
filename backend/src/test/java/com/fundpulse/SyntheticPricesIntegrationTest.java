@@ -43,7 +43,7 @@ class SyntheticPricesIntegrationTest {
     @BeforeEach
     void reset() {
         clock.set(ELEVEN_AM);
-        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state").update();
+        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state CASCADE").update();
     }
 
     @Test

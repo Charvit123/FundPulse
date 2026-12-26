@@ -1,4 +1,6 @@
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
@@ -7,14 +9,18 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlannedPage } from './pages/PlannedPage';
 
-/** Replace an entry with its real page when that module is built. */
-const plannedRoutes: RouteObject[] = [
+/** Pages that are built. Every other page in the menu says that it is not built yet. */
+const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose: string }>>> = {
+  '/funds': FundExplorerPage,
+};
+
+const menuRoutes: RouteObject[] = [
   ...navGroups.flatMap((group) => group.items),
   ...referencePages,
-].map(({ to, label, purpose }) => ({
-  path: to,
-  element: <PlannedPage key={to} title={label} purpose={purpose} />,
-}));
+].map(({ to, label, purpose }) => {
+  const Page = builtPages[to] ?? PlannedPage;
+  return { path: to, element: <Page key={to} title={label} purpose={purpose} /> };
+});
 
 const designSystemRoute: RouteObject = {
   path: '/design-system',
@@ -32,7 +38,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteErrorPage />,
         children: [
           { index: true, element: <HomePage /> },
-          ...plannedRoutes,
+          ...menuRoutes,
           ...(designSystemEnabled ? [designSystemRoute] : []),
           { path: '*', element: <NotFoundPage /> },
         ],

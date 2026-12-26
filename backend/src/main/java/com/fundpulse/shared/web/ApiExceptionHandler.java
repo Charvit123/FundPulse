@@ -3,7 +3,9 @@ package com.fundpulse.shared.web;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.shared.web.Problems.FieldProblem;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -86,9 +88,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (!(e instanceof MethodArgumentTypeMismatchException argument)) {
             return super.handleTypeMismatch(e, headers, status, request);
         }
-        List<FieldProblem> errors = List.of(new FieldProblem(argument.getName(), "has the wrong type"));
+        List<FieldProblem> errors = List.of(new FieldProblem(argument.getName(), expected(argument.getRequiredType())));
         return handleExceptionInternal(e, Problems.invalidFields(status, errors, servletRequest(request)), headers,
                 status, request);
+    }
+
+    private static String expected(Class<?> type) {
+        return type != null && type.isEnum()
+                ? "must be one of " + Arrays.stream(type.getEnumConstants()).map(Object::toString)
+                        .collect(Collectors.joining(", "))
+                : "has the wrong type";
     }
 
     @Override

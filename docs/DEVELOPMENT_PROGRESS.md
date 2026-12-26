@@ -252,3 +252,39 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Windows and a successful `prod` start: not tested
 
 **Next module:** fund holdings and the iNAV calculation on simulated data are still the next step on record. Not started.
+
+## 2026-12-26: Module 6, Database schema and fund/AMC master
+
+**Status:** Complete. No real funds are loaded, because no source permits it yet.
+
+**Goal and scope:** Tables, public API and explorer page for AMCs, categories, schemes, plans and options, with benchmark and status. Not included: NAV, holdings, iNAV, an importer, fund and AMC pages, and anything personal.
+
+**Dependencies:** Modules 4 and 5. There is no separately approved ERD, because no Module 2 prompt was submitted. The model follows `docs/SYSTEM_ARCHITECTURE.md` section 4.3, which was accepted for development on 2026-12-24. The API contract was not reviewed separately. Charvit's instruction of that day, not to wait for approvals, was taken to cover it.
+
+**Source fields:** confirmed on 2026-12-26 from AMFI's two NAV files. `docs/DATA_SOURCES.md` has the mapping.
+
+**Files:** migration `V2__fund_master.sql`, the `fund` module, small changes in `sourcing` and `shared`, `frontend/src/features/funds`, `Pagination`, routes, tests, and the documents. Both change logs have the details.
+
+**Commands run:** `./mvnw -B verify`, `npm run check`, `npm run e2e`, and the packaged application with the frontend on a temporary database.
+
+**Results:** 105 backend tests, 80 frontend tests and 38 browser tests have passed. Some passed only in a new run after a fix. The change logs say which.
+
+**Decisions**
+
+- Scheme, plan and option are not unique together, because AMFI's files repeat the combination.
+- Unknown plan, option and status stay empty.
+- The explorer lists all plans at first, which differs from the design.
+
+**Risks and limits:** the explorer stays empty until a fund list is permitted and an importer is built. Only part of AMFI's files was read. Not tested on Windows, in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** None required.
+
+**Completion**
+
+- [x] Migration, entities, repositories, services, validation and public read-only API
+- [x] Search, filters, sorting and pages
+- [x] Explorer page
+- [x] Tests and documentation
+- [ ] Real fund data: blocked until AMFI gives written permission or another source is approved
+
+**Next module:** official NAV or fund holdings. Both need the scheme master. Not started.

@@ -44,6 +44,29 @@ The adapter was written from the document and tested on invented files. Check th
 
 Each file holds only the stocks that traded in that minute, so every missed file is read, not just the newest.
 
+## Funds, AMCs and categories
+
+Checked on 2026-12-26. **No fund list is loaded**, because no source gives the right to show one yet.
+
+AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow "personal and non-commercial use only", say "You shall not store electronically any significant portion of any part of the Site", and accept other use only when "agreed otherwise in writing". So AMFI is recorded as a provider without rights, and nothing from it can be shown.
+
+`NAVAll.txt` and `NAVClose.txt` have these fields, separated by semicolons. Lines between the rows name the category and the AMC.
+
+| Source | Stored as |
+|---|---|
+| `Scheme Code` | `scheme_plan.scheme_code` |
+| `ISIN Div Payout/ ISIN Growth` | `scheme_plan.isin` |
+| `ISIN Div Reinvestment` | `scheme_plan.isin_reinvestment` |
+| `Scheme Name` | `scheme.name` |
+| `Plan`, `Option` | `scheme_plan.source_plan` and `source_option`, and the known kinds |
+| Line such as `Open Ended Schemes(Debt Scheme - Liquid Fund)` | `scheme.structure`, `fund_category.group_name` and `name` |
+| Line such as `Axis Mutual Fund` | `amc.name` |
+| `Net Asset Value`, `Date` | Not stored. They belong to the official NAV module |
+
+The files have no benchmark, status, launch date or AMC website. Those stay empty until another source is approved. Only part of each file was read, so other texts may occur.
+
+After written permission, an importer must be built, and the rights recorded as for NSE above with `code = 'AMFI'`.
+
 ## Trading calendar
 
 Session times apply from 7 December 2026. Holidays for 2027 are from [NSE's circular](https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf). Muhurat trading on 29 October 2027 must be added once NSE announces its times. The 2028 list must be added in December 2027.

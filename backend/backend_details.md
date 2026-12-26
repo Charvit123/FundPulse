@@ -73,3 +73,36 @@ The application, database, Flyway, validation and health endpoint already existe
 - Moving the market data endpoints to it would need a matching frontend change.
 - A successful `prod` start was not tested, because no real price source is available.
 - No new credentials. `backend/.env.example` gained the profile and port.
+
+### 2026-12-26: Fund and AMC master (Module 6)
+
+**Functional**
+
+- New public endpoints: fund search with filters, sorting and pages, one fund by scheme code, AMCs, and categories. The contract is in `docs/API_DOCUMENTATION.md`.
+- A fund is listed once, with its plans and options inside. Searching a scheme code or ISIN lists only that plan.
+- No funds are loaded. AMFI's terms do not allow showing its list without written permission, and no fund was invented outside the tests.
+- An invalid choice, such as `plan=direct`, is now answered with the allowed values. This applies to all endpoints.
+
+**Technical**
+
+- Migration `V2__fund_master.sql`: `amc`, `fund_category`, `benchmark`, `scheme` and `scheme_plan`. See `docs/DATABASE_SCHEMA.md`. `data_provider.declared_delay_minutes` can now be empty.
+- The `fund` module has the first JPA entities. They are read-only.
+- `DataProviders.displayable()` in `sourcing` lists the sources that may be shown today. Invented sources are left out in production. Every fund query is limited to that list, including AMC, category, plan, benchmark and successor.
+- `/api/v1/funds/**`, `/api/v1/amcs/**` and `/api/v1/fund-categories` were added to the public addresses, for `GET` only.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `./mvnw verify` ran 104 tests and all passed. It had skipped the check that production hides invented funds, because that test was a nested class. The test became its own class, `ProductionFundMasterTest`, and passed in a separate run, so all 105 tests have passed. The packaged application was also started on an empty database and on the test fixture. With 4,000 extra test schemes and 20,000 plans, each request took about 0.1 seconds or less.
+
+**Decisions**
+
+- Scheme, plan and option are not unique together, because AMFI has several codes for the same combination.
+- Status stays empty unless a source states it. A listed code does not prove that a scheme is active.
+- There are no text search indexes, because the list is small and the measured times are low.
+- The older tests now empty their tables with `CASCADE`, because the new tables refer to `ingestion_run`.
+
+**Limits and follow-up**
+
+- There is no importer. It belongs to the ingestion module and needs AMFI's permission or another approved source.
+- A scheme has one current category and benchmark. Their history, former scheme names and fund managers are not stored.
+- The iNAV eligibility filter and sorting by NAV date or returns need later modules.
+
+**Credentials:** none needed.

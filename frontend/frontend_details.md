@@ -89,3 +89,46 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - The menu does not hide pages by launch gate yet, because the backend does not report the gates.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Fund explorer (Module 6)
+
+**Functional behaviour**
+
+- `/funds` now searches by fund name, AMC, scheme code or ISIN, filters by category, AMC, plan, option and status, sorts by fund, AMC or category, and has pages of 25, 50 or 100.
+- Each fund is one row, with up to 4 plans and their scheme codes, and the number of further plans.
+- Filters, sorting and page are in the address, so a list can be shared and Back restores it. Values that are not valid are ignored.
+- The page tells "No fund data is available yet" apart from "No funds match these filters". Today it always shows the first, because no fund list is approved.
+- The source is shown above the list, with a demo label when any of the data is invented.
+- The search field in the header now leads to real results.
+
+**Technical**
+
+- New folder `src/features/funds` and shared component `Pagination`. Pages that are built are listed in `builtPages` in `src/app/routes.tsx`.
+- `src/test/fixtures.ts` holds the invented data that unit and browser tests share.
+
+**API contract:** uses `GET /api/v1/funds`, `/amcs` and `/fund-categories`. `/funds/{schemeCode}` and `/amcs/{code}` are not used yet.
+
+**Responsive and accessibility**
+
+- Filters are in five, three or two columns. Rows become cards on phones.
+- The number of results is announced to screen readers after each change.
+- The accessibility check found that the page buttons and the footer had the same name. They now differ.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- `npm run check`: formatting, lint and types clean, 80 of 80 tests passed, production build succeeded (127 kB of script, compressed).
+- `npm run e2e`: 34 of 38 passed. The other 4 were the accessibility problem above, and passed in a new run after the fix.
+- The filter columns on phones were changed after that. The checks above and the 8 explorer browser tests were run again and passed.
+- Opened with the real backend, on an empty database and on the test fixture, in both themes and at phone width.
+
+**Differences from the design**
+
+- All plans and options are listed at first, not only Direct and Growth. Otherwise a search for the code of a Regular plan would find nothing. Return columns, which need one plan, do not exist yet.
+- Category and AMC take one value each, although the API accepts several. On phones the filters are on the page, not in a separate sheet.
+- NAV, returns, the estimate filter and selecting funds to compare are left out until their modules exist.
+
+**Limits and follow-up**
+
+- Fund names are not links, because the fund page is not built. AMC pages and search suggestions are not built either.
+
+**Credentials:** none needed.
