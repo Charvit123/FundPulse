@@ -23,10 +23,12 @@ class NavReader implements OfficialNavReader {
 
     private final OfficialNavRepository navs;
     private final DataProviders providers;
+    private final ExpectedNavDate expectedNavDate;
 
-    NavReader(OfficialNavRepository navs, DataProviders providers) {
+    NavReader(OfficialNavRepository navs, DataProviders providers, ExpectedNavDate expectedNavDate) {
         this.navs = navs;
         this.providers = providers;
+        this.expectedNavDate = expectedNavDate;
     }
 
     @Override
@@ -60,6 +62,11 @@ class NavReader implements OfficialNavReader {
         navs.onOrBefore(planIds, Set.copyOf(days), visible.keySet()).forEach((key, nav) ->
                 found.computeIfAbsent(key.planId(), plan -> new HashMap<>()).put(key.navDate(), point(nav, visible)));
         return found;
+    }
+
+    @Override
+    public LocalDate expectedDate() {
+        return expectedNavDate.now();
     }
 
     @Override

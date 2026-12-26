@@ -19,6 +19,9 @@ public interface DisclosedPortfolios {
      */
     Map<Long, DisclosedPortfolio> latestBefore(Collection<Long> schemeIds, LocalDate day);
 
+    /** Only the days of those portfolios, without reading their holdings. */
+    Map<Long, LatestPortfolio> latestDaysBefore(Collection<Long> schemeIds, LocalDate day);
+
     /** Why {@link #latestBefore} has no portfolio for a scheme. */
     Missing whyMissing(long amcId);
 
@@ -33,6 +36,9 @@ public interface DisclosedPortfolios {
 
     /** @param asOf the day the portfolio was held */
     record DisclosedPortfolio(long id, LocalDate asOf, DataProvider source, List<DisclosedHolding> holdings) {
+    }
+
+    record LatestPortfolio(LocalDate asOf, DataProvider source) {
     }
 
     /** {@link HoldingRecord} explains the fields. Everything can be null, but a missing weight is never zero. */

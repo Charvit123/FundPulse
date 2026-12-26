@@ -3,6 +3,7 @@ package com.fundpulse.inav.persistence;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -81,6 +82,19 @@ public class EstimateRuns {
                 .param("valuation", Timestamp.from(valuation))
                 .query(Boolean.class)
                 .single();
+    }
+
+    /** The price time of the newest run that has ended and stored estimates. */
+    public Optional<Instant> latestFinished(String method) {
+        return jdbc.sql("""
+                        SELECT valuation_time FROM estimate_run
+                        WHERE method_version = :method AND status IN ('SUCCEEDED', 'PARTIAL') AND shown + withheld > 0
+                        ORDER BY valuation_time DESC LIMIT 1
+                        """)
+                .param("method", method)
+                .query(Timestamp.class)
+                .optional()
+                .map(Timestamp::toInstant);
     }
 
     public enum Status {

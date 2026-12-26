@@ -46,6 +46,14 @@ class PortfolioReader implements DisclosedPortfolios {
     }
 
     @Override
+    public Map<Long, LatestPortfolio> latestDaysBefore(Collection<Long> schemeIds, LocalDate day) {
+        Map<String, DataProvider> usable = usable();
+        return repository.latestBefore(schemeIds, day, usable.keySet()).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> new LatestPortfolio(entry.getValue().asOf(),
+                        usable.get(entry.getValue().providerCode()))));
+    }
+
+    @Override
     public Missing whyMissing(long amcId) {
         return repository.sourceOfAmc(amcId)
                 .map(source -> usable().containsKey(source) ? Missing.NOT_RECEIVED : Missing.NOT_PERMITTED)

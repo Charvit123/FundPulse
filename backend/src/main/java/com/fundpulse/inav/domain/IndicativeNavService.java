@@ -1,34 +1,25 @@
 package com.fundpulse.inav.domain;
 
-import com.fundpulse.calendar.api.TradingCalendar;
-import com.fundpulse.calendar.api.TradingSession;
 import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.inav.domain.Estimate.EstimatedHolding;
+import com.fundpulse.inav.domain.EstimateAccess.Gate;
 import com.fundpulse.inav.persistence.EstimateRepository;
-import com.fundpulse.marketdata.api.FreshnessCalculator;
 import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.officialnav.api.NavPoint;
 import com.fundpulse.officialnav.api.OfficialNavReader;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
-import com.fundpulse.sourcing.api.DataProviders;
 import com.fundpulse.sourcing.api.UsageRight;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,8 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class IndicativeNavService {
 
-    /** An estimate is stale when no newer one came for this long, on top of the delay of the prices. */
-    private static final Duration TOLERANCE = Duration.ofMinutes(15);
     private static final int NAV_DECIMALS = 4;
 
     private static final Logger log = LoggerFactory.getLogger(IndicativeNavService.class);
@@ -49,17 +38,15 @@ public class IndicativeNavService {
     private final SchemePlans plans;
     private final EstimateRepository estimates;
     private final OfficialNavReader navs;
-    private final TradingCalendar calendar;
-    private final DataProviders providers;
+    private final EstimateAccess access;
     private final Clock clock;
 
     IndicativeNavService(SchemePlans plans, EstimateRepository estimates, OfficialNavReader navs,
-            TradingCalendar calendar, DataProviders providers, Clock clock) {
+            EstimateAccess access, Clock clock) {
         this.plans = plans;
         this.estimates = estimates;
         this.navs = navs;
-        this.calendar = calendar;
-        this.providers = providers;
+        this.access = access;
         this.clock = clock;
     }
 
@@ -103,7 +90,7 @@ public class IndicativeNavService {
         List<String> codes = schemeCodes.stream().distinct().toList();
         Map<String, PlanProfile> found = plans.findVisible(codes);
         List<PlanProfile> profiles = codes.stream().map(code -> known(code, found.get(code))).toList();
-        Gate gate = new Gate();
+        Gate gate = access.gate();
         Map<Long, StoredEstimate> stored = estimates.latest(
                 profiles.stream().map(PlanProfile::schemeId).distinct().toList(), EquityMethod.VERSION);
         Map<Long, Map<LocalDate, NavPoint>> bases = navs.onOrBefore(
@@ -111,7 +98,7 @@ public class IndicativeNavService {
                 stored.values().stream().map(StoredEstimate::baseNavDate).collect(Collectors.toSet()));
         return profiles.stream().map(plan -> {
             StoredEstimate estimate = stored.get(plan.schemeId());
-            Unavailable unavailable = gate.check(plan, estimate);
+            Unavailable unavailable = gate.check(plan.categoryCode(), estimate);
             return unavailable != null
                     ? new PlanEstimate(plan.schemeCode(), unavailable, null, null, false, new Value(null, null),
                             List.of())
@@ -126,17 +113,17 @@ public class IndicativeNavService {
      */
     public Day day(String schemeCode, LocalDate day) {
         PlanProfile plan = known(schemeCode, plans.findVisible(List.of(schemeCode)).get(schemeCode));
-        Gate gate = new Gate();
+        Gate gate = access.gate();
         StoredEstimate latest =
                 estimates.latest(List.of(plan.schemeId()), EquityMethod.VERSION).get(plan.schemeId());
-        Unavailable unavailable = gate.check(plan, latest);
+        Unavailable unavailable = gate.check(plan.categoryCode(), latest);
         if (unavailable != null) {
             return new Day(day, unavailable, List.of(), List.of());
         }
         LocalDate shown = day == null ? latest.tradeDate() : day;
         // Rights can differ from one estimate to the next, when the source of the portfolio changes.
         List<StoredEstimate> points = estimates.ofDay(plan.schemeId(), EquityMethod.VERSION, shown).stream()
-                .filter(point -> gate.check(plan, point) == null)
+                .filter(point -> gate.check(plan.categoryCode(), point) == null)
                 .toList();
         return new Day(shown, null, points, points.stream().flatMap(gate::sources).distinct().toList());
     }
@@ -156,8 +143,10 @@ public class IndicativeNavService {
         if (value != null && !sources.contains(base.source())) {
             sources.add(base.source());
         }
-        FreshnessStatus freshness = freshness(stored, gate.usable.get(stored.priceProvider()));
-        boolean sessionEnded = freshness != FreshnessStatus.STALE && hasEnded(stored, gate);
+        DataProvider priceProvider = gate.usable().get(stored.priceProvider());
+        FreshnessStatus freshness = access.freshness(stored.valuationTime(), priceProvider);
+        boolean sessionEnded = freshness != FreshnessStatus.STALE
+                && access.hasEnded(stored.tradeDate(), priceProvider);
         return new PlanEstimate(plan.schemeCode(), null, stored, freshness, sessionEnded,
                 new Value(value, missing), sources);
     }
@@ -174,65 +163,11 @@ public class IndicativeNavService {
         };
     }
 
-    private FreshnessStatus freshness(StoredEstimate stored, DataProvider priceProvider) {
-        Instant now = clock.instant();
-        LocalDate today = MarketTime.dateOf(now);
-        return FreshnessCalculator.calculate(now, stored.valuationTime(), priceProvider.declaredDelay(), TOLERANCE,
-                calendar.sessionOn(today).orElse(null), calendar.sessionBefore(today).orElse(null));
-    }
-
-    /** Whether the prices of the estimate's session have all arrived by now, so that nothing new will follow. */
-    private boolean hasEnded(StoredEstimate stored, Gate gate) {
-        Instant newestPossible =
-                clock.instant().minus(gate.usable.get(stored.priceProvider()).declaredDelay());
-        return calendar.sessionOn(stored.tradeDate()).map(TradingSession::endsAt)
-                .map(end -> !newestPossible.isBefore(end)).orElse(true);
-    }
-
     private static PlanProfile known(String schemeCode, PlanProfile plan) {
         if (plan == null) {
             throw new ResourceNotFoundException("No fund with the scheme code " + schemeCode + " is available.");
         }
         return plan;
-    }
-
-    /** Decides at the time of the request, so that a withdrawn right or release takes effect at once. */
-    private final class Gate {
-
-        private final Map<String, DataProvider> usable;
-        private final Set<String> categories = estimates.supportedCategories(EquityMethod.VERSION);
-        private final boolean released;
-
-        private Gate() {
-            LocalDate today = MarketTime.dateOf(clock.instant());
-            usable = providers.displayable().stream()
-                    .filter(provider -> provider.allows(UsageRight.DERIVE, today))
-                    .collect(Collectors.toMap(DataProvider::code, Function.identity()));
-            released = estimates.isReleased(EquityMethod.VERSION, today);
-        }
-
-        /** Null when the estimate may be shown. */
-        Unavailable check(PlanProfile plan, StoredEstimate stored) {
-            if (plan.categoryCode() == null || !categories.contains(plan.categoryCode())) {
-                return Unavailable.CATEGORY_NOT_SUPPORTED;
-            }
-            if (stored == null) {
-                return Unavailable.NOT_CALCULATED;
-            }
-            if (!codes(stored).allMatch(usable::containsKey)) {
-                return Unavailable.NOT_PERMITTED;
-            }
-            boolean demo = sources(stored).anyMatch(DataProvider::synthetic);
-            return released || demo ? null : Unavailable.NOT_RELEASED;
-        }
-
-        Stream<DataProvider> sources(StoredEstimate stored) {
-            return codes(stored).map(usable::get);
-        }
-
-        private static Stream<String> codes(StoredEstimate stored) {
-            return Stream.of(stored.priceProvider(), stored.disclosureProvider()).filter(Objects::nonNull).distinct();
-        }
     }
 
     /** Why there is nothing to show at all. A withheld estimate is shown as such, with its own reason. */

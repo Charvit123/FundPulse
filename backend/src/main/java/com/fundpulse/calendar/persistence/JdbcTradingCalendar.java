@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 class JdbcTradingCalendar implements TradingCalendar {
 
     /** Longer than any run of consecutive market holidays. */
-    private static final int LOOK_BACK_DAYS = 15;
+    private static final int LONGEST_BREAK_DAYS = 15;
 
     private final JdbcClient jdbc;
 
@@ -43,11 +43,30 @@ class JdbcTradingCalendar implements TradingCalendar {
 
     @Override
     public Optional<TradingSession> sessionBefore(LocalDate date) {
-        return IntStream.rangeClosed(1, LOOK_BACK_DAYS)
+        return IntStream.rangeClosed(1, LONGEST_BREAK_DAYS)
                 .mapToObj(date::minusDays)
                 .map(this::sessionOn)
                 .flatMap(Optional::stream)
                 .findFirst();
+    }
+
+    @Override
+    public Optional<TradingSession> sessionAfter(LocalDate date) {
+        LocalDate knownUntil = holidaysKnownUntil();
+        return IntStream.rangeClosed(1, LONGEST_BREAK_DAYS)
+                .mapToObj(date::plusDays)
+                .takeWhile(day -> !day.isAfter(knownUntil))
+                .map(this::sessionOn)
+                .flatMap(Optional::stream)
+                .findFirst();
+    }
+
+    @Override
+    public Optional<String> holidayOn(LocalDate date) {
+        return jdbc.sql("SELECT description FROM market_calendar_exception WHERE trade_date = :date AND open_time IS NULL")
+                .param("date", date)
+                .query(String.class)
+                .optional();
     }
 
     @Override

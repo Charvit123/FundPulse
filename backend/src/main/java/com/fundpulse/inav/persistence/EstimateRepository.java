@@ -1,17 +1,21 @@
 package com.fundpulse.inav.persistence;
 
+import com.fundpulse.inav.api.MarketEstimates.MedianPoint;
 import com.fundpulse.inav.domain.Estimate;
 import com.fundpulse.inav.domain.Estimate.EstimatedHolding;
 import com.fundpulse.inav.domain.Estimate.WeightBasis;
 import com.fundpulse.inav.domain.HoldingProblem;
+import com.fundpulse.inav.domain.SectorMovements;
 import com.fundpulse.inav.domain.StoredEstimate;
 import com.fundpulse.inav.domain.WithheldReason;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -163,6 +167,82 @@ public class EstimateRepository {
                 .list().stream().collect(Collectors.toMap(StoredEstimate::schemeId, Function.identity()));
     }
 
+    /** The estimates of one moment, also those that were withheld. */
+    public List<StoredEstimate> at(Collection<Long> schemeIds, String method, Instant valuation) {
+        return jdbc.sql(SELECT + """
+                        WHERE e.scheme_id = ANY (:schemes) AND e.method_version = :method
+                          AND e.valuation_time = :valuation
+                        """)
+                .param("schemes", schemeIds.toArray(Long[]::new))
+                .param("method", method)
+                .param("valuation", Timestamp.from(valuation))
+                .query((rs, row) -> estimate(rs))
+                .list();
+    }
+
+    /** The median movement at each time of a day, oldest first. Times at which everything was withheld are left out. */
+    public List<MedianPoint> mediansOfDay(
+            Collection<Long> schemeIds, String method, LocalDate day, Instant until, Shown shown) {
+        // Not percentile_cont, which would calculate with binary numbers.
+        return ofDay("""
+                        SELECT valuation_time, funds, (sorted[(funds + 1) / 2] + sorted[funds / 2 + 1]) / 2 AS median
+                        FROM (SELECT e.valuation_time, count(*)::INTEGER AS funds,
+                                     array_agg(e.movement ORDER BY e.movement) AS sorted
+                        """, """
+                              GROUP BY e.valuation_time) AS times
+                        ORDER BY valuation_time
+                        """, schemeIds, method, day, until, shown)
+                .query((rs, row) -> new MedianPoint(instant(rs, "valuation_time"), rs.getBigDecimal("median"),
+                        rs.getInt("funds")))
+                .list();
+    }
+
+    /** Movements by scheme and time. Withheld ones are left out. */
+    public Map<Long, Map<Instant, BigDecimal>> courses(
+            Collection<Long> schemeIds, String method, LocalDate day, Instant until, Shown shown) {
+        Map<Long, Map<Instant, BigDecimal>> courses = new HashMap<>();
+        ofDay("SELECT e.scheme_id, e.valuation_time, e.movement ", "", schemeIds, method, day, until, shown)
+                .query(rs -> {
+                    courses.computeIfAbsent(rs.getLong("scheme_id"), scheme -> new HashMap<>())
+                            .put(instant(rs, "valuation_time"), rs.getBigDecimal("movement"));
+                });
+        return courses;
+    }
+
+    private JdbcClient.StatementSpec ofDay(String select, String end, Collection<Long> schemeIds, String method,
+            LocalDate day, Instant until, Shown shown) {
+        return jdbc.sql(select + """
+                        FROM portfolio_estimate e JOIN portfolio_disclosure d ON d.id = e.disclosure_id
+                        WHERE e.method_version = :method AND e.trade_date = :day AND e.valuation_time <= :until
+                          AND e.scheme_id = ANY (:schemes) AND e.movement IS NOT NULL
+                          AND e.price_provider_code = ANY (:usable) AND d.provider_code = ANY (:usable)
+                          AND (:released OR e.price_provider_code = ANY (:synthetic)
+                               OR d.provider_code = ANY (:synthetic))
+                        """ + end)
+                .param("method", method)
+                .param("day", day)
+                .param("until", Timestamp.from(until))
+                .param("schemes", schemeIds.toArray(Long[]::new))
+                .param("usable", shown.usable().toArray(String[]::new))
+                .param("synthetic", shown.synthetic().toArray(String[]::new))
+                .param("released", shown.released());
+    }
+
+    /** The shares behind estimates, added up by the industry name in the portfolio. */
+    public List<SectorMovements.Part> sectorParts(Collection<Long> estimateIds) {
+        return jdbc.sql("""
+                        SELECT estimate_id, industry, coalesce(sum(weight), 0) AS weight,
+                               coalesce(sum(weight) FILTER (WHERE problem IS NULL), 0) AS priced_weight,
+                               coalesce(sum(contribution), 0) AS contribution
+                        FROM estimate_holding WHERE estimate_id = ANY (:ids) GROUP BY estimate_id, industry
+                        """)
+                .param("ids", estimateIds.toArray(Long[]::new))
+                .query((rs, row) -> new SectorMovements.Part(rs.getLong("estimate_id"), rs.getString("industry"),
+                        rs.getBigDecimal("weight"), rs.getBigDecimal("priced_weight"),
+                        rs.getBigDecimal("contribution")))
+                .list();
+    }
+
     /** Every estimate of a scheme's day, oldest first. */
     public List<StoredEstimate> ofDay(long schemeId, String method, LocalDate tradeDate) {
         return jdbc.sql(SELECT + """
@@ -233,6 +313,16 @@ public class EstimateRepository {
     private static Instant instant(ResultSet rs, String column) throws SQLException {
         Timestamp value = rs.getTimestamp(column);
         return value == null ? null : value.toInstant();
+    }
+
+    /**
+     * Which estimates may be shown.
+     *
+     * @param usable    codes of the sources whose data may be shown and used in calculations
+     * @param synthetic those of them whose data is invented
+     * @param released  whether estimates from real data may be shown
+     */
+    public record Shown(Set<String> usable, Set<String> synthetic, boolean released) {
     }
 
     /** What all estimates of a run share. {@link StoredEstimate} explains the fields. */

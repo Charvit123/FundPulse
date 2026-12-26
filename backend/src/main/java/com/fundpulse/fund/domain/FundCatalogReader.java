@@ -8,6 +8,7 @@ import com.fundpulse.fund.persistence.FundCategory;
 import com.fundpulse.fund.persistence.Scheme;
 import com.fundpulse.fund.persistence.SchemePlan;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,11 @@ class FundCatalogReader implements FundCatalog {
     public Map<String, PlanDescription> describe(Collection<String> schemeCodes) {
         return funds.funds(schemeCodes).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> description(entry.getValue())));
+    }
+
+    @Override
+    public List<PlanDescription> onePlanPerFund() {
+        return funds.currentFunds().stream().map(FundCatalogReader::description).toList();
     }
 
     private static PlanDescription description(Sourced<Fund> sourced) {

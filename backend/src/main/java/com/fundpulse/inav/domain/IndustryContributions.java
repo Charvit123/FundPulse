@@ -59,11 +59,14 @@ public record IndustryContributions(boolean complete, List<Part> industries) {
         BigDecimal weight = sum(holdings, EstimatedHolding::weight);
         BigDecimal pricedWeight = sum(priced, EstimatedHolding::weight);
         BigDecimal contribution = priced.isEmpty() ? null : sum(priced, EstimatedHolding::contribution);
-        boolean representative = pricedWeight.signum() > 0
-                && pricedWeight.compareTo(weight.multiply(MINIMUM_PRICED)) >= 0;
         return new Part(holdings.getFirst().industry(), priced.size(), holdings.size() - priced.size(), weight,
                 pricedWeight, contribution,
-                representative ? contribution.divide(pricedWeight, MathContext.DECIMAL128) : null);
+                isRepresentative(pricedWeight, weight) ? contribution.divide(pricedWeight, MathContext.DECIMAL128) : null);
+    }
+
+    /** Whether enough of an industry has a usable price to give an average change. */
+    static boolean isRepresentative(BigDecimal pricedWeight, BigDecimal weight) {
+        return pricedWeight.signum() > 0 && pricedWeight.compareTo(weight.multiply(MINIMUM_PRICED)) >= 0;
     }
 
     private static BigDecimal sum(Collection<EstimatedHolding> holdings, Function<EstimatedHolding, BigDecimal> value) {

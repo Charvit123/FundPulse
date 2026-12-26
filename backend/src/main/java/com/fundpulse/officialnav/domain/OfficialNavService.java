@@ -1,17 +1,11 @@
 package com.fundpulse.officialnav.domain;
 
-import com.fundpulse.calendar.api.TradingCalendar;
-import com.fundpulse.calendar.api.TradingSession;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.officialnav.persistence.OfficialNavRepository;
-import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -25,28 +19,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class OfficialNavService {
 
-    /** A trading day's NAV should have arrived by this time on the next day. */
-    static final LocalTime DUE_NEXT_DAY = LocalTime.of(11, 0);
-
     private final SchemePlans plans;
     private final OfficialNavRepository navs;
     private final DataProviders providers;
-    private final TradingCalendar calendar;
-    private final Clock clock;
+    private final ExpectedNavDate expectedNavDate;
 
     OfficialNavService(SchemePlans plans, OfficialNavRepository navs, DataProviders providers,
-            TradingCalendar calendar, Clock clock) {
+            ExpectedNavDate expectedNavDate) {
         this.plans = plans;
         this.navs = navs;
         this.providers = providers;
-        this.calendar = calendar;
-        this.clock = clock;
+        this.expectedNavDate = expectedNavDate;
     }
 
     public Latest latest(String schemeCode) {
         long plan = plan(schemeCode);
         Map<String, DataProvider> visible = visibleProviders();
-        LocalDate expected = expectedNavDate();
+        LocalDate expected = expectedNavDate.now();
         return navs.latest(plan, visible.keySet())
                 .map(nav -> new Latest(nav, expected, expected == null ? null : nav.navDate().isBefore(expected),
                         sourcesOf(List.of(nav), visible)))
@@ -71,14 +60,6 @@ public class OfficialNavService {
     private long plan(String schemeCode) {
         return plans.findVisible(schemeCode).orElseThrow(() -> new ResourceNotFoundException(
                 "No fund with the scheme code " + schemeCode + " is available."));
-    }
-
-    /** The latest trading day whose NAV should be here by now, or null when the calendar does not reach back. */
-    private LocalDate expectedNavDate() {
-        ZonedDateTime now = clock.instant().atZone(MarketTime.IST);
-        LocalDate dayAfter = now.toLocalTime().isBefore(DUE_NEXT_DAY) ? now.toLocalDate().minusDays(1)
-                : now.toLocalDate();
-        return calendar.sessionBefore(dayAfter).map(TradingSession::date).orElse(null);
     }
 
     private Map<String, DataProvider> visibleProviders() {

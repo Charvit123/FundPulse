@@ -1,5 +1,6 @@
 package com.fundpulse.fund.domain;
 
+import com.fundpulse.fund.api.OptionType;
 import com.fundpulse.fund.persistence.Amc;
 import com.fundpulse.fund.persistence.AmcRepository;
 import com.fundpulse.fund.persistence.Benchmark;
@@ -16,6 +17,7 @@ import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -85,6 +87,28 @@ public class FundMasterService {
                     Fund fund = fund(found.get(plan.getScheme().getId()), List.of(plan), visible);
                     return new Sourced<>(fund, sourcesOf(fund.rows(), visible));
                 }));
+    }
+
+    /** Each fund that has not ended, by name, with one plan: Direct Growth if there is one, or else Growth. */
+    public List<Sourced<Fund>> currentFunds() {
+        Map<String, DataProvider> visible = visibleProviders();
+        Map<Long, Scheme> found = schemes.findAll(SchemeFilters.visible(visible.keySet()), Pageable.unpaged()).stream()
+                .filter(scheme -> scheme.getStatus() != SchemeStatus.CLOSED && scheme.getStatus() != SchemeStatus.MERGED)
+                .collect(Collectors.toMap(Scheme::getId, Function.identity()));
+        // The plans of a fund come with Direct first, and the first Growth plan is preferred.
+        Map<Long, SchemePlan> chosen = plans.findVisible(found.keySet(), visible.keySet()).stream()
+                .collect(Collectors.toMap(plan -> plan.getScheme().getId(), Function.identity(),
+                        (one, other) -> isGrowth(other) && !isGrowth(one) ? other : one));
+        return found.values().stream()
+                .sorted(Comparator.comparing(Scheme::getName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Scheme::getId))
+                .map(scheme -> fund(scheme, List.of(chosen.get(scheme.getId())), visible))
+                .map(fund -> new Sourced<>(fund, sourcesOf(fund.rows(), visible)))
+                .toList();
+    }
+
+    private static boolean isGrowth(SchemePlan plan) {
+        return plan.getOptionType() == OptionType.GROWTH;
     }
 
     public Sourced<List<AmcSummary>> amcs() {

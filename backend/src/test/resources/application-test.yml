@@ -6,3 +6,6 @@ fundpulse:
     enabled: false
   indicative-nav:
     enabled: false
+  market-overview:
+    # Every request is worked out again, so that a test sees what it has just changed.
+    keep-for: PT0S

@@ -16,6 +16,12 @@ public interface FundCatalog {
     Map<String, PlanDescription> describe(Collection<String> schemeCodes);
 
     /**
+     * One plan for each fund that may be shown and has not ended, sorted by fund name: the Direct Growth plan, or else
+     * another Growth plan, or else any plan.
+     */
+    List<PlanDescription> onePlanPerFund();
+
+    /**
      * The plans in the order of the codes. An unknown code is reported, so that the rest of a shared link works.
      *
      * @param field name of the request parameter, for the message about a repeated code

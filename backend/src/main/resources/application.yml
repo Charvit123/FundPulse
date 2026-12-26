@@ -71,6 +71,9 @@ fundpulse:
     enabled: true
     # How often to look for new prices. Estimates are made once for each new price time, in market hours only.
     interval: PT1M
+  market-overview:
+    # One calculation over all funds serves every visitor for this long.
+    keep-for: PT30S
   official-nav:
     # NONE or AMFI
     provider: ${FUNDPULSE_NAV_PROVIDER:NONE}

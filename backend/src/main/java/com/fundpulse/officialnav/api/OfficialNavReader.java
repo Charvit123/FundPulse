@@ -23,6 +23,9 @@ public interface OfficialNavReader {
     /** For each plan and each day, the NAV of that day or else the latest one before it. Absent when there is none. */
     Map<Long, Map<LocalDate, NavPoint>> onOrBefore(Collection<Long> planIds, Collection<LocalDate> days);
 
+    /** The latest trading day whose NAV should have arrived by now, or null when the calendar does not reach back. */
+    LocalDate expectedDate();
+
     /** The first NAV date of each plan that has one. */
     Map<Long, LocalDate> firstDates(Collection<Long> planIds);
 

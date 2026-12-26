@@ -4,6 +4,7 @@ import com.fundpulse.calendar.api.TradingCalendar;
 import com.fundpulse.calendar.api.TradingSession;
 import com.fundpulse.marketdata.api.FreshnessCalculator;
 import com.fundpulse.marketdata.api.FreshnessStatus;
+import com.fundpulse.marketdata.api.PriceFeed;
 import com.fundpulse.marketdata.api.PriceMonitor;
 import com.fundpulse.marketdata.persistence.PriceRepository;
 import com.fundpulse.marketdata.persistence.PriceRepository.Counts;
@@ -22,7 +23,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 @Service
-public class MarketDataService implements PriceMonitor {
+public class MarketDataService implements PriceMonitor, PriceFeed {
 
     static final Duration TOLERANCE = Duration.ofMinutes(10);
 
@@ -60,6 +61,14 @@ public class MarketDataService implements PriceMonitor {
         }
         return new Feed(provider, freshness(provider, state, now), null, marketOpen, state,
                 state.pricesAsOf().minus(settings.stockStaleAfter()));
+    }
+
+    @Override
+    public FeedStatus status() {
+        Feed feed = feed();
+        return new FeedStatus(feed.provider(), feed.status(), feed.reason() == null ? null : feed.reason().name(),
+                feed.state() == null ? null : feed.state().pricesAsOf(),
+                feed.state() == null ? null : feed.state().receivedAt());
     }
 
     private FreshnessStatus freshness(DataProvider provider, FeedState state, Instant now) {
