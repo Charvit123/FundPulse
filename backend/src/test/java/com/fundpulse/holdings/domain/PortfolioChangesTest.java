@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.fundpulse.holdings.api.AssetClass;
-import com.fundpulse.holdings.domain.PortfolioChanges.Change;
+import com.fundpulse.holdings.api.Change;
 import com.fundpulse.holdings.domain.PortfolioChanges.GroupChange;
 import com.fundpulse.holdings.domain.PortfolioChanges.HoldingChange;
 import com.fundpulse.holdings.domain.PortfolioChanges.QuantityChange;

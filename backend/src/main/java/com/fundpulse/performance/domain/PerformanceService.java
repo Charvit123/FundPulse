@@ -5,6 +5,8 @@ import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.officialnav.api.NavPoint;
 import com.fundpulse.officialnav.api.OfficialNavReader;
 import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
+import com.fundpulse.performance.api.ReturnHistory.Histories;
+import com.fundpulse.performance.api.ReturnHistory.PlanHistory;
 import com.fundpulse.performance.api.Unavailable;
 import com.fundpulse.performance.domain.RollingReturns.Window;
 import com.fundpulse.shared.api.MarketTime;
@@ -107,6 +109,31 @@ public class PerformanceService {
                             day -> day.equals(nav.date()) ? nav : previous, largeChanges)));
         }
         return new Daily(days, navs.count(plan.id(), from, to), sources(days.stream().map(DailyReturn::nav)));
+    }
+
+    /** NAVs for figures about returns that other modules calculate. */
+    public Histories histories(List<String> schemeCodes, int days) {
+        List<String> codes = schemeCodes.stream().distinct().toList();
+        Map<String, PlanProfile> found = plans.findVisible(codes);
+        List<PlanProfile> profiles = codes.stream().map(code -> known(code, found.get(code))).toList();
+        List<Long> ids = profiles.stream().filter(plan -> unsuitable(plan) == null).map(PlanProfile::id).toList();
+        Map<Long, NavPoint> latest = latest(ids);
+        LocalDate end = commonEnd(latest.values());
+        Map<Long, LocalDate> firstDates = navs.firstDates(ids);
+        Map<Long, List<LocalDate>> largeChanges = navs.largeChanges(ids);
+        Map<Long, List<NavPoint>> series = end == null ? Map.of() : navs.between(ids, end.minusDays(days), end);
+        return new Histories(end, profiles.stream().map(plan -> {
+            LocalDate first = firstDates.get(plan.id());
+            List<NavPoint> own = series.getOrDefault(plan.id(), List.of());
+            Unavailable unavailable = Stream.of(unsuitable(plan), first == null ? Unavailable.NO_NAV : null,
+                            // The latest NAV is left out when its source does not allow calculations.
+                            latest.containsKey(plan.id()) ? null : Unavailable.NOT_PERMITTED, permission(own),
+                            latest.containsKey(plan.id()) && PeriodReturn.isTooFar(latest.get(plan.id()), end)
+                                    ? Unavailable.NO_NAV_NEAR_END : null)
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+            return new PlanHistory(plan, first, unavailable, unavailable == null ? own : List.of(),
+                    largeChanges.getOrDefault(plan.id(), List.of()));
+        }).toList());
     }
 
     /** What 100 rupees at a common start would have become in each plan, up to one common end date. */

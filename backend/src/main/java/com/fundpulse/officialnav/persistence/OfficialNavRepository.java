@@ -160,6 +160,26 @@ public class OfficialNavRepository {
         return found;
     }
 
+    /** Oldest first, for each plan that has any. */
+    public Map<Long, List<OfficialNav>> between(
+            Collection<Long> planIds, Collection<String> providers, LocalDate from, LocalDate to) {
+        Map<Long, List<OfficialNav>> found = new HashMap<>();
+        jdbc.sql("SELECT scheme_plan_id, " + COLUMNS + """
+                        FROM official_nav
+                        WHERE scheme_plan_id = ANY (:plans) AND is_current AND provider_code = ANY (:providers)
+                          AND nav_date BETWEEN :from AND :to
+                        ORDER BY nav_date
+                        """)
+                .param("plans", planIds.toArray(Long[]::new))
+                .param("providers", providers.toArray(String[]::new))
+                .param("from", from)
+                .param("to", to)
+                .query(rs -> {
+                    found.computeIfAbsent(rs.getLong("scheme_plan_id"), plan -> new ArrayList<>()).add(map(rs));
+                });
+        return found;
+    }
+
     /** Days whose NAV was marked as a large change, for each plan that has any. */
     public Map<Long, List<LocalDate>> largeChanges(Collection<Long> planIds, Collection<String> providers) {
         Map<Long, List<LocalDate>> found = new HashMap<>();

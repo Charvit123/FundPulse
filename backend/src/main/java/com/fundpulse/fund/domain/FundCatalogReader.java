@@ -42,6 +42,7 @@ class FundCatalogReader implements FundCatalog {
                 category == null ? null
                         : new Category(category.getCode(), category.getGroupName(), category.getName()),
                 fund.benchmark() == null ? null : fund.benchmark().getName(),
+                fund.benchmark() == null ? null : fund.benchmark().getId(),
                 plan.getSourcePlan(), plan.getSourceOption(),
                 scheme.getStatus() == SchemeStatus.CLOSED || scheme.getStatus() == SchemeStatus.MERGED,
                 sourced.sources());

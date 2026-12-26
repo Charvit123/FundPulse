@@ -22,6 +22,11 @@ import com.fundpulse.performance.api.FundReturns.ComparedGrowth;
 import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
 import com.fundpulse.performance.api.FundReturns.PlanReturns;
 import com.fundpulse.performance.api.Unavailable;
+import com.fundpulse.risk.api.FundRisk;
+import com.fundpulse.risk.api.FundRisk.MetricValue;
+import com.fundpulse.risk.api.FundRisk.NoMetric;
+import com.fundpulse.risk.api.FundRisk.PlanRisk;
+import com.fundpulse.risk.api.RiskMetric;
 import com.fundpulse.shared.api.ApiResponse;
 import com.fundpulse.shared.api.ApiResponse.Meta;
 import com.fundpulse.shared.api.InvalidInputException;
@@ -140,12 +145,13 @@ class ComparisonController {
      * @param returnsEndDate     the common last day of all returns, or null when there are none
      */
     record ComparisonView(Set<ComparedField> fields, String returnsMethodologyVersion,
-            String portfolioMethodologyVersion, LocalDate returnsEndDate, Set<ComparisonWarning> warnings,
+            String riskMethodologyVersion, String portfolioMethodologyVersion, LocalDate returnsEndDate, Set<ComparisonWarning> warnings,
             List<String> unknownSchemeCodes, List<ComparedFundView> funds, List<OverlapView> overlaps,
             List<UnsupportedView> unsupportedFields) {
 
         static ComparisonView from(Comparison comparison, Set<ComparedField> fields) {
-            return new ComparisonView(fields, FundReturns.METHODOLOGY, PortfolioFigures.METHODOLOGY,
+            return new ComparisonView(fields, FundReturns.METHODOLOGY, FundRisk.METHODOLOGY,
+                    PortfolioFigures.METHODOLOGY,
                     comparison.returnsEndDate(), comparison.warnings(), comparison.unknownCodes(),
                     comparison.funds().stream()
                             .map(fund -> ComparedFundView.from(fund, fields.contains(ComparedField.PORTFOLIO)))
@@ -169,7 +175,8 @@ class ComparisonController {
      */
     record ComparedFundView(String schemeCode, String name, CodeAndName amc, ComparedCategoryView category,
             String benchmark, PlanType plan, OptionType option, String planText, String optionText, boolean ended,
-            ComparedNavView officialNav, ComparedReturnsView returns, ComparedPortfolioView portfolio) {
+            ComparedNavView officialNav, ComparedReturnsView returns, ComparedRiskView risk,
+            ComparedPortfolioView portfolio) {
 
         static ComparedFundView from(ComparedFund fund, boolean withPortfolio) {
             PlanDescription plan = fund.plan();
@@ -179,7 +186,7 @@ class ComparisonController {
                             plan.category().code(), plan.category().group(), plan.category().name()),
                     plan.benchmark(), plan.profile().plan(), plan.profile().option(), plan.planText(),
                     plan.optionText(), plan.ended(), ComparedNavView.from(fund.nav()),
-                    ComparedReturnsView.from(fund.returns()),
+                    ComparedReturnsView.from(fund.returns()), ComparedRiskView.from(fund.risk()),
                     withPortfolio ? ComparedPortfolioView.from(fund.portfolio(), fund.missing()) : null);
         }
     }
@@ -209,6 +216,30 @@ class ComparisonController {
     /** @param annualisedReturnPercent CAGR. Null for periods up to one year */
     record ComparedPeriodView(String period, LocalDate startDate, LocalDate endDate, String returnPercent,
             String annualisedReturnPercent, boolean includesLargeNavChange, Unavailable unavailableReason) {
+    }
+
+    /** From weekly returns and every NAV up to the last whole week. The metrics are those of RISK-1. */
+    record ComparedRiskView(Unavailable unavailableReason, List<ComparedRiskPeriodView> periods) {
+
+        static ComparedRiskView from(PlanRisk risk) {
+            return risk == null ? null : new ComparedRiskView(risk.unavailable(), risk.periods().stream()
+                    .map(period -> {
+                        MetricValue deviation = period.metric(RiskMetric.STANDARD_DEVIATION);
+                        return new ComparedRiskPeriodView(period.period().code(), period.start(), period.end(),
+                                text(deviation.value()), text(period.metric(RiskMetric.MAXIMUM_DRAWDOWN).value()),
+                                period.largeChange(), deviation.unavailable());
+                    }).toList());
+        }
+    }
+
+    /**
+     * @param standardDeviationPercent per year
+     * @param maximumDrawdownPercent   zero or below
+     * @param unavailableReason        why both are missing, or null
+     */
+    record ComparedRiskPeriodView(String period, LocalDate startDate, LocalDate endDate,
+            String standardDeviationPercent, String maximumDrawdownPercent, boolean includesLargeNavChange,
+            NoMetric unavailableReason) {
     }
 
     /**

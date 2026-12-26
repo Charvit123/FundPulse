@@ -34,6 +34,9 @@ public record PortfolioFigures(int lines, int linesWithoutWeight, int securities
     /** Changes when a rule for concentration, industries, overlap or portfolio changes changes a published figure. */
     public static final String METHODOLOGY = "PORT-2";
 
+    /** Below this, too many shares have no industry name for a statement about concentration or contribution. */
+    private static final BigDecimal MINIMUM_NAMED = new BigDecimal("0.95");
+
     private static final int TOP = 10;
     private static final Set<AssetClass> NOT_SECURITIES = EnumSet.of(AssetClass.CASH, AssetClass.DERIVATIVE);
     private static final Set<AssetClass> SHARES = EnumSet.of(AssetClass.EQUITY, AssetClass.FOREIGN_EQUITY);
@@ -92,6 +95,16 @@ public record PortfolioFigures(int lines, int linesWithoutWeight, int securities
                 .sorted(Comparator.comparing(Industry::weight).reversed()
                         .thenComparing(Industry::name, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
+    }
+
+    /**
+     * Whether industry names cover enough of the shares. The limit is in docs/FINANCIAL_CALCULATIONS.md.
+     *
+     * @param named weight of the shares whose industry is given
+     * @param all   weight of all shares
+     */
+    public static boolean areIndustriesComplete(BigDecimal named, BigDecimal all) {
+        return all.signum() > 0 && named.compareTo(all.multiply(MINIMUM_NAMED)) >= 0;
     }
 
     /** Equal for names that differ only in letter case or spaces. Empty for a missing name. */

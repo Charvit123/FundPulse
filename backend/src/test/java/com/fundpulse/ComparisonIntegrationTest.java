@@ -101,6 +101,10 @@ class ComparisonIntegrationTest {
                 .andExpect(jsonPath("$.data.funds[0].returns.periods[5].annualisedReturnPercent").value("11.1775"))
                 .andExpect(jsonPath("$.data.funds[1].returns.periods[5].unavailableReason")
                         .value("NOT_ENOUGH_HISTORY"))
+                // Two NAVs a year apart say nothing about risk.
+                .andExpect(jsonPath("$.data.funds[0].risk.periods[*].period", contains("1Y", "3Y", "5Y")))
+                .andExpect(jsonPath("$.data.funds[0].risk.periods[0].unavailableReason").value("TOO_MANY_GAPS"))
+                .andExpect(jsonPath("$.data.funds[0].risk.periods[0].standardDeviationPercent").value(nullValue()))
                 .andExpect(jsonPath("$.data.funds[0].portfolio.asOfDate").value("2026-11-30"))
                 .andExpect(jsonPath("$.data.funds[*].portfolio.overdue", contains(false, true)))
                 .andExpect(jsonPath("$.data.funds[0].portfolio.holdings").value(4))
@@ -238,8 +242,9 @@ class ComparisonIntegrationTest {
             "AUM | cannot have AUM: NO_APPROVED_SOURCE",
             "RETURNS,EXPENSE_RATIO | cannot have EXPENSE_RATIO: NO_APPROVED_SOURCE",
             "BENCHMARK_RETURNS | cannot have BENCHMARK_RETURNS: INDEX_DATA_NOT_LICENSED",
-            "RISK_METRICS | cannot have RISK_METRICS: NOT_BUILT",
-            "STARS | must be among OFFICIAL_NAV, RETURNS, PORTFOLIO, OVERLAP"})
+            "BENCHMARK_RISK | cannot have BENCHMARK_RISK: INDEX_DATA_NOT_LICENSED",
+            "RISK_ADJUSTED_RETURN | cannot have RISK_ADJUSTED_RETURN: NO_APPROVED_SOURCE",
+            "STARS | must be among OFFICIAL_NAV, RETURNS, RISK, PORTFOLIO, OVERLAP"})
     void refusesUnsupportedFieldsWithTheReason(String fields, String message) throws Exception {
         mvc.perform(get("/api/v1/funds/compare").param("schemeCodes", "DEMO-101,DEMO-401").param("fields", fields))
                 .andExpect(status().isBadRequest())
@@ -256,12 +261,14 @@ class ComparisonIntegrationTest {
                 .andExpect(jsonPath("$.data.overlaps[0].overlapPercent").value("90.0000"))
                 .andExpect(jsonPath("$.data.funds[0].officialNav").value(nullValue()))
                 .andExpect(jsonPath("$.data.funds[0].returns").value(nullValue()))
+                .andExpect(jsonPath("$.data.funds[0].risk").value(nullValue()))
                 .andExpect(jsonPath("$.data.funds[0].portfolio").value(nullValue()));
         mvc.perform(get("/api/v1/funds/compare?schemeCodes=DEMO-101,DEMO-102&fields=OFFICIAL_NAV"))
                 .andExpect(jsonPath("$.data.funds[0].officialNav.value").value("11"))
                 .andExpect(jsonPath("$.data.overlaps", empty()))
                 .andExpect(jsonPath("$.data.unsupportedFields[*].field",
-                        hasItems("AUM", "EXPENSE_RATIO", "BENCHMARK_RETURNS", "RISK_METRICS")));
+                        hasItems("AUM", "EXPENSE_RATIO", "BENCHMARK_RETURNS", "BENCHMARK_RISK",
+                                "RISK_ADJUSTED_RETURN")));
     }
 
     @Test

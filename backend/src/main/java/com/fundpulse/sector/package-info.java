@@ -1,8 +1,8 @@
-/** Sector weights, changes and estimated contribution. */
+/** Industry weights, their changes and concentration. The estimated contribution by industry belongs to inav. */
 @org.springframework.modulith.ApplicationModule(allowedDependencies = {
         "shared :: api",
-        "holdings :: api",
-        "marketdata :: api",
-        "inav :: api"
+        "sourcing :: api",
+        "fund :: api",
+        "holdings :: api"
 })
 package com.fundpulse.sector;

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fundpulse.inav.domain.EstimateJob;
 import com.fundpulse.inav.domain.EstimateJob.Result;
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -151,6 +152,34 @@ class IndicativeNavIntegrationTest {
                 .andExpect(jsonPath("$.data.missing[0].contributionPercent").value(nullValue()))
                 .andExpect(jsonPath("$.meta.demo").value(true))
                 .andExpect(jsonPath("$.meta.disclaimerCode").value("INAV_STANDARD"));
+    }
+
+    /** The bank has 50% and rose 1%. The unlisted 5% are software too, so 40 of its 45% have a price. */
+    @Test
+    void addsUpTheContributionsByIndustry() throws Exception {
+        industries("Banks", "Software", "software ");
+        job.run();
+        mvc.perform(get(CONTRIBUTIONS))
+                .andExpect(jsonPath("$.data.industriesComplete").value(true))
+                .andExpect(jsonPath("$.data.industries[*].name", contains("Banks", "Software")))
+                .andExpect(jsonPath("$.data.industries[*].weightPercent", contains("50.0000", "45.0000")))
+                .andExpect(jsonPath("$.data.industries[*].pricedWeightPercent", contains("50.0000", "40.0000")))
+                .andExpect(jsonPath("$.data.industries[*].contributionPercent",
+                        contains("0.50000000", "-0.20000000")))
+                // 40 of 45 is 89%, enough for an average.
+                .andExpect(jsonPath("$.data.industries[*].changePercent", contains("1.0000", "-0.5000")))
+                .andExpect(jsonPath("$.data.industries[*].unpricedHoldings", contains(0, 1)));
+    }
+
+    /** 5 of 95% without an industry are more than 5% of the shares. */
+    @Test
+    void givesNoIndustriesWhenTooManySharesHaveNone() throws Exception {
+        industries("Banks", "Software", null);
+        job.run();
+        mvc.perform(get(CONTRIBUTIONS))
+                .andExpect(jsonPath("$.data.contributions.length()").value(2))
+                .andExpect(jsonPath("$.data.industriesComplete").value(false))
+                .andExpect(jsonPath("$.data.industries", empty()));
     }
 
     @Test
@@ -417,6 +446,15 @@ class IndicativeNavIntegrationTest {
         mvc.perform(post(CONTRIBUTIONS)).andExpect(status().isForbidden());
         mvc.perform(get(FUND + "/history").param("date", "yesterday")).andExpect(status().isBadRequest());
         mvc.perform(post(FUND)).andExpect(status().isForbidden());
+    }
+
+    /** Of the shares with 50%, 40% and 5%. */
+    private void industries(String first, String second, String third) {
+        jdbc.sql("""
+                        UPDATE portfolio_holding SET industry = CASE weight WHEN 0.5 THEN :first WHEN 0.4 THEN :second
+                               ELSE :third END WHERE asset_class = 'EQUITY'
+                        """)
+                .param("first", first).param("second", second).param("third", third, Types.VARCHAR).update();
     }
 
     private void expectNoRupees(String address, String reason) throws Exception {

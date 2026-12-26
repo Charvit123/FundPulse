@@ -15,6 +15,7 @@ import com.fundpulse.inav.domain.IndicativeNavService.IndicativeNav;
 import com.fundpulse.inav.domain.IndicativeNavService.NoContributions;
 import com.fundpulse.inav.domain.IndicativeNavService.PlanContributions;
 import com.fundpulse.inav.domain.IndicativeNavService.PlanEstimate;
+import com.fundpulse.inav.domain.IndustryContributions;
 import com.fundpulse.inav.domain.StoredEstimate;
 import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.shared.api.ApiResponse;
@@ -241,10 +242,14 @@ class IndicativeNavController {
      * @param others            the shares with a price that are in neither top list
      * @param contributions     every share with a usable price, from the largest rise to the largest fall
      * @param missing           every share without one, the largest weight first
+     * @param industriesComplete whether at least 95% of the shares, by weight, have an industry. Otherwise industries is
+     *                          empty
+     * @param industries        the same contributions added up by industry, in the fund house's own words
      */
     record ContributionsView(EstimateView estimate, NoContributions unavailableReason, TotalsView totals,
             List<ContributionView> topPositive, List<ContributionView> topNegative, OthersView others,
-            List<ContributionView> contributions, List<ContributionView> missing) {
+            List<ContributionView> contributions, List<ContributionView> missing, boolean industriesComplete,
+            List<IndustryContributionView> industries) {
 
         static ContributionsView from(PlanContributions result, int top) {
             EstimateView estimate = EstimateView.from(result.plan());
@@ -252,12 +257,13 @@ class IndicativeNavController {
             Contributions parts = result.contributions();
             if (parts == null) {
                 return new ContributionsView(estimate, result.unavailable(), null, List.of(), List.of(), null,
-                        List.of(), missing);
+                        List.of(), missing, false, List.of());
             }
             Others others = parts.others(top);
             return new ContributionsView(estimate, null, TotalsView.from(parts), views(parts.topPositive(top)),
                     views(parts.topNegative(top)), new OthersView(others.holdings(), exactPercent(others.contribution())),
-                    views(parts.priced()), missing);
+                    views(parts.priced()), missing, result.industries().complete(),
+                    result.industries().industries().stream().map(IndustryContributionView::from).toList());
         }
 
         private static List<ContributionView> views(List<EstimatedHolding> holdings) {
@@ -303,6 +309,21 @@ class IndicativeNavController {
             return new ContributionView(holding.name(), holding.isin(), holding.symbol(), percent(holding.disclosed()),
                     percent(holding.weight()), text(holding.price()), holding.priceAt(), text(holding.previousClose()),
                     percent(holding.stockReturn()), exactPercent(holding.contribution()), holding.problem());
+        }
+    }
+
+    /**
+     * @param name                null for shares whose industry is not given
+     * @param weightPercent       at the previous close, of all its shares. 4 decimals, like pricedWeightPercent
+     * @param contributionPercent percentage points of the fund. Null when none of its shares has a usable price
+     * @param changePercent       average of its priced shares, or null when they are less than 85% of it by weight
+     */
+    record IndustryContributionView(String name, int pricedHoldings, int unpricedHoldings, String weightPercent,
+            String pricedWeightPercent, String contributionPercent, String changePercent) {
+
+        static IndustryContributionView from(IndustryContributions.Part part) {
+            return new IndustryContributionView(part.name(), part.priced(), part.unpriced(), percent(part.weight()),
+                    percent(part.pricedWeight()), exactPercent(part.contribution()), percent(part.averageReturn()));
         }
     }
 

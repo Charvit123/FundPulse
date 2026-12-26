@@ -45,12 +45,13 @@ public interface FundCatalog {
     /**
      * @param category  null when the fund has no known category
      * @param benchmark the stated benchmark, or null when it is unknown or may not be shown
+     * @param benchmarkId null like the benchmark
      * @param planText  the source's own words, or null
      * @param ended     whether a source says that the fund was closed or merged into another one
      * @param sources   every source of this description
      */
     record PlanDescription(PlanProfile profile, String name, String amcCode, String amcName, Category category,
-            String benchmark, String planText, String optionText, boolean ended, List<DataProvider> sources) {
+            String benchmark, Long benchmarkId, String planText, String optionText, boolean ended, List<DataProvider> sources) {
     }
 
     /** @param group null when the source gives none */

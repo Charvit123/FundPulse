@@ -130,23 +130,24 @@ public class EstimateRepository {
     private void insertHoldings(long estimateId, List<EstimatedHolding> holdings) {
         AtomicInteger position = new AtomicInteger();
         template.batchUpdate("""
-                INSERT INTO estimate_holding (estimate_id, position, name, isin, symbol, disclosed_weight, weight, price,
-                                              price_at, previous_close, stock_return, contribution, problem)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO estimate_holding (estimate_id, position, name, isin, symbol, industry, disclosed_weight,
+                                              weight, price, price_at, previous_close, stock_return, contribution, problem)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, holdings, BATCH_SIZE, (statement, holding) -> {
             statement.setLong(1, estimateId);
             statement.setInt(2, position.incrementAndGet());
             statement.setString(3, holding.name());
             statement.setString(4, holding.isin());
             statement.setString(5, holding.symbol());
-            statement.setBigDecimal(6, holding.disclosed());
-            statement.setBigDecimal(7, holding.weight());
-            statement.setBigDecimal(8, holding.price());
-            statement.setTimestamp(9, timestamp(holding.priceAt()));
-            statement.setBigDecimal(10, holding.previousClose());
-            statement.setBigDecimal(11, holding.stockReturn());
-            statement.setBigDecimal(12, holding.contribution());
-            statement.setString(13, name(holding.problem()));
+            statement.setString(6, holding.industry());
+            statement.setBigDecimal(7, holding.disclosed());
+            statement.setBigDecimal(8, holding.weight());
+            statement.setBigDecimal(9, holding.price());
+            statement.setTimestamp(10, timestamp(holding.priceAt()));
+            statement.setBigDecimal(11, holding.previousClose());
+            statement.setBigDecimal(12, holding.stockReturn());
+            statement.setBigDecimal(13, holding.contribution());
+            statement.setString(14, name(holding.problem()));
         });
     }
 
@@ -180,11 +181,10 @@ public class EstimateRepository {
         return jdbc.sql("SELECT * FROM estimate_holding WHERE estimate_id = :id ORDER BY position")
                 .param("id", estimateId)
                 .query((rs, row) -> new EstimatedHolding(rs.getString("name"), rs.getString("isin"),
-                        rs.getString("symbol"), rs.getBigDecimal("disclosed_weight"), rs.getBigDecimal("weight"),
-                        rs.getBigDecimal("price"),
-                        instant(rs, "price_at"), rs.getBigDecimal("previous_close"),
-                        rs.getBigDecimal("stock_return"), rs.getBigDecimal("contribution"),
-                        value(HoldingProblem.class, rs.getString("problem"))))
+                        rs.getString("symbol"), rs.getString("industry"), rs.getBigDecimal("disclosed_weight"),
+                        rs.getBigDecimal("weight"), rs.getBigDecimal("price"), instant(rs, "price_at"),
+                        rs.getBigDecimal("previous_close"), rs.getBigDecimal("stock_return"),
+                        rs.getBigDecimal("contribution"), value(HoldingProblem.class, rs.getString("problem"))))
                 .list();
     }
 

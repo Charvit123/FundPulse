@@ -63,14 +63,15 @@ public record Estimate(
     /**
      * One share.
      *
+     * @param industry     in the fund house's words, or null when the portfolio gives none
      * @param disclosed    weight as in the portfolio, or null when it gives none
      * @param weight       at the previous close, or null when the portfolio gives none
      * @param price        what was found, also when a problem kept it from being used. The same applies to its time,
      *                     the previous close and the return
      * @param contribution weight times return, or null with a problem
      */
-    public record EstimatedHolding(String name, String isin, String symbol, BigDecimal disclosed, BigDecimal weight,
-            BigDecimal price, Instant priceAt, BigDecimal previousClose, BigDecimal stockReturn, BigDecimal contribution,
+    public record EstimatedHolding(String name, String isin, String symbol, String industry, BigDecimal disclosed,
+            BigDecimal weight, BigDecimal price, Instant priceAt, BigDecimal previousClose, BigDecimal stockReturn, BigDecimal contribution,
             HoldingProblem problem) {
     }
 }

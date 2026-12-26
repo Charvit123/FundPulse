@@ -4,6 +4,8 @@ package com.fundpulse.comparison.domain;
 public enum ComparedField {
     OFFICIAL_NAV,
     RETURNS,
+    /** Standard deviation and maximum drawdown, from official NAVs only. */
+    RISK,
     /** Top holdings, industries and concentration. */
     PORTFOLIO,
     OVERLAP;
@@ -13,7 +15,10 @@ public enum ComparedField {
         AUM(Reason.NO_APPROVED_SOURCE),
         EXPENSE_RATIO(Reason.NO_APPROVED_SOURCE),
         BENCHMARK_RETURNS(Reason.INDEX_DATA_NOT_LICENSED),
-        RISK_METRICS(Reason.NOT_BUILT);
+        /** Alpha, beta and tracking error. */
+        BENCHMARK_RISK(Reason.INDEX_DATA_NOT_LICENSED),
+        /** Sharpe and Sortino ratio. */
+        RISK_ADJUSTED_RETURN(Reason.NO_APPROVED_SOURCE);
 
         private final Reason reason;
 
@@ -27,6 +32,6 @@ public enum ComparedField {
     }
 
     public enum Reason {
-        NO_APPROVED_SOURCE, INDEX_DATA_NOT_LICENSED, NOT_BUILT
+        NO_APPROVED_SOURCE, INDEX_DATA_NOT_LICENSED
     }
 }

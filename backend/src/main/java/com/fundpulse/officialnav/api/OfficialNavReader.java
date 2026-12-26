@@ -11,6 +11,9 @@ public interface OfficialNavReader {
     /** Every NAV of the plan, oldest first. */
     List<NavPoint> series(long planId);
 
+    /** NAVs between two days, oldest first. A plan without any is absent. */
+    Map<Long, List<NavPoint>> between(Collection<Long> planIds, LocalDate from, LocalDate to);
+
     /** NAVs up to a day, newest first. */
     List<NavPoint> newestFirst(long planId, LocalDate to, int limit, long offset);
 

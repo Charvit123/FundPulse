@@ -200,7 +200,7 @@ class ContributionsTest {
     private static Contributions withContribution(Estimate estimate, String contribution) {
         EstimatedHolding share = estimate.holdings().getFirst();
         return Contributions.of(estimate, List.of(new EstimatedHolding(share.name(), share.isin(), share.symbol(),
-                share.disclosed(), share.weight(), share.price(), share.priceAt(), share.previousClose(),
+                share.industry(), share.disclosed(), share.weight(), share.price(), share.priceAt(), share.previousClose(),
                 share.stockReturn(), new BigDecimal(contribution), null)));
     }
 

@@ -79,19 +79,23 @@ public class IndicativeNavService {
         Detail detail = detail(schemeCode);
         PlanEstimate plan = detail.plan();
         if (plan.unavailable() != null) {
-            return new PlanContributions(plan, NoContributions.ESTIMATE_UNAVAILABLE, null, List.of());
+            return new PlanContributions(plan, NoContributions.ESTIMATE_UNAVAILABLE, null,
+                    IndustryContributions.NONE, List.of());
         }
         List<EstimatedHolding> missing = Contributions.missing(detail.holdings());
         if (plan.stored().estimate().movement() == null) {
-            return new PlanContributions(plan, NoContributions.ESTIMATE_WITHHELD, null, missing);
+            return new PlanContributions(plan, NoContributions.ESTIMATE_WITHHELD, null,
+                    IndustryContributions.NONE, missing);
         }
         Contributions contributions = Contributions.of(plan.stored().estimate(), detail.holdings());
         if (!contributions.reconciles()) {
             log.error("The contributions of estimate {} differ from it by {}, and the tolerance is {}",
                     plan.stored().id(), contributions.difference(), contributions.tolerance());
-            return new PlanContributions(plan, NoContributions.NOT_RECONCILED, null, missing);
+            return new PlanContributions(plan, NoContributions.NOT_RECONCILED, null,
+                    IndustryContributions.NONE, missing);
         }
-        return new PlanContributions(plan, null, contributions, missing);
+        return new PlanContributions(plan, null, contributions, IndustryContributions.of(detail.holdings()),
+                missing);
     }
 
     /** The latest estimate of each plan, in the order of the codes. */
@@ -289,10 +293,11 @@ public class IndicativeNavService {
 
     /**
      * @param unavailable   null when there are contributions
+     * @param industries    empty without contributions, or when too few shares have an industry
      * @param missing       shares without a usable price, the largest weight first
      */
     public record PlanContributions(PlanEstimate plan, NoContributions unavailable, Contributions contributions,
-            List<EstimatedHolding> missing) {
+            IndustryContributions industries, List<EstimatedHolding> missing) {
     }
 
     /** @param day null when nothing is available and no day was asked for */

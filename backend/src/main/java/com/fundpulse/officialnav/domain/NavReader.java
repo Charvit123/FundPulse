@@ -36,6 +36,13 @@ class NavReader implements OfficialNavReader {
     }
 
     @Override
+    public Map<Long, List<NavPoint>> between(Collection<Long> planIds, LocalDate from, LocalDate to) {
+        Map<String, DataProvider> visible = visible();
+        return navs.between(planIds, visible.keySet(), from, to).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> points(entry.getValue(), visible)));
+    }
+
+    @Override
     public List<NavPoint> newestFirst(long planId, LocalDate to, int limit, long offset) {
         Map<String, DataProvider> visible = visible();
         return points(navs.history(planId, visible.keySet(), null, to, limit, offset), visible);

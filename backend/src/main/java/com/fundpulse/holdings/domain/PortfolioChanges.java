@@ -1,6 +1,7 @@
 package com.fundpulse.holdings.domain;
 
 import com.fundpulse.holdings.api.AssetClass;
+import com.fundpulse.holdings.api.Change;
 import com.fundpulse.holdings.api.PortfolioFigures;
 import com.fundpulse.marketdata.api.SecurityEvent;
 import com.fundpulse.marketdata.api.SecurityEvents;
@@ -44,20 +45,6 @@ public record PortfolioChanges(List<HoldingChange> holdings, List<Holding> earli
     private static final Set<AssetClass> NOT_SECURITIES = EnumSet.of(AssetClass.CASH, AssetClass.DERIVATIVE);
     /** Country, company and kind of security. Only the serial number and the check digit follow. */
     private static final int ISIN_WITHOUT_SERIAL = 9;
-
-    /** In the order in which they are shown. */
-    public enum Change {
-        /** Only in the later portfolio. */
-        NEW,
-        /** Only in the earlier portfolio. */
-        REMOVED,
-        INCREASED,
-        DECREASED,
-        /** Less than 0.01 percentage points. */
-        UNCHANGED,
-        /** In both, but a weight is not known. */
-        UNKNOWN
-    }
 
     /** Of the disclosed number of shares or units, which is not adjusted for splits and bonus issues. */
     public enum QuantityChange {

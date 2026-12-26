@@ -17,6 +17,10 @@ import com.fundpulse.performance.api.FundReturns.Compared;
 import com.fundpulse.performance.api.FundReturns.ComparedGrowth;
 import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
 import com.fundpulse.performance.api.FundReturns.PlanReturns;
+import com.fundpulse.risk.api.FundRisk;
+import com.fundpulse.risk.api.FundRisk.ComparedRisk;
+import com.fundpulse.risk.api.FundRisk.PlanRisk;
+import com.fundpulse.risk.api.RiskPeriod;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.sourcing.api.DataProvider;
 import java.time.Clock;
@@ -42,15 +46,17 @@ public class ComparisonService {
     private final FundCatalog catalog;
     private final OfficialNavReader navs;
     private final FundReturns returns;
+    private final FundRisk risk;
     private final DisclosedPortfolios portfolios;
     private final PortfolioOverlaps overlaps;
     private final Clock clock;
 
-    ComparisonService(FundCatalog catalog, OfficialNavReader navs, FundReturns returns, DisclosedPortfolios portfolios,
-            PortfolioOverlaps overlaps, Clock clock) {
+    ComparisonService(FundCatalog catalog, OfficialNavReader navs, FundReturns returns, FundRisk risk,
+            DisclosedPortfolios portfolios, PortfolioOverlaps overlaps, Clock clock) {
         this.catalog = catalog;
         this.navs = navs;
         this.returns = returns;
+        this.risk = risk;
         this.portfolios = portfolios;
         this.overlaps = overlaps;
         this.clock = clock;
@@ -65,6 +71,10 @@ public class ComparisonService {
         Compared compared = fields.contains(ComparedField.RETURNS) ? returns.compare(known.codes()) : null;
         Map<String, PlanReturns> returnsByCode = compared == null ? Map.of() : compared.plans().stream()
                 .collect(Collectors.toMap(PlanReturns::schemeCode, Function.identity()));
+        ComparedRisk measured = fields.contains(ComparedField.RISK)
+                ? risk.compare(known.codes(), List.of(RiskPeriod.values())) : null;
+        Map<String, PlanRisk> riskByCode = measured == null ? Map.of() : measured.plans().stream()
+                .collect(Collectors.toMap(plan -> plan.plan().schemeCode(), Function.identity()));
         boolean needsPortfolios = fields.contains(ComparedField.PORTFOLIO) || fields.contains(ComparedField.OVERLAP);
         Map<Long, DisclosedPortfolio> disclosed = needsPortfolios ? portfolios.latestBefore(known.plans().stream()
                 .map(plan -> plan.profile().schemeId()).collect(Collectors.toSet()), today.plusDays(1)) : Map.of();
@@ -72,7 +82,7 @@ public class ComparisonService {
         List<ComparedFund> funds = known.plans().stream().map(plan -> {
             DisclosedPortfolio portfolio = disclosed.get(plan.profile().schemeId());
             return new ComparedFund(plan, latestNavs.get(plan.profile().id()),
-                    returnsByCode.get(plan.profile().schemeCode()),
+                    returnsByCode.get(plan.profile().schemeCode()), riskByCode.get(plan.profile().schemeCode()),
                     portfolio == null ? null : portfolio(portfolio, today),
                     needsPortfolios && portfolio == null ? portfolios.whyMissing(plan.profile().amcId()) : null);
         }).toList();
@@ -84,6 +94,7 @@ public class ComparisonService {
                         known.plans().stream().flatMap(plan -> plan.sources().stream()),
                         latestNavs.values().stream().map(NavPoint::source),
                         compared == null ? Stream.<DataProvider>empty() : compared.sources().stream(),
+                        measured == null ? Stream.<DataProvider>empty() : measured.sources().stream(),
                         disclosed.values().stream().map(DisclosedPortfolio::source),
                         pairs.stream().flatMap(pair -> pair.sources().stream())).flatMap(Function.identity())));
     }
@@ -111,11 +122,13 @@ public class ComparisonService {
     /**
      * @param nav       the latest official NAV, or null when there is none or it was not asked for
      * @param returns   null when not asked for
+     * @param risk      null when not asked for
      * @param portfolio null when there is none or it was not asked for
      * @param missing   why there is no portfolio, or null
      */
     public record ComparedFund(
-            PlanDescription plan, NavPoint nav, PlanReturns returns, Portfolio portfolio, Missing missing) {
+            PlanDescription plan, NavPoint nav, PlanReturns returns, PlanRisk risk, Portfolio portfolio,
+            Missing missing) {
     }
 
     /**

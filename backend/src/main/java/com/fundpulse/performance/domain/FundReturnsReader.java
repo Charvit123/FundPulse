@@ -1,12 +1,13 @@
 package com.fundpulse.performance.domain;
 
 import com.fundpulse.performance.api.FundReturns;
+import com.fundpulse.performance.api.ReturnHistory;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** Offers the calculations of {@link PerformanceService} to other modules. */
 @Service
-class FundReturnsReader implements FundReturns {
+class FundReturnsReader implements FundReturns, ReturnHistory {
 
     private final PerformanceService service;
 
@@ -30,6 +31,11 @@ class FundReturnsReader implements FundReturns {
                 .map(plan -> new PlanGrowth(plan.plan().schemeCode(), plan.growth().unavailable(), plan.largeChange(),
                         plan.growth().points()))
                 .toList(), growth.sources());
+    }
+
+    @Override
+    public Histories histories(List<String> schemeCodes, int days) {
+        return service.histories(schemeCodes, days);
     }
 
     private static Result result(PeriodReturn result) {

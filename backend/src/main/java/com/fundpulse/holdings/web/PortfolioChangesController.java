@@ -1,6 +1,7 @@
 package com.fundpulse.holdings.web;
 
 import com.fundpulse.holdings.api.AssetClass;
+import com.fundpulse.holdings.api.Change;
 import com.fundpulse.holdings.api.PortfolioFigures;
 import com.fundpulse.holdings.domain.Disclosure;
 import com.fundpulse.holdings.domain.Holding;
@@ -8,7 +9,6 @@ import com.fundpulse.holdings.domain.PortfolioChangeService;
 import com.fundpulse.holdings.domain.PortfolioChangeService.Comparison;
 import com.fundpulse.holdings.domain.PortfolioChangeService.Unavailable;
 import com.fundpulse.holdings.domain.PortfolioChanges;
-import com.fundpulse.holdings.domain.PortfolioChanges.Change;
 import com.fundpulse.holdings.domain.PortfolioChanges.GroupChange;
 import com.fundpulse.holdings.domain.PortfolioChanges.HoldingChange;
 import com.fundpulse.holdings.domain.PortfolioChanges.QuantityChange;
