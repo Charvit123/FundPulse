@@ -173,6 +173,10 @@ No source is approved, as of 2026-12-26. The estimate needs the ex-dates of spli
 
 No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).
 
+## Fund size and expense ratio
+
+No source is approved for either, as of 2026-12-26, and no table holds them. AMFI's NAV file has neither. Fund houses publish both, under the same terms as their portfolio files, so the same written permission would have to cover them. Until then, the comparison lists them as not compared.
+
 ## Trading calendar
 
 Session times apply from 7 December 2026. Holidays for 2027 are from [NSE's circular](https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf). Muhurat trading on 29 October 2027 must be added once NSE announces its times. The 2028 list must be added in December 2027, and [OPERATIONS.md](OPERATIONS.md#holidays) says how. The operator's health page warns 45 days before the known holidays end. Dates before 7 December 2026 are not covered, so prices from before that day cannot be fetched.

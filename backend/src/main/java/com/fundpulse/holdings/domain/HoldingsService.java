@@ -3,6 +3,7 @@ package com.fundpulse.holdings.domain;
 import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.holdings.api.AssetClass;
+import com.fundpulse.holdings.api.DisclosedPortfolios;
 import com.fundpulse.holdings.persistence.HoldingsRepository;
 import com.fundpulse.marketdata.api.SecurityLookup;
 import com.fundpulse.shared.api.MarketTime;
@@ -34,8 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class HoldingsService {
 
-    /** A monthly portfolio should have been replaced after this. Assumption A-1 in PRODUCT_REQUIREMENTS.md. */
-    private static final int REPLACED_WITHIN_DAYS = 45;
     private static final Set<AssetClass> SHARES = EnumSet.of(AssetClass.EQUITY, AssetClass.FOREIGN_EQUITY);
 
     private final SchemePlans plans;
@@ -78,7 +77,7 @@ public class HoldingsService {
         }
         long age = ChronoUnit.DAYS.between(disclosure.asOf(), today);
         return new Portfolio(disclosure, null, latest, age,
-                disclosure.asOf().equals(latest) && age > REPLACED_WITHIN_DAYS, lines,
+                disclosure.asOf().equals(latest) && age > DisclosedPortfolios.REPLACED_WITHIN_DAYS, lines,
                 provider.allows(UsageRight.DERIVE, today) ? summary(holdings) : null, sources);
     }
 

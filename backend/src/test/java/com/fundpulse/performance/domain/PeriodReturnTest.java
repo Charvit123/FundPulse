@@ -4,6 +4,7 @@ import static com.fundpulse.performance.domain.NavPoints.navs;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fundpulse.officialnav.api.NavPoint;
+import com.fundpulse.performance.api.Unavailable;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;

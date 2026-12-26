@@ -304,7 +304,7 @@ class EquityMethodTest {
     }
 
     private void assertProblem(String isin, HoldingProblem expected, Quote quote) {
-        DisclosedHolding holding = new DisclosedHolding("B", isin, AssetClass.EQUITY, new BigDecimal("0.10"));
+        DisclosedHolding holding = new DisclosedHolding("B", isin, AssetClass.EQUITY, null, new BigDecimal("0.10"));
         holdings.add(holding);
         if (quote == null) {
             quotes.remove("B");
@@ -321,7 +321,7 @@ class EquityMethodTest {
     }
 
     private void share(String isin, String weight, String previousClose, String price) {
-        holdings.add(new DisclosedHolding(isin, isin, AssetClass.EQUITY,
+        holdings.add(new DisclosedHolding(isin, isin, AssetClass.EQUITY, null,
                 weight == null ? null : new BigDecimal(weight)));
         quotes.put(isin, quote(previousClose, price, PRICE_TIME, false));
     }
@@ -331,7 +331,7 @@ class EquityMethodTest {
     }
 
     private void hold(String name, AssetClass type, String weight) {
-        holdings.add(new DisclosedHolding(name, name, type, new BigDecimal(weight)));
+        holdings.add(new DisclosedHolding(name, name, type, null, new BigDecimal(weight)));
     }
 
     private void closes(String... isinsAndCloses) {

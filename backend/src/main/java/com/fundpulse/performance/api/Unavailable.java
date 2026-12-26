@@ -1,4 +1,4 @@
-package com.fundpulse.performance.domain;
+package com.fundpulse.performance.api;
 
 /** Why a return is not shown. */
 public enum Unavailable {

@@ -97,7 +97,7 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `risk` | Risk metrics and concentration | `performance`, `officialnav`, `holdings`, `marketdata` |
 | `overlap` | Stock overlap between funds | `fund`, `holdings` |
 | `sector` | Sector weights, changes, estimated contribution | `holdings`, `marketdata`, `inav` |
-| `comparison` | Aligned view of two to five funds | `fund`, `officialnav`, `performance`, `risk`, `holdings` |
+| `comparison` | Aligned view of two to five funds | `fund`, `officialnav`, `performance`, `risk`, `holdings`, `overlap`, `sourcing` |
 | `marketoverview` | Dashboard and category summaries | `fund`, `performance`, `inav`, `sector`, `calendar`, `sourcing` |
 | `ingestion` | Jobs, raw files, validation, quarantine, adapters | `fund`, `officialnav`, `marketdata`, `holdings`, `calendar`, `sourcing` |
 | `admin` | Admin users, login, audit log, operator endpoints | `ingestion`, `sourcing`, `inav`, `reconciliation`, `holdings`, `marketdata`, `fund` |

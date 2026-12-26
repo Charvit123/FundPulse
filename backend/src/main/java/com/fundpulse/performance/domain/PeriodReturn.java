@@ -1,6 +1,7 @@
 package com.fundpulse.performance.domain;
 
 import com.fundpulse.officialnav.api.NavPoint;
+import com.fundpulse.performance.api.Unavailable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -62,8 +63,12 @@ public record PeriodReturn(
                 ReturnMath.percent(ReturnMath.absolute(start.value(), end.value())),
                 period.isAnnualised(endDate, firstNavDate)
                         ? ReturnMath.percent(ReturnMath.annualised(start.value(), end.value(), days)) : null,
-                largeChanges.stream().anyMatch(day -> day.isAfter(start.date()) && !day.isAfter(end.date())),
+                hasLargeChange(largeChanges, start.date(), end.date()),
                 null);
+    }
+
+    static boolean hasLargeChange(List<LocalDate> largeChanges, LocalDate start, LocalDate end) {
+        return largeChanges.stream().anyMatch(day -> day.isAfter(start) && !day.isAfter(end));
     }
 
     static boolean isTooFar(NavPoint nav, LocalDate day) {

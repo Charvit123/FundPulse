@@ -134,7 +134,7 @@ class ContributionsTest {
     @Test
     void listsMissingSharesByWeightAndThoseWithoutOneLast() {
         share("A", "0.90", "100", "101");
-        holdings.add(new DisclosedHolding("No weight", "X", AssetClass.EQUITY, null));
+        holdings.add(new DisclosedHolding("No weight", "X", AssetClass.EQUITY, null, null));
         hold("Small", AssetClass.EQUITY, "0.04");
         hold("Large", AssetClass.EQUITY, "0.06");
         Estimate estimate = estimate();
@@ -218,7 +218,7 @@ class ContributionsTest {
     }
 
     private void hold(String name, AssetClass type, String weight) {
-        holdings.add(new DisclosedHolding(name, name, type, new BigDecimal(weight)));
+        holdings.add(new DisclosedHolding(name, name, type, null, new BigDecimal(weight)));
     }
 
     private Estimate estimate() {

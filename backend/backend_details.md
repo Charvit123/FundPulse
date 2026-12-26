@@ -333,3 +333,36 @@ The packaged application was also run on a temporary database with an invented f
 - The contributions share every limit of the estimate, whose accuracy has not been measured.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Fund comparison (Module 13)
+
+**Functional**
+
+- A new public address compares two to five plans: AMC, category, stated benchmark, official NAV, returns up to one common date, the latest disclosed portfolio with its largest holdings, concentration and industries, and the stock overlap of each pair. A second one gives the growth of 100 from a common start.
+- Warnings say when categories, benchmarks, plans, options, NAV dates, periods, portfolio dates or industry names differ, and when something could not be checked because it is not known.
+- Repeated codes, fewer than two, more than five, and fields that are not supported are refused with the reason. An unknown code is reported while the others are compared.
+- AUM, expense ratio, benchmark returns and risk metrics are listed as not supported. **There is no real data to compare yet.**
+
+**Technical**
+
+- `comparison` module: `ComparisonService` collects, `ComparisonWarning` and `PortfolioFigures` decide and calculate, `ComparisonController` answers. It now may use `sourcing` and `overlap`.
+- `overlap.api.PairOverlap` is the calculation, ready for the Stock Overlap page.
+- New interfaces for other modules: `FundReturns` in `performance.api`, `FundCatalog` in `fund.api`. `Unavailable` moved from `performance.domain` to `performance.api`. `DisclosedPortfolios` also gives the industry and the reason for a missing portfolio.
+- API: two new `GET` endpoints, see `docs/API_DOCUMENTATION.md`. Nothing existing changed. No migration.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B verify` ran 493 tests, and all passed. 38 are new: from the tables to the API with invalid, repeated, unknown and hidden codes, too few and too many, and unsupported fields, and hand-calculated cases for growth, overlap and concentration. In an earlier run 2 of the new tests failed. One expected a wrong yearly return, which a separate calculation with 50 digits showed (11.1775%), and one read a benchmark that the test itself had changed behind Hibernate. The tests were corrected.
+
+The packaged application was also run on a temporary database with five invented funds and up to 5.8 years of NAVs. The first comparison of five took 0.3 seconds. This is not a load test.
+
+**Decisions**
+
+- Unsupported fields are an error only when asked for with `fields`. Otherwise they are listed with the reason, so that the page can say why they are missing.
+- Unknown codes do not fail the request, because a shared link should survive a fund that disappears.
+- Overlap and concentration have their own method version, `PORT-1`.
+
+**Limits and follow-up**
+
+- Industries of different fund houses are joined only by equal names. A common classification needs a source with confirmed usage terms.
+- Swagger names response types by their short class name, so two older types called `PlanView` still share one entry there. The answers are not affected.
+
+**Credentials:** none needed.

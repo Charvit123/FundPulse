@@ -204,6 +204,58 @@ Each holding has:
 
 The days with a portfolio, newest first, as `disclosure` objects. `page` and `size` (1 to 100, default 25).
 
+## Fund comparison
+
+Two to five plans side by side, on the same dates. Methods: `PERF-1` and `PORT-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). There is no score, order or best value, and the answer says nothing about what suits a person. Cached for 60 seconds.
+
+### `GET /api/v1/funds/compare?schemeCodes=100001,100002`
+
+| Parameter | Meaning |
+|---|---|
+| `schemeCodes` | 2 to 5 different scheme codes, comma-separated |
+| `fields` | `OFFICIAL_NAV`, `RETURNS`, `PORTFOLIO`, `OVERLAP`, comma-separated. All when left out. A part that was not asked for is `null` |
+
+| Situation | Answer |
+|---|---|
+| Fewer than 2 or more than 5 codes, a repeated code, a code that is not valid | 400 |
+| A field that is not supported or not known | 400 with the reason, for example `cannot have AUM: NO_APPROVED_SOURCE` |
+| Some codes are not known | 200. They are in `unknownSchemeCodes`, and the others are compared |
+| No code is known | 404 |
+
+| Field of `data` | Meaning |
+|---|---|
+| `fields`, `returnsMethodologyVersion`, `portfolioMethodologyVersion` | What was compared, and how |
+| `returnsEndDate` | The end of all returns. `null` without any |
+| `warnings` | See below. They must be shown |
+| `funds` | In the order of the request |
+| `overlaps` | One for each pair |
+| `unsupportedFields` | `AUM` and `EXPENSE_RATIO` (`NO_APPROVED_SOURCE`), `BENCHMARK_RETURNS` (`INDEX_DATA_NOT_LICENSED`), `RISK_METRICS` (`NOT_BUILT`) |
+
+Each fund has `schemeCode`, `name`, `amc`, `category`, `benchmark` (the stated name), `plan`, `option`, `planText`, `optionText`, `ended` (closed or merged), and:
+
+| Field | Meaning |
+|---|---|
+| `officialNav` | `navDate` and `value` in rupees, exactly as published. `null` when there is none |
+| `returns` | `firstNavDate`, `unavailableReason`, and `periods` from `1W` to `10Y` with `startDate`, `endDate`, `returnPercent`, `annualisedReturnPercent`, `includesLargeNavChange` and `unavailableReason`, as in [historical performance](#historical-performance) |
+| `portfolio` | `asOfDate`, `ageDays`, `overdue`, `holdings` (lines), `holdingsWithoutWeight`, `securities`, `largestPercent`, `topTenPercent`, `equityWithoutIsinPercent`, `topHoldings` (up to 10) and `industries`. Without a portfolio, `unavailableReason` as in [disclosed holdings](#disclosed-holdings) |
+
+Each overlap has `firstSchemeCode`, `secondSchemeCode`, `overlapPercent`, `unavailableReason` (`NO_PORTFOLIO` or `NO_SHARES`), `sameFund`, `commonStocks`, `commonStocksWithoutWeight`, and `largestCommonStocks` (up to 10) with `name`, `isin`, `firstWeightPercent` and `secondWeightPercent`.
+
+| Warning | Meaning |
+|---|---|
+| `DIFFERENT_CATEGORIES`, `DIFFERENT_BENCHMARKS`, `DIFFERENT_PLANS`, `DIFFERENT_OPTIONS` | Known values differ |
+| `UNKNOWN_DETAILS` | One of these is not known for at least one fund |
+| `DIFFERENT_NAV_DATES` | The latest official NAVs are from different days |
+| `DIFFERENT_RETURN_DATES` | For at least one period, the NAVs used are from different days |
+| `DIFFERENT_HISTORY` | At least one period has a return for only some funds |
+| `DIFFERENT_PORTFOLIO_DATES` | The portfolios are from different days |
+| `DIFFERENT_INDUSTRY_NAMES` | The industries come from different fund houses, whose names need not match |
+| `SAME_FUND` | Two of the plans belong to one fund |
+
+### `GET /api/v1/funds/compare/growth?schemeCodes=100001,100002&period=MAX`
+
+`schemeCodes` as above. `period` is `1Y`, `3Y`, `5Y` or `MAX` (default, the longest period that all share). Returns `methodologyVersion`, `period`, `startDate`, `endDate`, and `plans` with `schemeCode`, `unavailableReason`, `includesLargeNavChange` and `points`. Each point has `navDate` and `value`, oldest first, starting at `100.0000`. Unknown codes are left out.
+
 ## Indicative NAV
 
 > Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.

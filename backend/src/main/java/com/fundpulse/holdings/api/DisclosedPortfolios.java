@@ -10,17 +10,32 @@ import java.util.Map;
 /** Reads disclosed portfolios for calculations. */
 public interface DisclosedPortfolios {
 
+    /** A monthly portfolio should have been replaced after this. Assumption A-1 in PRODUCT_REQUIREMENTS.md. */
+    int REPLACED_WITHIN_DAYS = 45;
+
     /**
      * The latest portfolio of each scheme that was held before a day, from sources whose data may be shown and used in
      * calculations. A scheme without one is absent.
      */
     Map<Long, DisclosedPortfolio> latestBefore(Collection<Long> schemeIds, LocalDate day);
 
+    /** Why {@link #latestBefore} has no portfolio for a scheme. */
+    Missing whyMissing(long amcId);
+
+    enum Missing {
+        /** FundPulse has no source for this fund house. */
+        AMC_NOT_COVERED,
+        /** There is a source, but its data may not be shown or used in calculations. */
+        NOT_PERMITTED,
+        /** The fund house is covered, but no portfolio of this fund was stored. */
+        NOT_RECEIVED
+    }
+
     /** @param asOf the day the portfolio was held */
     record DisclosedPortfolio(long id, LocalDate asOf, DataProvider source, List<DisclosedHolding> holdings) {
     }
 
     /** {@link HoldingRecord} explains the fields. Everything can be null, but a missing weight is never zero. */
-    record DisclosedHolding(String name, String isin, AssetClass assetClass, BigDecimal weight) {
+    record DisclosedHolding(String name, String isin, AssetClass assetClass, String industry, BigDecimal weight) {
     }
 }

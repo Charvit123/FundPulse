@@ -15,6 +15,7 @@ import com.fundpulse.fund.persistence.SourcedEntity;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -69,6 +71,20 @@ public class FundMasterService {
                         "No fund with the scheme code " + schemeCode + " is available."));
         Fund fund = fund(scheme, plans.findVisible(List.of(scheme.getId()), visible.keySet()), visible);
         return new Sourced<>(fund, sourcesOf(fund.rows(), visible));
+    }
+
+    /** Each scheme code with its fund and only its own plan. Codes that may not be shown are left out. */
+    public Map<String, Sourced<Fund>> funds(Collection<String> schemeCodes) {
+        Map<String, DataProvider> visible = visibleProviders();
+        Map<Long, Scheme> found = schemes
+                .findAll(SchemeFilters.hasCode(schemeCodes, visible.keySet()), Pageable.unpaged()).stream()
+                .collect(Collectors.toMap(Scheme::getId, Function.identity()));
+        return plans.findVisible(found.keySet(), visible.keySet()).stream()
+                .filter(plan -> schemeCodes.contains(plan.getSchemeCode()))
+                .collect(Collectors.toMap(SchemePlan::getSchemeCode, plan -> {
+                    Fund fund = fund(found.get(plan.getScheme().getId()), List.of(plan), visible);
+                    return new Sourced<>(fund, sourcesOf(fund.rows(), visible));
+                }));
     }
 
     public Sourced<List<AmcSummary>> amcs() {

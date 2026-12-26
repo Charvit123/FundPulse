@@ -4,6 +4,8 @@ import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.officialnav.api.NavPoint;
 import com.fundpulse.officialnav.api.OfficialNavReader;
+import com.fundpulse.performance.api.FundReturns.GrowthPeriod;
+import com.fundpulse.performance.api.Unavailable;
 import com.fundpulse.performance.domain.RollingReturns.Window;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.shared.api.ResourceNotFoundException;
@@ -16,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -106,13 +109,55 @@ public class PerformanceService {
         return new Daily(days, navs.count(plan.id(), from, to), sources(days.stream().map(DailyReturn::nav)));
     }
 
+    /** What 100 rupees at a common start would have become in each plan, up to one common end date. */
+    public Growth growth(List<String> schemeCodes, GrowthPeriod period) {
+        List<String> codes = schemeCodes.stream().distinct().toList();
+        Map<String, PlanProfile> found = plans.findVisible(codes);
+        List<PlanProfile> profiles = codes.stream().map(code -> known(code, found.get(code))).toList();
+        List<Long> ids = profiles.stream().filter(plan -> unsuitable(plan) == null).map(PlanProfile::id).toList();
+        Map<Long, NavPoint> latest = latest(ids);
+        LocalDate end = commonEnd(latest.values());
+        LocalDate start = end == null ? null : growthStart(end, period, latest, navs.firstDates(ids));
+        Map<Long, List<LocalDate>> largeChanges = navs.largeChanges(ids);
+
+        List<DataProvider> sources = new ArrayList<>();
+        List<PlanGrowth> results = profiles.stream().map(plan -> {
+            Unavailable unavailable = unsuitable(plan);
+            List<NavPoint> series = unavailable == null ? navs.series(plan.id()) : List.of();
+            if (unavailable == null) {
+                unavailable = series.isEmpty() ? Unavailable.NO_NAV : permission(series);
+            }
+            GrowthOf100 growth = unavailable != null ? GrowthOf100.without(unavailable)
+                    : GrowthOf100.calculate(series, start, end);
+            if (growth.unavailable() == null) {
+                sources.addAll(sources(series.stream()));
+            }
+            return new PlanGrowth(plan, growth, growth.unavailable() == null && PeriodReturn.hasLargeChange(
+                    largeChanges.getOrDefault(plan.id(), List.of()), growth.points().getFirst().day(),
+                    growth.points().getLast().day()));
+        }).toList();
+        return new Growth(start, end, results, sources.stream().distinct().toList());
+    }
+
+    /** For the longest shared period, the first day on which every up-to-date plan had a NAV. */
+    private static LocalDate growthStart(LocalDate end, GrowthPeriod period, Map<Long, NavPoint> latest,
+            Map<Long, LocalDate> firstDates) {
+        if (period.length() != null) {
+            return end.minus(period.length());
+        }
+        return latest.entrySet().stream()
+                .filter(plan -> !PeriodReturn.isTooFar(plan.getValue(), end))
+                .map(plan -> firstDates.get(plan.getKey()))
+                // A plan that has only just started must not reduce everything to one day.
+                .filter(first -> first.isBefore(end))
+                .max(Comparator.naturalOrder())
+                .orElse(end);
+    }
+
     private Returns returns(List<PlanProfile> profiles, List<ReturnPeriod> periods) {
         List<Long> ids = profiles.stream().filter(plan -> unsuitable(plan) == null).map(PlanProfile::id).toList();
         LocalDate today = MarketTime.dateOf(clock.instant());
-        LocalDate end = commonEnd(navs.onOrBefore(ids, List.of(today)).values().stream()
-                .map(byDay -> byDay.get(today))
-                .filter(nav -> permission(List.of(nav)) == null)
-                .toList());
+        LocalDate end = commonEnd(latest(ids).values());
         Map<Long, LocalDate> firstDates = navs.firstDates(ids);
         Map<Long, Map<LocalDate, NavPoint>> found = navs.onOrBefore(ids, days(end == null ? today : end, periods,
                 firstDates.values()));
@@ -132,6 +177,19 @@ public class PerformanceService {
                 .flatMap(result -> result.periods().stream())
                 .flatMap(period -> Stream.of(period.start(), period.end()))
                 .filter(Objects::nonNull)));
+    }
+
+    /** The latest NAV of each plan that has one and allows calculations. */
+    private Map<Long, NavPoint> latest(List<Long> ids) {
+        LocalDate today = MarketTime.dateOf(clock.instant());
+        Map<Long, NavPoint> latest = new HashMap<>();
+        navs.onOrBefore(ids, List.of(today)).forEach((id, byDay) -> {
+            NavPoint nav = byDay.get(today);
+            if (permission(List.of(nav)) == null) {
+                latest.put(id, nav);
+            }
+        });
+        return latest;
     }
 
     /**
@@ -234,6 +292,13 @@ public class PerformanceService {
     /** @param endDate null when no plan has a usable NAV */
     public record Returns(
             LocalDate endDate, List<PlanReturns> plans, Set<Warning> warnings, List<DataProvider> sources) {
+    }
+
+    public record PlanGrowth(PlanProfile plan, GrowthOf100 growth, boolean largeChange) {
+    }
+
+    /** @param startDate null, like the end date, when no plan has a usable NAV */
+    public record Growth(LocalDate startDate, LocalDate endDate, List<PlanGrowth> plans, List<DataProvider> sources) {
     }
 
     /**

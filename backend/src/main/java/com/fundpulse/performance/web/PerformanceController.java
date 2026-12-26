@@ -1,6 +1,8 @@
 package com.fundpulse.performance.web;
 
 import com.fundpulse.officialnav.api.NavPoint;
+import com.fundpulse.performance.api.FundReturns;
+import com.fundpulse.performance.api.Unavailable;
 import com.fundpulse.performance.domain.PerformanceService;
 import com.fundpulse.performance.domain.PerformanceService.Daily;
 import com.fundpulse.performance.domain.PerformanceService.DailyReturn;
@@ -11,7 +13,6 @@ import com.fundpulse.performance.domain.PerformanceService.Warning;
 import com.fundpulse.performance.domain.PeriodReturn;
 import com.fundpulse.performance.domain.RollingReturns;
 import com.fundpulse.performance.domain.RollingReturns.Window;
-import com.fundpulse.performance.domain.Unavailable;
 import com.fundpulse.shared.api.ApiResponse;
 import com.fundpulse.shared.api.ApiResponse.Meta;
 import com.fundpulse.shared.api.InvalidInputException;
@@ -49,7 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 class PerformanceController {
 
     /** Changes when a formula or rule in docs/FINANCIAL_CALCULATIONS.md changes a published figure. */
-    private static final String METHODOLOGY = "PERF-1";
+    private static final String METHODOLOGY = FundReturns.METHODOLOGY;
     private static final String DISCLAIMER = "PAST_PERFORMANCE";
     private static final String CODE = "[A-Z0-9-]{1,20}";
     private static final String CODE_MESSAGE = "must be a scheme code";

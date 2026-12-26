@@ -6,6 +6,7 @@ How each published figure is calculated. Code must follow this page, and a chang
 |---|---|---|
 | Change of a stock price | | Built. See the end of this page |
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
+| Concentration, industries and overlap | `PORT-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured, not released for real data |
 | Risk metrics | | Not defined |
 
@@ -87,6 +88,10 @@ When data exists, the comparison must use the Total Return Index of the stated b
 
 The across-funds list gives a warning when results are not like-for-like: different categories, Direct mixed with Regular plans, or NAVs from different days. It leaves out "1D" and "since the first NAV", because the second starts on a different day for each fund. It is sorted by name, never by return.
 
+The comparison of two to five funds uses the same returns with one end date, the latest day that every up-to-date fund has reached. An unknown category, benchmark, plan or option never counts as "different". It gives a warning of its own, that it could not be checked.
+
+**Growth of 100:** each NAV `N` as `N / S × 100`, where `S` is the fund's NAV at the common start, found with the rule of section 3. It is rounded once, half to even to 4 decimals. "Longest shared" starts on the first day on which every up-to-date fund had a NAV. A fund that started on the end date itself does not shorten it. NAVs of 3 and 10 give 100.0000 and 333.3333 (`GrowthOf100Test`). A gap in the NAVs is a gap in the line, and nothing is filled in.
+
 ## 8. Precision and worked examples
 
 Division uses `BigDecimal` with 16 digits. `BigDecimal` has no fractional powers, so CAGR uses one double-precision power, which tests compare with 50-digit results. Rounding happens once, at the end: 4 decimals of a percentage, half to even. Pages show 2 decimals, rounded half away from zero from those 4.
@@ -116,6 +121,34 @@ All values are invented. Each example is a unit test in `ReturnMathTest`, `Perio
 - "1D" means the change from the previous published NAV. If a trading day's NAV is missing, it covers more than one trading day. The dates show it.
 - A changed face value or unit split is not adjusted, only marked by the 20% rule. Smaller ones are not noticed.
 - Whether publishing returns needs a registration, or a certain format, is not settled. SEBI's [circular of 15 March 2017](https://www.sebi.gov.in/sebi_data/attachdocs/1489580582241.pdf) has rules for performance advertisements by mutual funds. It needs qualified review before launch.
+
+# Portfolio figures, `PORT-1`
+
+Used by the fund comparison, on the latest disclosed portfolio of each fund. Weights are percent of net assets on the portfolio's own day, as disclosed. They are never adjusted to 100% or moved to today's prices.
+
+| Figure | Rule |
+|---|---|
+| Position | Lines with the same ISIN added up. Lines without an ISIN are never joined by name. Cash and derivatives are not positions, and neither is a total of zero or less |
+| Largest holding | The largest position |
+| 10 largest together | The sum of the ten largest positions, or of all when there are fewer |
+| Industry | Sum of the weights of Indian and foreign shares with the same industry name in the file, apart from letter case and spaces. Between funds, rows are joined by the same rule only |
+| Overlap of two funds | For each ISIN of an Indian share that both hold, the smaller of its two weights, added up |
+
+- **A missing weight is never zero.** Lines without one are left out and counted. A common share with a missing weight is counted beside the overlap.
+- Overlap needs an ISIN. The weight of Indian shares without a valid one is shown, because the true overlap can be higher by up to that much.
+- Two equal portfolios overlap by the weight of their shares, not by 100%, because cash and debt do not count.
+- If one of the portfolios has no Indian shares with an ISIN, there is no percentage. It is not 0%.
+- Portfolios of different days are compared with a warning.
+
+| Case | By hand | Result |
+|---|---|---|
+| Shares A, B, C with 8, 5 and 3%, against B, A, D with 7, 2 and 9% | A: min(8, 2) = 2. B: min(5, 7) = 5 | **7%** |
+| The same portfolio twice, 60% and 30% in shares, 10% cash | 60 + 30 | **90%** |
+| One share in two lines of 3% and 4%, against 10% | min(3 + 4, 10) | **7%** |
+
+These are tests in `PairOverlapTest`. Concentration and industries are tested in `PortfolioFiguresTest`.
+
+**Decided here:** cash and derivatives are left out of the largest holdings, because "TREPS" as the largest holding says nothing about concentration. The Herfindahl index is not calculated, because it needs all weights and says little to most readers. Industries are the fund houses' own words, because no sector classification with confirmed usage terms was found.
 
 # Indicative NAV, `EQ-1`
 

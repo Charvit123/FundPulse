@@ -33,10 +33,7 @@ class PortfolioReader implements DisclosedPortfolios {
 
     @Override
     public Map<Long, DisclosedPortfolio> latestBefore(Collection<Long> schemeIds, LocalDate day) {
-        LocalDate today = MarketTime.dateOf(clock.instant());
-        Map<String, DataProvider> usable = providers.displayable().stream()
-                .filter(provider -> provider.allows(UsageRight.DERIVE, today))
-                .collect(Collectors.toMap(DataProvider::code, Function.identity()));
+        Map<String, DataProvider> usable = usable();
         Map<Long, Disclosure> latest = repository.latestBefore(schemeIds, day, usable.keySet());
         Map<Long, List<Holding>> holdings =
                 repository.holdingsOf(latest.values().stream().map(Disclosure::id).toList());
@@ -44,7 +41,21 @@ class PortfolioReader implements DisclosedPortfolios {
         latest.forEach((scheme, disclosure) -> portfolios.put(scheme, new DisclosedPortfolio(disclosure.id(),
                 disclosure.asOf(), usable.get(disclosure.providerCode()),
                 holdings.getOrDefault(disclosure.id(), List.of()).stream().map(line -> new DisclosedHolding(
-                        line.name(), line.isin(), line.assetClass(), line.weight())).toList())));
+                        line.name(), line.isin(), line.assetClass(), line.industry(), line.weight())).toList())));
         return portfolios;
+    }
+
+    @Override
+    public Missing whyMissing(long amcId) {
+        return repository.sourceOfAmc(amcId)
+                .map(source -> usable().containsKey(source) ? Missing.NOT_RECEIVED : Missing.NOT_PERMITTED)
+                .orElse(Missing.AMC_NOT_COVERED);
+    }
+
+    private Map<String, DataProvider> usable() {
+        LocalDate today = MarketTime.dateOf(clock.instant());
+        return providers.displayable().stream()
+                .filter(provider -> provider.allows(UsageRight.DERIVE, today))
+                .collect(Collectors.toMap(DataProvider::code, Function.identity()));
     }
 }
