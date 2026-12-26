@@ -29,7 +29,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Reads stored estimates, and applies them to the official NAV of a plan. It never changes an official NAV. */
@@ -40,6 +43,8 @@ public class IndicativeNavService {
     /** An estimate is stale when no newer one came for this long, on top of the delay of the prices. */
     private static final Duration TOLERANCE = Duration.ofMinutes(15);
     private static final int NAV_DECIMALS = 4;
+
+    private static final Logger log = LoggerFactory.getLogger(IndicativeNavService.class);
 
     private final SchemePlans plans;
     private final EstimateRepository estimates;
@@ -59,9 +64,34 @@ public class IndicativeNavService {
     }
 
     /** The latest estimate of one plan, with the shares behind it. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Detail detail(String schemeCode) {
         PlanEstimate plan = latest(List.of(schemeCode)).getFirst();
         return new Detail(plan, plan.unavailable() == null ? estimates.holdings(plan.stored().id()) : List.of());
+    }
+
+    /**
+     * The parts of the latest estimate of one plan. One snapshot of the database is used, because a new estimate
+     * deletes the shares of the one before.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PlanContributions contributions(String schemeCode) {
+        Detail detail = detail(schemeCode);
+        PlanEstimate plan = detail.plan();
+        if (plan.unavailable() != null) {
+            return new PlanContributions(plan, NoContributions.ESTIMATE_UNAVAILABLE, null, List.of());
+        }
+        List<EstimatedHolding> missing = Contributions.missing(detail.holdings());
+        if (plan.stored().estimate().movement() == null) {
+            return new PlanContributions(plan, NoContributions.ESTIMATE_WITHHELD, null, missing);
+        }
+        Contributions contributions = Contributions.of(plan.stored().estimate(), detail.holdings());
+        if (!contributions.reconciles()) {
+            log.error("The contributions of estimate {} differ from it by {}, and the tolerance is {}",
+                    plan.stored().id(), contributions.difference(), contributions.tolerance());
+            return new PlanContributions(plan, NoContributions.NOT_RECONCILED, null, missing);
+        }
+        return new PlanContributions(plan, null, contributions, missing);
     }
 
     /** The latest estimate of each plan, in the order of the codes. */
@@ -247,6 +277,22 @@ public class IndicativeNavService {
     }
 
     public record Detail(PlanEstimate plan, List<EstimatedHolding> holdings) {
+    }
+
+    /** Why an estimate is not split into contributions. */
+    public enum NoContributions {
+        ESTIMATE_UNAVAILABLE,
+        ESTIMATE_WITHHELD,
+        /** The stored parts do not add up to the estimate. This is an error, so none of them is shown. */
+        NOT_RECONCILED
+    }
+
+    /**
+     * @param unavailable   null when there are contributions
+     * @param missing       shares without a usable price, the largest weight first
+     */
+    public record PlanContributions(PlanEstimate plan, NoContributions unavailable, Contributions contributions,
+            List<EstimatedHolding> missing) {
     }
 
     /** @param day null when nothing is available and no day was asked for */

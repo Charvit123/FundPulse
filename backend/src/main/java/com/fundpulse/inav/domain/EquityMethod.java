@@ -229,7 +229,8 @@ public final class EquityMethod {
 
         EstimatedHolding result(BigDecimal weight, BigDecimal contribution) {
             return new EstimatedHolding(holding.name(), holding.isin(), quote == null ? null : quote.symbol(),
-                    stored(weight), quote == null ? null : quote.price(), quote == null ? null : quote.priceAt(),
+                    disclosedWeight(), stored(weight), quote == null ? null : quote.price(),
+                    quote == null ? null : quote.priceAt(),
                     quote == null ? null : quote.previousClose(), stored(stockReturn), stored(contribution), problem);
         }
     }

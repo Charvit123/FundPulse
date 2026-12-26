@@ -1,5 +1,7 @@
 package com.fundpulse.inav.web;
 
+import com.fundpulse.inav.domain.Contributions;
+import com.fundpulse.inav.domain.Contributions.Others;
 import com.fundpulse.inav.domain.EquityMethod;
 import com.fundpulse.inav.domain.Estimate;
 import com.fundpulse.inav.domain.Estimate.EstimatedHolding;
@@ -10,6 +12,8 @@ import com.fundpulse.inav.domain.IndicativeNavService.BaseUnavailable;
 import com.fundpulse.inav.domain.IndicativeNavService.Day;
 import com.fundpulse.inav.domain.IndicativeNavService.Detail;
 import com.fundpulse.inav.domain.IndicativeNavService.IndicativeNav;
+import com.fundpulse.inav.domain.IndicativeNavService.NoContributions;
+import com.fundpulse.inav.domain.IndicativeNavService.PlanContributions;
 import com.fundpulse.inav.domain.IndicativeNavService.PlanEstimate;
 import com.fundpulse.inav.domain.StoredEstimate;
 import com.fundpulse.marketdata.api.FreshnessStatus;
@@ -18,7 +22,10 @@ import com.fundpulse.shared.api.ApiResponse.Meta;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.SourceCredits;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -88,6 +95,20 @@ class IndicativeNavController {
                 day.estimates().stream().map(PointView::from).toList()), meta(day.sources())));
     }
 
+    @GetMapping("/{schemeCode}/indicative-nav/contributions")
+    @Operation(summary = "How much each share contributed to the latest estimate of one plan",
+            description = "Estimates from the last disclosed portfolio and the available prices. They do not show what "
+                    + "the fund manager holds, buys or sells now. Contributions are percentage points of the fund with "
+                    + "8 decimals, unrounded, so that they add up to the estimated movement. Shares without a usable "
+                    + "price are in missing, and what is assumed for them is a separate part.")
+    ResponseEntity<ApiResponse<ContributionsView>> contributions(
+            @PathVariable @Pattern(regexp = CODE, message = CODE_MESSAGE) String schemeCode,
+            @Parameter(description = "Length of topPositive and topNegative")
+            @RequestParam(defaultValue = "5") @Min(1) @Max(25) int top) {
+        PlanContributions result = service.contributions(schemeCode);
+        return cached(ApiResponse.of(ContributionsView.from(result, top), meta(result.plan().sources())));
+    }
+
     private static Meta meta(List<DataProvider> sources) {
         Meta meta = SourceCredits.meta(sources);
         return new Meta(meta.demo(), meta.sources(), DISCLAIMER);
@@ -108,6 +129,11 @@ class IndicativeNavController {
 
     private static String percent(BigDecimal fraction, RoundingMode rounding) {
         return fraction == null ? null : fraction.movePointRight(2).setScale(4, rounding).toPlainString();
+    }
+
+    /** All the decimals that are stored. */
+    private static String exactPercent(BigDecimal fraction) {
+        return fraction == null ? null : fraction.movePointRight(2).setScale(8, RoundingMode.HALF_EVEN).toPlainString();
     }
 
     enum Status {
@@ -206,6 +232,77 @@ class IndicativeNavController {
             return new HoldingView(holding.name(), holding.isin(), holding.symbol(), percent(holding.weight()),
                     text(holding.price()), holding.priceAt(), text(holding.previousClose()),
                     percent(holding.stockReturn()), percent(holding.contribution()), holding.problem());
+        }
+    }
+
+    /**
+     * @param unavailableReason why there are no contributions. Then totals and others are null and the lists empty,
+     *                          apart from missing
+     * @param others            the shares with a price that are in neither top list
+     * @param contributions     every share with a usable price, from the largest rise to the largest fall
+     * @param missing           every share without one, the largest weight first
+     */
+    record ContributionsView(EstimateView estimate, NoContributions unavailableReason, TotalsView totals,
+            List<ContributionView> topPositive, List<ContributionView> topNegative, OthersView others,
+            List<ContributionView> contributions, List<ContributionView> missing) {
+
+        static ContributionsView from(PlanContributions result, int top) {
+            EstimateView estimate = EstimateView.from(result.plan());
+            List<ContributionView> missing = views(result.missing());
+            Contributions parts = result.contributions();
+            if (parts == null) {
+                return new ContributionsView(estimate, result.unavailable(), null, List.of(), List.of(), null,
+                        List.of(), missing);
+            }
+            Others others = parts.others(top);
+            return new ContributionsView(estimate, null, TotalsView.from(parts), views(parts.topPositive(top)),
+                    views(parts.topNegative(top)), new OthersView(others.holdings(), exactPercent(others.contribution())),
+                    views(parts.priced()), missing);
+        }
+
+        private static List<ContributionView> views(List<EstimatedHolding> holdings) {
+            return holdings.stream().map(ContributionView::from).toList();
+        }
+    }
+
+    /**
+     * positive + negative + assumed = total, which equals the movement within the tolerance.
+     *
+     * @param assumedPercent       for the shares without a usable price
+     * @param assumedChangePercent the average change of the priced shares, which is assumed for the others. 4 decimals
+     * @param missingWeightPercent weight of the shares without a usable price. 4 decimals
+     * @param differencePercent    total minus movement
+     */
+    record TotalsView(String positivePercent, String negativePercent, String assumedPercent, String totalPercent,
+            String movementPercent, String differencePercent, String tolerancePercent, String assumedChangePercent,
+            String missingWeightPercent) {
+
+        static TotalsView from(Contributions parts) {
+            return new TotalsView(exactPercent(parts.positive()), exactPercent(parts.negative()),
+                    exactPercent(parts.assumed()), exactPercent(parts.total()), exactPercent(parts.movement()),
+                    exactPercent(parts.difference()), exactPercent(parts.tolerance()),
+                    percent(parts.averageReturn()), percent(parts.missingWeight()));
+        }
+    }
+
+    record OthersView(int holdings, String contributionPercent) {
+    }
+
+    /**
+     * One domestic share.
+     *
+     * @param disclosedWeightPercent as in the portfolio
+     * @param weightPercent          the one that was used: at the previous close, as a share of all lines
+     * @param contributionPercent    weightPercent times changePercent, in percentage points. Null with a problem
+     */
+    record ContributionView(String name, String isin, String symbol, String disclosedWeightPercent,
+            String weightPercent, String price, Instant priceAt, String previousClose, String changePercent,
+            String contributionPercent, HoldingProblem problem) {
+
+        static ContributionView from(EstimatedHolding holding) {
+            return new ContributionView(holding.name(), holding.isin(), holding.symbol(), percent(holding.disclosed()),
+                    percent(holding.weight()), text(holding.price()), holding.priceAt(), text(holding.previousClose()),
+                    percent(holding.stockReturn()), exactPercent(holding.contribution()), holding.problem());
         }
     }
 

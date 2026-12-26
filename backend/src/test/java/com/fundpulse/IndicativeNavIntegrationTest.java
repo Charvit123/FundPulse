@@ -44,6 +44,7 @@ class IndicativeNavIntegrationTest {
 
     /** Direct Growth. */
     private static final String FUND = "/api/v1/funds/DEMO-101/indicative-nav";
+    private static final String CONTRIBUTIONS = FUND + "/contributions";
     /** Same fund and portfolio, but an IDCW option. */
     private static final String IDCW = "/api/v1/funds/DEMO-102/indicative-nav";
     private static final String TEN_FORTY_FIVE = "2026-12-24T05:15:00Z";
@@ -113,6 +114,67 @@ class IndicativeNavIntegrationTest {
                 .andExpect(jsonPath("$.data.officialNav.value").value("50.1234"));
     }
 
+    /** The same estimate as above, split into its parts. */
+    @Test
+    void splitsTheEstimateIntoContributionsThatAddUp() throws Exception {
+        job.run();
+
+        mvc.perform(get(CONTRIBUTIONS))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=30, public"))
+                .andExpect(jsonPath("$.data.estimate.estimatedMovement.changePercent").value("0.3167"))
+                .andExpect(jsonPath("$.data.estimate.basis.portfolioDate").value("2026-11-30"))
+                .andExpect(jsonPath("$.data.unavailableReason").value(nullValue()))
+                .andExpect(jsonPath("$.data.totals.positivePercent").value("0.50000000"))
+                .andExpect(jsonPath("$.data.totals.negativePercent").value("-0.20000000"))
+                .andExpect(jsonPath("$.data.totals.assumedPercent").value("0.01666667"))
+                .andExpect(jsonPath("$.data.totals.totalPercent").value("0.31666667"))
+                .andExpect(jsonPath("$.data.totals.movementPercent").value("0.31666667"))
+                .andExpect(jsonPath("$.data.totals.differencePercent").value("0.00000000"))
+                .andExpect(jsonPath("$.data.totals.tolerancePercent").value("0.00000003"))
+                // 0.30% / 90%
+                .andExpect(jsonPath("$.data.totals.assumedChangePercent").value("0.3333"))
+                .andExpect(jsonPath("$.data.totals.missingWeightPercent").value("5.0000"))
+                .andExpect(jsonPath("$.data.topPositive[*].symbol", contains("DEMOBANK")))
+                .andExpect(jsonPath("$.data.topNegative[*].contributionPercent", contains("-0.20000000")))
+                .andExpect(jsonPath("$.data.others.holdings").value(0))
+                .andExpect(jsonPath("$.data.others.contributionPercent").value("0.00000000"))
+                .andExpect(jsonPath("$.data.contributions[0].disclosedWeightPercent").value("50.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].weightPercent").value("50.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].previousClose").value("100.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].price").value("101.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].priceAt").value(TEN_FORTY_FIVE))
+                .andExpect(jsonPath("$.data.contributions[0].changePercent").value("1.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].contributionPercent").value("0.50000000"))
+                .andExpect(jsonPath("$.data.contributions.length()").value(2))
+                .andExpect(jsonPath("$.data.missing[*].problem", contains("NOT_LISTED")))
+                .andExpect(jsonPath("$.data.missing[0].contributionPercent").value(nullValue()))
+                .andExpect(jsonPath("$.meta.demo").value(true))
+                .andExpect(jsonPath("$.meta.disclaimerCode").value("INAV_STANDARD"));
+    }
+
+    @Test
+    void givesNoContributionsWithoutAnEstimate() throws Exception {
+        expectNoContributions("ESTIMATE_UNAVAILABLE", 0);
+
+        jdbc.sql("DELETE FROM stock_price WHERE last_price = 199").update();
+        job.run();
+        expectNoContributions("ESTIMATE_WITHHELD", 2)
+                .andExpect(jsonPath("$.data.missing[*].problem", contains("NO_PRICE", "NOT_LISTED")));
+
+        // Hidden like the estimate itself.
+        jdbc.sql("UPDATE data_provider SET can_derive = FALSE WHERE code = 'SYNTHETIC'").update();
+        expectNoContributions("ESTIMATE_UNAVAILABLE", 0);
+    }
+
+    @Test
+    void showsNoContributionsThatDoNotAddUpToTheEstimate() throws Exception {
+        job.run();
+        jdbc.sql("UPDATE estimate_holding SET contribution = contribution + 0.000001 WHERE contribution > 0").update();
+        expectNoContributions("NOT_RECONCILED", 1)
+                .andExpect(jsonPath("$.data.estimate.estimatedMovement.changePercent").value("0.3167"));
+    }
+
     @Test
     void movesTheWeightsWhenTheClosesOfTheDisclosureDayAreStored() throws Exception {
         jdbc.sql("UPDATE portfolio_disclosure SET as_of_date = '2026-12-12' WHERE fingerprint = 'test'").update();
@@ -127,6 +189,9 @@ class IndicativeNavIntegrationTest {
                 .andExpect(jsonPath("$.data.estimate.basis.weightBasis").value("UPDATED"))
                 .andExpect(jsonPath("$.data.estimate.estimatedMovement.changePercent").value("0.3963"))
                 .andExpect(jsonPath("$.data.holdings[0].weightPercent").value("55.2147"));
+        mvc.perform(get(CONTRIBUTIONS))
+                .andExpect(jsonPath("$.data.contributions[0].disclosedWeightPercent").value("50.0000"))
+                .andExpect(jsonPath("$.data.contributions[0].weightPercent").value("55.2147"));
     }
 
     /** There is a movement, but no value in rupees, and never one from another NAV. */
@@ -345,6 +410,11 @@ class IndicativeNavIntegrationTest {
         mvc.perform(get("/api/v1/funds/DEMO-199/indicative-nav")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/funds/demo/indicative-nav")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/funds/indicative-nav")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/funds/DEMO-999/indicative-nav/contributions")).andExpect(status().isNotFound());
+        for (String top : List.of("0", "26", "all")) {
+            mvc.perform(get(CONTRIBUTIONS).param("top", top)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post(CONTRIBUTIONS)).andExpect(status().isForbidden());
         mvc.perform(get(FUND + "/history").param("date", "yesterday")).andExpect(status().isBadRequest());
         mvc.perform(post(FUND)).andExpect(status().isForbidden());
     }
@@ -355,6 +425,18 @@ class IndicativeNavIntegrationTest {
                 .andExpect(jsonPath("$.data.estimate.indicativeNav").value(nullValue()))
                 .andExpect(jsonPath("$.data.estimate.officialNav").value(nullValue()))
                 .andExpect(jsonPath("$.data.estimate.indicativeNavUnavailableReason").value(reason));
+    }
+
+    private ResultActions expectNoContributions(String reason, int missing) throws Exception {
+        return mvc.perform(get(CONTRIBUTIONS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.unavailableReason").value(reason))
+                .andExpect(jsonPath("$.data.totals").value(nullValue()))
+                .andExpect(jsonPath("$.data.others").value(nullValue()))
+                .andExpect(jsonPath("$.data.topPositive", empty()))
+                .andExpect(jsonPath("$.data.topNegative", empty()))
+                .andExpect(jsonPath("$.data.contributions", empty()))
+                .andExpect(jsonPath("$.data.missing.length()").value(missing));
     }
 
     private ResultActions expectUnavailable(String reason) throws Exception {
