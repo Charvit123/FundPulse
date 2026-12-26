@@ -275,3 +275,36 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Stock contribution (Module 12)
+
+**Functional behaviour**
+
+- The Indicative NAV section of a fund shows which shares moved the estimate: the largest rises and falls as bars left and right of zero, the other shares, the hatched part that is assumed for shares without a price, cash, and a total that equals the estimated movement.
+- Below it, a table that can be sorted has the disclosed weight, the weight used, price with time, price change with the previous close, and the contribution of each share. It replaces the table "Shares behind the estimate".
+- Shares without a usable price are listed with the reason, and with what the estimate assumes for them.
+- The card says that these are estimates from a dated portfolio and the available prices, and that they do not show what the fund manager holds, buys or sells now.
+- A withheld estimate shows no contributions, only the missing shares. Parts that do not add up are hidden with an explanation.
+
+**Technical**
+
+- `ContributionSection`, `ContributionList`, `ContributionTable` and `contribution-data.ts` in `src/features/indicative-nav`. `EstimatedHoldings` was removed. A response that could be misread is refused.
+- `formatPoints` gives contributions 3 decimals. `PointsValue` shows them in the colours of a return.
+- Fixed: on the grey card for old prices, green and red figures could hardly be read in the light theme. This also affected the estimate itself since Module 11.
+
+**API contract:** uses `GET /api/v1/funds/{schemeCode}/indicative-nav/contributions`. The list of shares in the estimate's own answer is no longer read.
+
+**Responsive and accessibility:** one column on phones, two on desktops, with the same scale for all bars. Every bar has its figure as text. Bars grow once when they appear, unless reduced motion is set. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes. That check cannot judge text on the coloured cards, so their contrast was calculated and looked at.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, 180 of 180 unit tests and 92 of 92 browser tests passed, production build succeeded (148 kB of script, compressed, plus the chart).
+- Opened with the real backend on an invented fund, in both themes and at phone width, with current and old prices. This showed the unreadable colours above, and bars of the lower group in another scale. Both are fixed.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, section 6.3.
+
+**Limits and follow-up**
+
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

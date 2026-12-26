@@ -509,6 +509,13 @@ Row 2 matters. Method `EQ-1` assumes that unpriced equity moves like the priced 
 
 Values are percentage points with 3 decimals. Each stock shows its weight and its movement today. The weight is the one used in the calculation, moved forward from the disclosure date; opening the row also shows the disclosed weight and its date. "Show all holdings" expands the list.
 
+**As built in Module 12:**
+
+- The list opens with the 5 largest rises and the 5 largest falls, side by side on a desktop. The other priced shares, the assumed part, cash and the total are always visible, not only after "Show all", so the list always adds up.
+- Disclosed weight, weight used, previous close, price and its time are in a table below the list, which can be sorted. They are not hidden behind a click.
+- The small line of the day for each stock is left out, because only the newest estimate of a day keeps its shares.
+- On the grey card for old prices, rises are `#8FE3B9` and falls `#FFC9BF`. The colours of the light theme could not be read there.
+
 ## 7. Responsive behaviour
 
 | | Phone, 360 to 760 px | Tablet, 761 to 1080 px | Desktop, 1081 px and up |

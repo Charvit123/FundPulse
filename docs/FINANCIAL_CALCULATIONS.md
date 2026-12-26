@@ -224,6 +224,49 @@ The first four are also tests in `EquityMethodTest`, and the last one is in `Ind
 - The official NAV uses closing prices from the closing auction. An intraday estimate can differ from it even when nothing else is wrong. A separate estimate from official closes belongs to the reconciliation module.
 - No error figure exists yet. Nothing may claim that the estimate is accurate.
 
+## 10. Contribution of each share
+
+Added on 26 December 2026. It splits the movement `R` of section 3 into parts and changes no figure of the estimate, so the version stays `EQ-1`. The split itself was **decided here**, like the tolerance. The code is `Contributions`.
+
+| Part | Formula |
+|---|---|
+| Return of a share | `r = P / C - 1`, since the previous close |
+| Disclosed weight | `w0`, as in the portfolio. Shown, but not used directly |
+| Weight used | `w`, from step 1 of section 3 |
+| Contribution of a share | `c = w × r`, in percentage points of the fund |
+| Positive and negative | Sums of the contributions above and below zero |
+| Assumed | `sum of c / coverage - sum of c`. It belongs to the shares without a usable price, together. No single one of them gets a figure |
+| Cash and other assets | 0, because they are assumed not to move |
+| **Total** | Positive + negative + assumed |
+
+The assumed part is also the weight of the shares without a usable price × the average return of the priced ones, `sum of c / sum of their w`.
+
+**Order:** from the largest rise to the largest fall. Shares with the same contribution keep the order of the portfolio. A share that did not move is in neither top list.
+
+**Reconciliation.** The total must equal `R` within
+
+`(number of priced shares + 1) × 0.0000000001`
+
+as a fraction. For 60 shares that is 0.00000061 percentage points, far below anything shown. The reason is rounding only: each stored contribution, the coverage and `R` have 10 decimals. An error of half a unit in each contribution, divided by a coverage of at least 85%, is at most 0.59 units per share, and the coverage, `R` and the assumed part add at most 1.3 more. The parts are added up again from the stored shares on every request. **If they do not match, no contribution is shown**, the answer is `NOT_RECONCILED`, and the server logs an error.
+
+**When there are none:** a withheld or unavailable estimate has no contributions, because they would add up to a figure that was withheld on purpose. The shares without a usable price are still listed for a withheld one.
+
+**Rounding:** the API gives contributions with 8 decimals of a percentage point, which is everything that is stored. The site shows 3, so adding the displayed figures by hand can differ by some thousandths.
+
+| Case | Calculation | Result |
+|---|---|---|
+| 50% up 1%, 40% down 0.5%, 5% without a price, 5% cash | +0.50 and -0.20. Assumed 0.30 × 95 / 90 - 0.30 | +0.5000 - 0.2000 + 0.0167 = **+0.3167** |
+| The third example of section 8, with weights 60, 36 and 10 of 106 | 60 / 106 × 5% and -36 / 106 × 5% | +2.8302 - 1.6981 = **+1.1321** |
+| 50% up 2%, 45% down 2.2222%, 5% without a price | +1.00 - 1.00. The average is 0, so nothing is assumed | **0.0000** |
+
+These are tests in `ContributionsTest`, together with 500 generated portfolios of up to 120 shares that must all reconcile.
+
+**Limits**
+
+- The weights are those of a dated portfolio. A contribution says what a share would have done to that portfolio. It does not show that the fund still holds the share, or that the manager bought or sold anything.
+- Everything in section 9 applies here too.
+- One company can have several lines in a portfolio. They stay separate.
+
 # Change of a stock price
 
 `(last price - previous close) / previous close × 100`, rounded half to even to 4 decimals.

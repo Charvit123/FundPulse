@@ -247,7 +247,37 @@ The reasons with `WITHHELD` are in sections 1, 3 and 5 of the method.
 | `equityPercent`, `cashPercent`, `otherPercent` | Of the portfolio. The last two are assumed not to move |
 | `pricedHoldings`, `unpricedHoldings` | Numbers of shares |
 
-Each item of `holdings` has `name`, `isin`, `symbol`, `weightPercent`, `price`, `priceAt`, `previousClose`, `changePercent`, `contributionPercent` (percentage points of the fund) and `problem`. With a `problem`, `contributionPercent` is `null`, and the other figures are what was found. The codes are in section 4 of the method.
+Each item of `holdings` has `name`, `isin`, `symbol`, `weightPercent`, `price`, `priceAt`, `previousClose`, `changePercent`, `contributionPercent` (percentage points of the fund) and `problem`. With a `problem`, `contributionPercent` is `null`, and the other figures are what was found. The codes are in section 4 of the method. A withheld estimate still lists what was found for its shares. For contributions that are checked against the estimate, use the next endpoint.
+
+### `GET /api/v1/funds/{schemeCode}/indicative-nav/contributions`
+
+How much each share contributed to the latest estimate. Section 10 of the method defines the figures. `top` (1 to 25, default 5) is the length of the two top lists.
+
+These are estimates from the portfolio of `estimate.basis.portfolioDate` and the available prices. They do not show what the fund manager holds, buys or sells now, and clients must not present them that way.
+
+| Field | Meaning |
+|---|---|
+| `estimate` | As above, from the same moment as the contributions |
+| `unavailableReason` | `null`, `ESTIMATE_UNAVAILABLE`, `ESTIMATE_WITHHELD`, or `NOT_RECONCILED` when the parts do not add up. With a reason, `totals` and `others` are `null` and the lists are empty, apart from `missing` |
+| `totals` | See below |
+| `topPositive`, `topNegative` | The largest rises and falls, each the largest first |
+| `others` | `holdings` and `contributionPercent` of the priced shares in neither list |
+| `contributions` | Every share with a usable price, from the largest rise to the largest fall |
+| `missing` | Every share without one, the largest weight first |
+
+| Field of `totals` | Meaning |
+|---|---|
+| `positivePercent`, `negativePercent` | Sums of the rises and of the falls |
+| `assumedPercent` | For the shares without a usable price |
+| `totalPercent` | The three together |
+| `movementPercent` | The estimated movement |
+| `differencePercent`, `tolerancePercent` | Total minus movement, and the largest difference allowed |
+| `assumedChangePercent` | The average change of the priced shares, assumed for the others. 4 decimals |
+| `missingWeightPercent` | Weight of the shares without a usable price. 4 decimals |
+
+A share has `name`, `isin`, `symbol`, `disclosedWeightPercent` (as in the portfolio, `null` when not known), `weightPercent` (the one used), `price`, `priceAt`, `previousClose`, `changePercent`, `contributionPercent` and `problem`. In `missing`, `problem` is set and `contributionPercent` is `null`.
+
+Contributions and totals are percentage points of the fund with 8 decimals, everything that is stored, so that they add up. Weights and changes have 4.
 
 ### `GET /api/v1/funds/indicative-nav?schemeCodes=100001,100002`
 

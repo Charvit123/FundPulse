@@ -300,3 +300,36 @@ The packaged application was also run with simulated prices on a temporary datab
 - The estimate job is not part of the operators' health answer.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Stock contribution analysis (Module 12)
+
+**Functional**
+
+- A new public address answers how much each share contributed to the latest estimate of a fund: its return, disclosed weight, weight used and contribution, the largest rises and falls, and the shares without a usable price with the reason.
+- What is assumed for shares without a price is a part of its own, so everything adds up to the estimate.
+- The parts are added up again on every request. If they do not match the estimate within the documented tolerance, none is shown.
+- A withheld or unavailable estimate has no contributions. Rights, category and release are checked as for the estimate, so **real data stays hidden** and there is still nothing real to show.
+
+**Technical**
+
+- `inav.domain.Contributions` holds the calculation, without clock or database. `IndicativeNavService.contributions` applies the checks.
+- `GET /api/v1/funds/{schemeCode}/indicative-nav/contributions?top=5`, see `docs/API_DOCUMENTATION.md`. Nothing existing changed.
+- Migration `V8__disclosed_weight.sql` adds the disclosed weight to `estimate_holding`. Only the weight used was stored before.
+- The latest estimate and its shares are now read from one snapshot of the database. Before, a new estimate stored between the two reads could delete the shares of the first one, and the answer would have been incomplete.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B verify` ran 455 tests, and all passed. 11 are new: 8 for the calculation, with hand-calculated results, the limit of the tolerance and 500 generated portfolios, and 3 from the tables to the API. In the first run the test with generated portfolios failed, because its portfolios had too little equity to get an estimate. The test was corrected, not the calculation.
+
+The packaged application was also run on a temporary database with an invented fund of 16 shares. The contributions added up to the estimate with a difference of 0.
+
+**Decisions**
+
+- An address of its own, instead of more fields in the estimate, because the overview and other clients do not need the shares.
+- Contributions have 8 decimals and not 4, because 60 figures rounded to 4 decimals would not add up.
+- The method keeps its version `EQ-1`, because no figure of the estimate changed.
+
+**Limits and follow-up**
+
+- Only the newest estimate of a day can be split, because earlier ones do not keep their shares.
+- The contributions share every limit of the estimate, whose accuracy has not been measured.
+
+**Credentials:** none needed.

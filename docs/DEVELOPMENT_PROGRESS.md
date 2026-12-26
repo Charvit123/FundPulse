@@ -449,3 +449,35 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Accuracy: not measured. It belongs to the next module, and real estimates stay hidden until then
 
 **Next module:** iNAV reconciliation and accuracy. Not started.
+
+## 2026-12-26: Module 12, Stock contribution analysis
+
+**Status:** Complete on invented data. Real funds have no estimate yet, so they have no contributions either.
+
+**Goal and scope:** Splitting the estimated movement of a supported fund into its shares, with coverage and missing data, a public API, and a chart and tables on the fund page. Not included: contribution by sector, contribution over several days, other fund types, and anything personal.
+
+**Dependencies:** Module 11. The prompt refers to the approved methodology, which is `EQ-1`. Charvit has not commented on its details, and no finance professional has reviewed it. Section 10 of `docs/FINANCIAL_CALCULATIONS.md`, with the tolerance, was written in this module.
+
+**Files:** migration `V8__disclosed_weight.sql`, `Contributions` and changes in the `inav` module, `ContributionSection`, `ContributionList`, `ContributionTable` and `contribution-data.ts` in the frontend, tests, and the documents.
+
+**Commands run:** `mvn -B verify`, `mvn -B test -Dtest=...` for single classes, `npx prettier`, `npx eslint`, `npx tsc -b`, `npx vitest run`, `npm run build`, `npx playwright test --trace off`, and the packaged application with the frontend on a temporary database.
+
+**Results:** all 455 backend tests, 180 frontend tests and 92 browser tests have passed. Details, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=ContributionsTest,IndicativeNavIntegrationTest"` runs the calculation and the path to the API. `cd frontend`, then `npx vitest run contributions` and `npx playwright test indicative-nav` run the page with invented data. A normal start shows no contributions, because there is no fund data.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Return, disclosed weight and contribution of each share
+- [x] Largest positive and negative contributors
+- [x] Coverage and explanation of missing data
+- [x] Chart and tables, with the statement that these are dated estimates
+- [x] Public read-only API
+- [x] Total checked against the estimate within a documented tolerance
+- [x] Hand-calculated, edge-case and UI tests
+- [x] Methodology and API documents
+- [ ] Contributions of real funds: blocked by the same missing data as the estimates
+
+**Next module:** iNAV reconciliation and accuracy. Not started.

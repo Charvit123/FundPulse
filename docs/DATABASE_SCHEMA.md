@@ -160,4 +160,6 @@ WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.
 - Checks in the database make sure that a withheld estimate has a reason and no movement, and that a share with a problem has no contribution.
 - `estimate_holding` keeps every share of the newest estimate of each day. Earlier estimates of the day keep only the shares without a usable price, as section 4.4 of the architecture plans.
 
+- `disclosed_weight` (`V8__disclosed_weight.sql`) keeps the weight of the portfolio beside `weight`, the one that was used. It is `NULL` for estimates from before that migration. The API adds up `contribution` on every request and shows nothing if the sum does not match `movement`.
+
 **Growth:** with 500 funds and a price every 5 minutes, about 38,000 estimates a day. Nothing is deleted yet.
