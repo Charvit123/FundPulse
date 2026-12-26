@@ -59,9 +59,6 @@ describe('estimate response', () => {
     expect(() => parse({ status: 'WITHHELD', reason: null })).toThrow();
     expect(() => parse({ officialNav: null })).toThrow();
     expect(() => parse({ status: 'OFFICIAL' })).toThrow();
-    const body = estimateDetail();
-    body.data.holdings[0] = { ...body.data.holdings[0]!, contributionPercent: null };
-    expect(() => parseEstimateDetail(body)).toThrow();
   });
 });
 
@@ -96,6 +93,12 @@ it('leaves a gap in the chart where an estimate is withheld or missing', () => {
 });
 
 describe('estimate of one fund', () => {
+  it('says how much of it is assumed', async () => {
+    stubApi();
+    renderApp(TAB);
+    expect(await screen.findByText(/Of the \+0\.98% estimated, \+0\.08% is assumed/)).toBeVisible();
+  });
+
   it('shows it as an estimate, with its basis and the disclaimer, apart from the official NAV', async () => {
     stubApi();
     renderApp(TAB);
@@ -115,20 +118,6 @@ describe('estimate of one fund', () => {
     const official = screen.getByRole('heading', { name: 'Official NAV' }).closest('section')!;
     expect(await within(official).findByText('₹31.4000')).toBeVisible();
     expect(official).not.toHaveTextContent('est.');
-  });
-
-  it('lists the largest contributions first, and the shares that could not be used', async () => {
-    stubApi();
-    renderApp(TAB);
-    const used = within(await table('Shares behind the estimate')).getAllByRole('row');
-    expect(used[1]).toHaveTextContent(
-      /Demo Bank.*58\.70%.*₹510\.00.*14:20 IST.*\+2\.00%.*\+1\.17%/,
-    );
-    expect(used[2]).toHaveTextContent(/Demo Software.*-1\.00%.*-0\.27%/);
-    const unused = await table('Shares without a usable price');
-    expect(unused).toHaveTextContent(/Demo Steel.*6\.20%.*Price too old, or trading suspended/);
-    expect(unused).toHaveTextContent(/Demo Tiny.*No valid ISIN disclosed.*Not available/);
-    expect(screen.getByText(/Of the \+0\.98% estimated, \+0\.08% is assumed/)).toBeVisible();
   });
 
   it('offers the estimates of the day as a table, with the withheld one', async () => {

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api-client';
+import { parseContributions } from './contribution-data';
 import { parseEstimateDay, parseEstimateDetail, parseEstimates } from './estimate-data';
 
 /** New estimates arrive every few minutes. The browser asks only while the page is visible. */
@@ -32,6 +33,21 @@ export function useEstimateDay(schemeCode: string, tradeDate: string, latest: Da
       }),
     placeholderData: (previous, query) =>
       query?.queryKey[1] === schemeCode && query.queryKey[3] === tradeDate ? previous : undefined,
+  });
+}
+
+/**
+ * How much each share contributed to the latest estimate.
+ *
+ * @param latest the time of that estimate, so that a new one is asked for
+ */
+export function useContributions(schemeCode: string, latest: Date) {
+  return useQuery({
+    queryKey: ['indicative-nav', schemeCode, 'contributions', latest.toISOString()],
+    queryFn: ({ signal }) =>
+      apiGet(`${path(schemeCode)}/contributions`, { parse: parseContributions, signal }),
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === schemeCode ? previous : undefined,
   });
 }
 

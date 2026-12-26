@@ -344,10 +344,17 @@ export const noEstimate = (status: string, reason: string, schemeCode = 'DEMO-20
   indicativeNav: null,
 });
 
-const estimatedShare = (name: string, weightPercent: string, rest: object) => ({
+/** The browser does not read the shares in this answer. They come from the contributions. */
+export const estimateDetail = (estimate: object = alphaEstimate) => ({
+  data: { estimate, holdings: [] },
+  meta: estimateMeta,
+});
+
+const contributingShare = (name: string, weightPercent: string, rest: object) => ({
   name,
   isin: 'INE000X01014',
   symbol: null,
+  disclosedWeightPercent: weightPercent,
   weightPercent,
   price: null,
   priceAt: null,
@@ -358,32 +365,71 @@ const estimatedShare = (name: string, weightPercent: string, rest: object) => ({
   ...rest,
 });
 
-export const estimateDetail = (estimate: object = alphaEstimate) => ({
+const bank = contributingShare('Demo Bank Limited', '58.7000', {
+  symbol: 'DEMOBANK',
+  disclosedWeightPercent: '57.2500',
+  price: '510.00',
+  priceAt: '2026-12-24T08:50:00Z',
+  previousClose: '500.00',
+  changePercent: '2.0000',
+  contributionPercent: '1.17400000',
+});
+const flat = contributingShare('Demo Flat Limited', '1.6000', {
+  price: '75.00',
+  priceAt: '2026-12-24T08:50:00Z',
+  previousClose: '75.00',
+  changePercent: '0.0000',
+  contributionPercent: '0.00000000',
+});
+const software = contributingShare('Demo Software Limited', '27.1000', {
+  symbol: 'DEMOSOFT',
+  price: '1980.00',
+  priceAt: '2026-12-24T08:41:00Z',
+  previousClose: '2000.00',
+  changePercent: '-1.0000',
+  contributionPercent: '-0.27100000',
+});
+const missingShares = [
+  contributingShare('Demo Steel Limited', '6.2000', { problem: 'STALE_PRICE', price: '90.00' }),
+  contributingShare('Demo Tiny Limited', '1.4000', { isin: null, problem: 'NO_ISIN' }),
+];
+
+/** 87.4% with a price moved 0.9030 / 87.4% = 1.0332%. The same for the other 7.6% is 0.0785. */
+export const contributions = (change: object = {}) => ({
   data: {
-    estimate,
-    holdings: [
-      estimatedShare('Demo Software Limited', '27.1000', {
-        symbol: 'DEMOSOFT',
-        price: '1980.00',
-        priceAt: '2026-12-24T08:41:00Z',
-        previousClose: '2000.00',
-        changePercent: '-1.0000',
-        contributionPercent: '-0.2710',
-      }),
-      estimatedShare('Demo Bank Limited', '58.7000', {
-        symbol: 'DEMOBANK',
-        price: '510.00',
-        priceAt: '2026-12-24T08:50:00Z',
-        previousClose: '500.00',
-        changePercent: '2.0000',
-        contributionPercent: '1.1740',
-      }),
-      estimatedShare('Demo Steel Limited', '6.2000', { problem: 'STALE_PRICE', price: '90.00' }),
-      estimatedShare('Demo Tiny Limited', '3.0000', { isin: null, problem: 'NO_ISIN' }),
-    ],
+    estimate: alphaEstimate,
+    unavailableReason: null,
+    totals: {
+      positivePercent: '1.17400000',
+      negativePercent: '-0.27100000',
+      assumedPercent: '0.07852174',
+      totalPercent: '0.98152174',
+      movementPercent: '0.98152174',
+      differencePercent: '0.00000000',
+      tolerancePercent: '0.00000004',
+      assumedChangePercent: '1.0332',
+      missingWeightPercent: '7.6000',
+    },
+    topPositive: [bank],
+    topNegative: [software],
+    others: { holdings: 1, contributionPercent: '0.00000000' },
+    contributions: [bank, flat, software],
+    missing: missingShares,
+    ...change,
   },
   meta: estimateMeta,
 });
+
+export const noContributions = (unavailableReason: string, estimate: object = alphaEstimate) =>
+  contributions({
+    estimate,
+    unavailableReason,
+    totals: null,
+    topPositive: [],
+    topNegative: [],
+    others: null,
+    contributions: [],
+  });
 
 const storedEstimate = (time: string, changePercent: string | null) => ({
   valuationAt: `2026-12-24T${time}:00Z`,
@@ -421,6 +467,7 @@ export function demoBody(address: string): unknown {
     return estimates(alphaEstimate, noEstimate('WITHHELD', 'LOW_COVERAGE'));
   if (pathname.endsWith('/indicative-nav')) return estimateDetail();
   if (pathname.endsWith('/indicative-nav/history')) return estimateDay;
+  if (pathname.endsWith('/indicative-nav/contributions')) return contributions();
   if (pathname.endsWith('/funds/performance')) return comparedPerformance();
   if (pathname.endsWith('/performance')) return performance;
   if (pathname.endsWith('/performance/rolling')) return rollingReturns;

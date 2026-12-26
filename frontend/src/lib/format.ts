@@ -50,6 +50,16 @@ export function formatPercent(percent: string): string {
   return `${percentFormat.format(percent as Intl.StringNumericLiteral)}%`;
 }
 
+const pointsFormat = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+  signDisplay: 'exceptZero',
+});
+
+/** Formats a contribution in percentage points, such as "0.11449123" as "+0.114". The heading names the unit. */
+export const formatPoints = (points: string): string =>
+  pointsFormat.format(points as Intl.StringNumericLiteral);
+
 const plainFormat = new Intl.NumberFormat('en-IN', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,

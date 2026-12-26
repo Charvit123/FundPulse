@@ -2,11 +2,11 @@ import type { DataStatus } from '@/components/Badge';
 import type { EstimateTone } from '@/components/Card';
 import type {
   FundEstimate,
-  HoldingProblem,
   OnlyPercentReason,
   UnavailableReason,
   WithheldReason,
 } from './estimate-data';
+import type { HoldingProblem, NoContributionsReason } from './contribution-data';
 
 export const unavailableTexts: Record<UnavailableReason, { short: string; long: string }> = {
   CATEGORY_NOT_SUPPORTED: {
@@ -89,6 +89,14 @@ export const problemTexts: Record<HoldingProblem, string> = {
   NO_PREVIOUS_CLOSE: 'No previous close',
   NO_DISCLOSURE_CLOSE: 'No close for the portfolio date',
   LARGE_MOVE: 'Moved over 20%, so the price needs checking',
+};
+
+export const noContributionsTexts: Record<NoContributionsReason, string> = {
+  ESTIMATE_UNAVAILABLE: 'There is no estimate to split into shares.',
+  ESTIMATE_WITHHELD:
+    'The estimate is withheld, so its parts are not shown either. They would add up to a figure that is not reliable enough.',
+  NOT_RECONCILED:
+    'The parts do not add up to the estimate, which points to an error in the data. They stay hidden until a new estimate is correct.',
 };
 
 /** The one status that matters most to a reader. Null for the final estimate of a session, which has its own words. */

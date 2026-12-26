@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { ContributionSection } from '@/features/indicative-nav/ContributionSection';
 import { EstimateDayCard } from '@/features/indicative-nav/EstimateDayCard';
-import { EstimatedHoldings } from '@/features/indicative-nav/EstimatedHoldings';
 import { EstimateNotes } from '@/features/indicative-nav/EstimateNotes';
 import { IndicativeNavCard } from '@/features/indicative-nav/IndicativeNavCard';
 import { PauseButton } from '@/features/indicative-nav/PauseButton';
@@ -26,7 +26,7 @@ export function FundEstimate() {
       {data && estimate && estimate.status !== 'UNAVAILABLE' && (
         <>
           <EstimateDayCard schemeCode={schemeCode} basis={estimate.basis} />
-          <EstimatedHoldings holdings={data.holdings} />
+          <ContributionSection schemeCode={schemeCode} basis={estimate.basis} />
           <EstimateNotes estimate={estimate} />
         </>
       )}

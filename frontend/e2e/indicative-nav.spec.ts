@@ -2,9 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   alphaEstimate,
+  contributions,
   demoBody,
   estimateBasis,
   estimateDetail,
+  noContributions,
   noEstimate,
 } from '../src/test/fixtures';
 
@@ -23,7 +25,10 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByText(/^Indicative NAV is an estimate, not/).first()).toBeVisible();
   await expect(page.getByRole('table').first()).toBeVisible();
-  if (path.endsWith('/estimate')) await expect(page.locator('main canvas')).not.toHaveCount(0);
+  if (path.endsWith('/estimate')) {
+    await expect(page.locator('main canvas')).not.toHaveCount(0);
+    await expect(page.getByRole('table', { name: 'Shares without a usable price' })).toBeVisible();
+  }
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -71,8 +76,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.route('**/funds/DEMO-101/indicative-nav', (route) =>
         route.fulfill({ json: estimateDetail({ ...alphaEstimate, ...change }) }),
       );
+      const estimate = { ...alphaEstimate, ...change };
+      await page.route('**/indicative-nav/contributions', (route) =>
+        route.fulfill({
+          json:
+            state === 'withheld'
+              ? noContributions('ESTIMATE_WITHHELD', estimate)
+              : contributions({ estimate }),
+        }),
+      );
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await open(page, '/funds/DEMO-101/estimate');
+      await expect(page.getByText('Estimated contribution by share')).toBeVisible();
       await page.getByRole('button', { name: 'View as table' }).click();
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])

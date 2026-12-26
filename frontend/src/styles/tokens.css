@@ -91,6 +91,8 @@
 [data-surface='stale'] {
   --fp-ink: var(--fp-stale-ink);
   --fp-muted: var(--fp-stale-muted);
+  --fp-gain: #8fe3b9;
+  --fp-loss: #ffc9bf;
   --fp-card: var(--fp-stale-to);
   --fp-line: #80808055;
   --fp-chip: #80808026;

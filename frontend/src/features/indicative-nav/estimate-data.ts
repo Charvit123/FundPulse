@@ -26,23 +26,10 @@ const ONLY_PERCENT = [
   'OPTION_NOT_SUPPORTED',
 ] as const;
 const STATUSES = ['COMPLETE', 'PARTIAL', 'WITHHELD', 'UNAVAILABLE'] as const;
-const PROBLEMS = [
-  'NO_WEIGHT',
-  'NO_ISIN',
-  'NOT_LISTED',
-  'AMBIGUOUS_ISIN',
-  'CORPORATE_ACTION',
-  'NO_PRICE',
-  'STALE_PRICE',
-  'NO_PREVIOUS_CLOSE',
-  'NO_DISCLOSURE_CLOSE',
-  'LARGE_MOVE',
-] as const;
 
 export type UnavailableReason = (typeof UNAVAILABLE)[number];
 export type WithheldReason = (typeof WITHHELD)[number];
 export type OnlyPercentReason = (typeof ONLY_PERCENT)[number];
-export type HoldingProblem = (typeof PROBLEMS)[number];
 
 /** What an estimate is based on. Percentages stay decimal text, as the API sends them. */
 export interface EstimateBasis {
@@ -90,25 +77,8 @@ export type FundEstimate =
     }
   | { schemeCode: string; method: string; status: 'UNAVAILABLE'; reason: UnavailableReason };
 
-/** One domestic share of the portfolio. */
-export interface EstimatedHolding {
-  /** Its place in the list, because names and ISINs can be missing. */
-  id: number;
-  name: string | null;
-  isin: string | null;
-  symbol: string | null;
-  weightPercent: string | null;
-  price: string | null;
-  priceAt: Date | null;
-  changePercent: string | null;
-  /** In percentage points of the fund. Null with a problem. */
-  contributionPercent: string | null;
-  problem: HoldingProblem | null;
-}
-
 export interface EstimateDetail extends DataOrigin {
   estimate: FundEstimate;
-  holdings: readonly EstimatedHolding[];
 }
 
 export interface EstimateList extends DataOrigin {
@@ -130,12 +100,7 @@ export interface EstimateDay extends DataOrigin {
 
 export function parseEstimateDetail(body: unknown): EstimateDetail {
   const { data, meta } = object(body);
-  const { estimate, holdings } = object(data);
-  return {
-    estimate: parseEstimate(estimate),
-    holdings: list(holdings).map(parseHolding),
-    ...parseOrigin(meta),
-  };
+  return { estimate: parseEstimate(object(data).estimate), ...parseOrigin(meta) };
 }
 
 export function parseEstimates(body: unknown): EstimateList {
@@ -160,7 +125,7 @@ export function parseEstimateDay(body: unknown): EstimateDay {
   };
 }
 
-function parseEstimate(item: unknown): FundEstimate {
+export function parseEstimate(item: unknown): FundEstimate {
   const values = object(item);
   const schemeCode = text(values.schemeCode);
   const method = text(values.methodologyVersion);
@@ -218,47 +183,29 @@ function parseBasis(item: unknown): EstimateBasis {
   };
 }
 
-function parseHolding(item: unknown, id: number): EstimatedHolding {
-  const { name, isin, symbol, weightPercent, price, priceAt, ...rest } = object(item);
-  const problem = oneOf(PROBLEMS, rest.problem);
-  return {
-    id,
-    name: optionalText(name),
-    isin: optionalText(isin),
-    symbol: optionalText(symbol),
-    weightPercent: optionalPercent(weightPercent),
-    price: price === null ? null : decimal(price),
-    priceAt: priceAt === null ? null : moment(priceAt),
-    // Without a problem both are needed. A missing one must not look like no change.
-    changePercent: problem ? optionalPercent(rest.changePercent) : percent(rest.changePercent),
-    contributionPercent: problem ? null : percent(rest.contributionPercent),
-    problem,
-  };
-}
-
 function required<T>(value: T | null): T {
   if (value === null) throw new Error('A value is missing');
   return value;
 }
 
-function decimal(value: unknown): string {
+export function decimal(value: unknown): string {
   if (!/^\d+(\.\d+)?$/.test(text(value))) throw new Error('Expected a decimal number');
   return text(value);
 }
 
-function percent(value: unknown): string {
+export function percent(value: unknown): string {
   if (!/^-?\d+\.\d+$/.test(text(value))) throw new Error('Expected a percentage');
   return text(value);
 }
 
-const optionalPercent = (value: unknown) => (value === null ? null : percent(value));
+export const optionalPercent = (value: unknown) => (value === null ? null : percent(value));
 
 function day(value: unknown): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text(value))) throw new Error('Expected a day');
   return text(value);
 }
 
-function moment(value: unknown): Date {
+export function moment(value: unknown): Date {
   const time = new Date(text(value));
   if (Number.isNaN(time.getTime())) throw new Error('Expected a time');
   return time;

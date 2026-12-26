@@ -139,6 +139,11 @@
     background: linear-gradient(140deg, var(--fp-stale-from), var(--fp-stale-to));
   }
 
+  /* For a value that is assumed, not calculated. */
+  .hatched {
+    background: repeating-linear-gradient(135deg, currentcolor 0 3px, transparent 3px 6px);
+  }
+
   .sky {
     position: absolute;
     inset: 0;
@@ -211,6 +216,11 @@
       --step: 5;
     }
 
+    .contribution-bar {
+      animation: grow 0.9s var(--ease-soft) backwards;
+      transition: width 0.45s var(--ease-soft);
+    }
+
     .menu-enter {
       animation: rise-small 0.18s ease;
     }
@@ -247,6 +257,12 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
   }
 }
 
