@@ -617,3 +617,41 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real funds, NAVs, portfolios and prices: blocked, permissions and a paid feed are needed
 
 **Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 17, iNAV Reconciliation and Accuracy
+
+**Status:** Complete on invented data. No real estimate or NAV exists, so a normal start shows "Nothing has been compared yet".
+
+**Goal and scope:** Compare stored estimates with later official NAVs, and report error, coverage and excluded days by fund and date. Not included: changes to the estimate method, a release for real data, a benchmark baseline, and anything personal.
+
+**Dependencies:** Modules 7, 9, 10 and 11.
+
+**Design:** method `ACC-1` in `docs/FINANCIAL_CALCULATIONS.md`. The last estimate of a session is compared with the official NAV of exactly that day, and an estimate from official closes is reported separately. Results are revisions with both method versions.
+
+**Files:** migration `V12__inav_accuracy.sql`; the `reconciliation` module; `FinishedEstimates` and `ClosingEstimateJob` in `inav`; additions to `marketdata`, `fund`, `admin` and `shared`; `frontend/src/features/accuracy`, `routes.tsx`, `EstimateNotes.tsx`; tests and the documents.
+
+**Commands run:** `mvn test`, `mvn test -Dtest=...` for single classes, `mvn package -DskipTests`, `npm run check`, `npx playwright test --trace off`, and the packaged application with the built frontend on a temporary database with invented funds.
+
+**Results:** all 643 backend tests, 303 frontend tests and 186 browser tests have passed. What failed on the way, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=ReconcilerTest,AccuracyStatisticsTest,AccuracyIntegrationTest"` runs the worked examples and the path from stored prices to the API. `cd frontend`, then `npx vitest run accuracy` and `npx playwright test accuracy` run the page with invented data. A normal start shows the empty state at http://localhost:5173/accuracy.
+
+**Risks:** an official NAV comes from a different valuation, so an error does not name its cause. Few or calm days can look good by chance. Nothing may be said about the accuracy for real funds yet.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Defined which estimate is compared with which NAV, market close and valuation conventions
+- [x] Absolute and percentage error, by fund and by date
+- [x] Coverage and age of the portfolio beside every error
+- [x] Missing NAVs and incomplete estimates, with a fixed list of reasons
+- [x] Versions of the estimate and of the comparison
+- [x] Job, storage with revisions, APIs and the accuracy page
+- [x] No accuracy figure below 20 trading days, and no choice between estimates of a day
+- [x] Limits of the comparison, in the documents and on the page
+- [x] Deterministic tests, worked examples and documents
+- [ ] Accuracy on real data: blocked, permissions and a paid feed are needed, then 60 trading days
+- [ ] Comparison with a benchmark: blocked, no licence
+
+**Next module:** the next prompt that Charvit submits. Not started.

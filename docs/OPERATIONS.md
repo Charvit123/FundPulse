@@ -2,7 +2,7 @@
 
 How to watch and control stock prices and estimates. The other jobs are described in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
 
-Every address on this page starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
+Unless written in full, every address on this page starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
 
 ## What runs by itself
 
@@ -10,6 +10,9 @@ Every address on this page starts with `/api/v1/admin/stock-prices` and needs th
 |---|---|---|
 | `STOCK_PRICES` | Every 5 minutes in market hours, plus the provider's delay and 30 minutes | Reads every price file of the day that is not stored yet |
 | `DAILY_STOCK_PRICES` | 17:15, 19:15, 21:15 and 07:45 IST | Reads the end-of-day prices of the last 7 trading days that are not stored yet |
+
+| Estimates from official closes | 17:45, 19:45, 21:45 and 08:15 IST | For the accuracy check, after the end-of-day prices. Never after the next session has opened |
+| Comparison with official NAVs | Every 30 minutes from 20:15 to 23:45, 08:45 and 11:05 IST | Looks at the last 10 trading days |
 
 NSE does not say when its end-of-day file is ready, so these times are a guess to be corrected with the first real files.
 
@@ -153,7 +156,7 @@ It looks for new prices every minute, and calculates every approved fund once fo
    INSERT INTO estimate_category VALUES ('CATEGORY_CODE', 'EQ-1', 'YOUR_NAME', CURRENT_DATE);
    ```
 
-5. The release, after the accuracy check in section 6.3 of the product requirements. Until then estimates are stored but not shown:
+5. The release, after the accuracy check in section 6.3 of the product requirements. [Accuracy](#accuracy) below shows the results so far. Until then estimates are stored but not shown:
 
    ```sql
    UPDATE estimate_method SET released_on = CURRENT_DATE, released_by = 'YOUR_NAME', evidence_url = 'ADDRESS_OF_THE_RESULTS'
@@ -172,3 +175,28 @@ WHERE e.status = 'WITHHELD' AND e.estimate_run_id = (SELECT max(id) FROM estimat
 ```
 
 A run is `PARTIAL` when some funds failed. The log has the cause, and the next run tries them again.
+
+## Accuracy
+
+Estimates are compared with official NAVs by the method `ACC-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). Nothing has to be set up apart from the estimates and the official NAVs. Both sources need `can_derive`.
+
+```
+# Compare now, or again from an earlier day after a NAV was corrected
+curl -X POST -H "$AUTH" "http://localhost:8080/api/v1/admin/reconciliation-runs?from=2026-12-07"
+# Results before the release, with the measurable part of the release check
+curl -H "$AUTH" "http://localhost:8080/api/v1/admin/estimation-accuracy?basis=OFFICIAL_CLOSE"
+```
+
+**Before a release,** look at both bases, at the groups, at the excluded days and their reasons, and at single days with large errors. `enoughDays` and `medianBeatsNoChange` must be `true`, and `meta.demo` must be `false`: results from invented data are no evidence. The rest of section 6.3 is a decision for people.
+
+**After an outage:** estimates cannot be made up for past days. Those days stay excluded with `NO_ESTIMATE` or `ESTIMATE_NOT_NEAR_CLOSE`. A NAV that arrives more than 10 trading days late needs a run with `from`.
+
+```sql
+SELECT * FROM reconciliation_run ORDER BY id DESC LIMIT 20;
+-- Every revision of one plan and day
+SELECT revision, is_current, reconciled_at, exclusion_reason, indicative_nav, official_nav, percentage_error
+FROM accuracy_result r JOIN scheme_plan p ON p.id = r.scheme_plan_id
+WHERE p.scheme_code = 'CODE' AND trade_date = '2026-12-24' AND estimate_basis = 'LAST_INTRADAY' ORDER BY revision;
+```
+
+To stop the comparison, start the application with `--fundpulse.reconciliation.enabled=false`. Estimates from official closes stop together with the other estimates.

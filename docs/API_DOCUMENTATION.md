@@ -449,6 +449,89 @@ The `estimate` object of 1 to 100 plans, in the order of the request. If one cod
 
 The estimates of one trading day, oldest first. `date` is `YYYY-MM-DD`, by default the latest day with estimates. `data` has `tradeDate`, `unavailableReason` and `estimates`, each with `valuationAt`, `status`, `changePercent` and `coveragePercent`. Times without an estimate are left out, never filled in.
 
+## iNAV accuracy
+
+Past estimates beside the official NAVs that were published later. The method is [`ACC-1`](FINANCIAL_CALCULATIONS.md#accuracy-of-the-indicative-nav-acc-1). Every answer has `meta.disclaimerCode` `INAV_STANDARD`, and `meta.demo` is `true` when the results come from invented data. Such results say nothing about real accuracy.
+
+| Parameter | Values |
+|---|---|
+| `basis` | `LAST_INTRADAY` (default), the last estimate of each session, or `OFFICIAL_CLOSE`, the same method with official closing prices |
+| `period` | `1M`, `3M` (default), `6M`, `1Y`, counted back from today in IST |
+| `category` | Optional category code. Not for a single plan |
+| `method` | Optional version of the estimate method, by default the one in use. Versions are never combined |
+
+A value that is not allowed gives 400. Answers may be kept for 60 seconds.
+
+### `GET /api/v1/estimation-accuracy`
+
+Over all funds. Each fund counts with one plan.
+
+```json
+{
+  "data": {
+    "scope": {"estimateVersion": "EQ-1", "accuracyVersion": "ACC-1", "estimateVersions": ["EQ-1"], "basis": "LAST_INTRADAY", "period": "3M", "from": "2026-09-24", "to": "2026-12-24"},
+    "unavailableReason": null,
+    "summary": {
+      "comparisons": 40, "days": 20, "funds": 2, "excluded": 1, "requiredDays": 20,
+      "statistics": {
+        "absoluteError": {"medianPercent": "0.1050", "meanPercent": "0.1050", "percentile95Percent": "0.1900", "largestPercent": "0.2000"},
+        "noChangeError": {"medianPercent": "0.6100", "meanPercent": "0.6400", "percentile95Percent": "1.2000", "largestPercent": "1.3000"},
+        "averageSignedErrorPercent": "-0.0050", "closerThanNoChangePercent": "95.0000",
+        "averageCoveragePercent": "97.4000", "averagePortfolioAgeDays": "24.5"
+      }
+    },
+    "groups": [{"group": "COVERAGE_COMPLETE", "summary": {}}],
+    "days": [{"date": "2026-12-24", "compared": 2, "excluded": 0, "medianAbsoluteErrorPercent": "0.0356", "medianNoChangeErrorPercent": "0.3511"}],
+    "exclusions": [{"reason": "ESTIMATE_WITHHELD", "count": 1}],
+    "categories": [{"code": "equity-large-cap", "name": "Large Cap Fund"}]
+  }
+}
+```
+
+The values are invented, and `summary` in `groups` is shortened.
+
+| Field | Meaning |
+|---|---|
+| `comparisons`, `excluded` | Funds times days, with and without a comparison |
+| `statistics` | `null` when `days` is below `requiredDays`. The number of funds does not help |
+| `absoluteError` | Sizes of the errors in percent of the official NAV, without their sign |
+| `noChangeError` | The same for a forecast that the NAV does not change |
+| `averageSignedErrorPercent` | Above zero when the estimates were too high on average |
+| `groups` | `COVERAGE_COMPLETE`, `COVERAGE_PARTIAL`, `PORTFOLIO_UP_TO_15_DAYS`, `PORTFOLIO_16_TO_30_DAYS`, `PORTFOLIO_OVER_30_DAYS`. `summary` has the same fields as above |
+| `days` | Oldest first. The medians are `null` when every fund was excluded |
+| `exclusions` | `NO_ESTIMATE`, `ESTIMATE_NOT_NEAR_CLOSE`, `ESTIMATE_WITHHELD`, `SOURCE_NOT_PERMITTED`, `NO_BASE_NAV`, `NO_OFFICIAL_NAV`, `LARGE_NAV_CHANGE` |
+
+| `unavailableReason` | Meaning |
+|---|---|
+| `NO_RESULTS` | No day has been compared in this period |
+| `NOT_PERMITTED` | A right to show or derive the data is missing |
+| `NOT_RELEASED` | The results use real data, and the estimate method is not released |
+| `CATEGORY_NOT_SUPPORTED`, `PAYOUT_DATA_MISSING`, `OPTION_NOT_SUPPORTED` | Only for a single plan: no approved category, an IDCW option, or an option that is a bonus option or not known |
+
+With a reason, the numbers are 0 and the lists are empty.
+
+### `GET /api/v1/estimation-accuracy/funds?page=0&size=25`
+
+A page of `schemeCode`, `fundName`, `amcName` and `summary`, sorted by name. There is no order by error. `size` is at most 100.
+
+### `GET /api/v1/funds/{schemeCode}/estimation-accuracy`
+
+One plan. `data` has `schemeCode`, `scope`, `unavailableReason`, `summary`, `groups`, `exclusions` and `results`, newest first:
+
+```json
+{
+  "date": "2026-12-24", "exclusionReason": null, "withheldReason": null, "valuationAt": "2026-12-24T10:10:00Z",
+  "comparison": {
+    "indicativeNav": "50.2821", "officialNav": "50.3000", "baseNav": "50.1234", "baseNavDate": "2026-12-23",
+    "estimatedChangePercent": "0.3167", "officialChangePercent": "0.3523",
+    "signedError": "-0.0179", "absoluteError": "0.0179", "errorPercent": "-0.0356", "noChangeErrorPercent": "-0.3511",
+    "coveragePercent": "94.7368", "weightBasis": "DISCLOSED", "portfolioDate": "2026-11-30", "portfolioAgeDays": 24
+  }
+}
+```
+
+NAVs and `signedError` are rupees per unit. An excluded day has an `exclusionReason` and `comparison` `null`. `withheldReason` is that of the estimate. An unknown code gives 404.
+
 ## Market overview
 
 ### `GET /api/v1/market/overview`
@@ -575,6 +658,14 @@ curl -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" -F provider=EXAMPLE_PORTF
 ```
 
 `result` is `SUCCEEDED`, `PARTIAL` (a portfolio was refused, or none was found), `FAILED`, `ALREADY_RUNNING`, `NOT_PERMITTED` (the right to store is not recorded) or `NOT_SUPPORTED` (the source has no format). `portfolios` lists what was stored, with `change` as `ADDED`, `REVISED` or `UNCHANGED`. `issues` lists the problems with `sheet`, `row`, `reason` and `source`. The file is kept even when it cannot be read. When two uploads differ for the same day, the newer upload is shown.
+
+### `GET /api/v1/admin/estimation-accuracy`
+
+The same answer as the public one in `accuracy`, also before the release, by default for `1Y`. `releaseCheck` has `released`, `days`, `requiredDays` (60), `enoughDays` and `medianBeatsNoChange` (`null` without statistics). It decides nothing by itself, and with `meta.demo` `true` it is no evidence. It needs the operator token.
+
+### `POST /api/v1/admin/reconciliation-runs?from=2026-12-07`
+
+Compares finished days now. Without `from` it looks at the last 10 trading days, and `from` can be at most 366 days back. The status is 200 for every attempt that was accepted. `result` is `SUCCEEDED`, `FAILED`, `ALREADY_RUNNING` or `NOTHING_TO_DO`. `runId`, `from`, `to`, `compared`, `excluded` and `message` give the details. The two counts are new or changed results, so a repeated run has 0.
 
 ### Stock prices: `/api/v1/admin/stock-prices`
 

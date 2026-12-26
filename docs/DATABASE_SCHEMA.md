@@ -30,6 +30,9 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `estimate_run` | inav | History of the estimate job. A partial unique index allows one running row |
 | `portfolio_estimate` | inav | One estimate for each scheme and price time, also when it was withheld |
 | `estimate_holding` | inav | The shares behind an estimate |
+| `closing_estimate` | inav | The estimate of a finished day from official closes, for the accuracy check only |
+| `reconciliation_run` | reconciliation | History of the comparison job. A partial unique index allows one running row |
+| `accuracy_result` | reconciliation | An estimate beside the official NAV of the same plan and day, or the reason why there is none, with every revision |
 | `ingestion_run` | ingestion | Job history. A partial unique index allows one running row per job |
 | `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
 | `portfolio_disclosure` | holdings | What a scheme said it held on one day, with every revision |
@@ -171,6 +174,20 @@ WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.
 - `disclosed_weight` (`V8__disclosed_weight.sql`) keeps the weight of the portfolio beside `weight`, the one that was used. It is `NULL` for estimates from before that migration. The API adds up `contribution` on every request and shows nothing if the sum does not match `movement`.
 
 **Growth:** with 500 funds and a price every 5 minutes, about 38,000 estimates a day. Nothing is deleted yet.
+
+## iNAV accuracy
+
+`V12__inav_accuracy.sql`. The method is `ACC-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md).
+
+- `closing_estimate` is separate from `portfolio_estimate`, so an estimate that readers never saw cannot appear in the tracker. It is unique by scheme, method version and day, and rows are never changed.
+- `accuracy_result` belongs to a plan, because official NAVs do. It is unique by plan, day, basis, both versions and revision. A changed result is a new revision, and a partial unique index allows one current row.
+- NAVs and errors are in rupees per unit. `percentage_error` and the other shares are fractions.
+- The NAVs are copied into the row together with their sources, so an old revision still shows what it was worked out from.
+- A check makes sure that a row has either a reason or a complete comparison.
+- `represents_fund` marks the one plan that counts in figures over several funds.
+- Statistics are not stored. They are worked out on request.
+
+**Growth:** 500 funds with 2 Growth plans and 2 bases would add about 2,000 rows a day.
 
 ## Market overview
 

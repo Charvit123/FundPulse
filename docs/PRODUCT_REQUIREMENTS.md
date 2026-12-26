@@ -243,6 +243,8 @@ The **dashboard** is a short entry page: session status, freshness, top-level su
 | AC-5 | Compare with two baselines: "no change", and benchmark return where licensed | Should |
 | AC-6 | Changing the method never rewrites old results; versions are reported separately | Must |
 
+Built in Module 17 as `ACC-1`, on invented data. The benchmark baseline of AC-5 is missing, because index levels are not licensed.
+
 ### 5.10 Admin operations
 
 | ID | Requirement | Priority |

@@ -471,3 +471,39 @@ The packaged application was run on a temporary database with 64 invented funds,
 - One fund whose NAV is up to 5 days behind moves the end date of all category returns back. With a real fund list this will happen often, and the rule should then be looked at again.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 17, iNAV reconciliation and accuracy
+
+**Functional**
+
+- Stored estimates are compared with the official NAV of the same plan and day. Each day has an error, or the reason why it was left out.
+- A second estimate of each finished day uses the official closing prices, to separate the error of the method from that of the time of the prices.
+- Three public endpoints: over all funds, by fund, and every day of one plan. Two operator endpoints: compare now, and see the results before the release.
+- No figure over several days with fewer than 20 trading days.
+
+**Technical**
+
+- `reconciliation`: `Reconciler`, `NavComparison` and `AccuracyStatistics` are plain calculations, method `ACC-1`. `ReconciliationService` runs the job with a lease, `AccuracyReader` checks rights, category and release on every request.
+- `inav`: `FinishedEstimates` gives the last estimate of a day, `ClosingEstimateJob` calculates the ones from official closes.
+- `marketdata` (`EstimatePrices.readCloses`) and `fund` (`SchemePlans.growthPlans`) have additions to their public interfaces.
+- Migration `V12__inav_accuracy.sql`: `closing_estimate`, `reconciliation_run`, `accuracy_result`.
+- Setting `fundpulse.reconciliation.enabled`. The scheduler has 6 threads instead of 4.
+- Security: `/api/v1/estimation-accuracy/**` is public for `GET`. The operator addresses need the token.
+- Tests use at most 5 database connections for each application context. With one more test class, 11 contexts of 10 reached the 100 that PostgreSQL accepts.
+
+**Contract changes:** new endpoints only. Nothing existing has changed.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn test` ran 643 tests and all passed, 29 more than in Module 16. On the way, 5 tests failed because the new public address was missing from the security rules, and 4 because of the connection limit above.
+
+The packaged application was run on a temporary database with two invented funds and 73 days of invented NAVs and estimates. The first run stored 136 comparisons for the last estimate of the day and took about 2 seconds. A second run stored nothing. For one fund, all 69 errors and the median, mean, 95th percentile and largest error were worked out again by a separate script from the values in the answer, and they matched.
+
+**Decisions:** listed with their reasons in `docs/FINANCIAL_CALCULATIONS.md`, `ACC-1`. The main ones are the very last estimate without a fallback, prices from the last 15 minutes of trading, 20 days as the minimum, and revisions instead of overwriting.
+
+**Limits and follow-up**
+
+- Invented data only, so nothing is known about the real accuracy. No finance professional has reviewed the method.
+- The trading calendar starts on 7 December 2026. Earlier days cannot be compared.
+- The benchmark baseline is missing, because index levels are not licensed.
+- Statistics are worked out on request. That has not been measured with a real number of funds.
+
+**Credentials:** none needed. The operator endpoints use the existing `FUNDPULSE_ADMIN_TOKEN`.

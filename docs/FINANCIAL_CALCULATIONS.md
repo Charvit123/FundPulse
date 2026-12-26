@@ -7,7 +7,8 @@ How each published figure is calculated. Code must follow this page, and a chang
 | Change of a stock price | | Built. See the end of this page |
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Concentration, industries, overlap and portfolio changes | `PORT-2` | Built on 2026-12-26. Not reviewed by a finance professional |
-| Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured, not released for real data |
+| Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured on real data, not released for real data |
+| Accuracy of the indicative NAV | `ACC-1` | Built on 2026-12-26. Not reviewed by a finance professional. Has run on invented data only |
 | Risk metrics | `RISK-1` | Built on 2026-12-26. Not reviewed by a finance professional. Metrics that need a benchmark or a risk-free rate have no approved data |
 | Sector analytics | `SECT-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 
@@ -223,7 +224,7 @@ These are tests in `PortfolioChangesTest`.
 
 # Indicative NAV, `EQ-1`
 
-An estimate of how far a domestic equity fund has moved since the previous close. It is not an official NAV, and it does not replicate one. The approach is the proposal in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) section 6.2, which Charvit's go-ahead of 24 December 2026 covers. What the proposal left open was decided on 26 December 2026 and is marked **(decided here)**. No finance professional has reviewed it, and its accuracy has not been measured.
+An estimate of how far a domestic equity fund has moved since the previous close. It is not an official NAV, and it does not replicate one. The approach is the proposal in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) section 6.2, which Charvit's go-ahead of 24 December 2026 covers. What the proposal left open was decided on 26 December 2026 and is marked **(decided here)**. No finance professional has reviewed it, and its accuracy has not been measured on real data. [`ACC-1`](#accuracy-of-the-indicative-nav-acc-1) says how that is done.
 
 The code is `EquityMethod`. It uses no clock and no database, so the same input always gives the same result.
 
@@ -306,7 +307,7 @@ For real prices, a source must also confirm that its list is complete for the da
 
 ## 7. Release
 
-Section 6.3 of the requirements asks for a comparison with official NAVs before anything is published. Until `EQ-1` is released, estimates from real data are calculated and stored but answered with `NOT_RELEASED`. Estimates that contain invented data are shown, always marked as demo data. [OPERATIONS.md](OPERATIONS.md#estimates) says how to release and how to hide.
+Section 6.3 of the requirements asks for a comparison with official NAVs before anything is published. [`ACC-1`](#accuracy-of-the-indicative-nav-acc-1) makes that comparison. Until `EQ-1` is released, estimates from real data are calculated and stored but answered with `NOT_RELEASED`. Estimates that contain invented data are shown, always marked as demo data. [OPERATIONS.md](OPERATIONS.md#estimates) says how to release and how to hide.
 
 ## 8. Worked examples
 
@@ -325,8 +326,8 @@ The first four are also tests in `EquityMethodTest`, and the last one is in `Ind
 - Purchases and sales since the portfolio's day are unknown. This is probably the largest error, and it grows with the age of the portfolio.
 - Expenses, accrued income, flows of money in and out, foreign shares, derivatives, REITs and the fund's own valuation rules are not part of it.
 - Weights that could not be updated are wrong by as much as the shares moved apart since the portfolio's day.
-- The official NAV uses closing prices from the closing auction. An intraday estimate can differ from it even when nothing else is wrong. A separate estimate from official closes belongs to the reconciliation module.
-- No error figure exists yet. Nothing may claim that the estimate is accurate.
+- The official NAV uses closing prices from the closing auction. An intraday estimate can differ from it even when nothing else is wrong. The accuracy check therefore also has an estimate from official closes, see `ACC-1`.
+- No error figure from real data exists yet. Nothing may claim that the estimate is accurate.
 
 ## 10. Contribution of each share
 
@@ -399,6 +400,133 @@ A fund is included in the sectors only when at least 95% of its shares, by weigh
 These are tests in `MarketOverviewIntegrationTest`, `OverviewFiguresTest` and `SectorMovementsTest`.
 
 **Limits:** the median covers the funds that FundPulse knows and can estimate, not the whole market. The movement of a sector is that of the shares these funds disclosed, not of a sector index. Everything in section 9 applies.
+
+# Accuracy of the indicative NAV, `ACC-1`
+
+How stored estimates are compared with the official NAVs that are published later. The rules follow requirements AC-1 to AC-6. What those leave open was decided on 26 December 2026. No finance professional has reviewed it, and it has run on invented data only, so **there is no result about the real accuracy of `EQ-1`**.
+
+The code is `Reconciler`, `NavComparison` and `AccuracyStatistics`. They use no clock and no database.
+
+## 1. Which estimate is compared with which NAV
+
+| Value | Rule |
+|---|---|
+| Official NAV | The current NAV of the **same plan** whose NAV date is **exactly the trading day `T`** |
+| Base NAV | The current official NAV of exactly the trading day before `T`. The estimate starts from it |
+| Estimate | One stored estimate of the fund for day `T`, chosen by one of the two rules below |
+
+| Basis | The estimate | What it answers |
+|---|---|---|
+| `LAST_INTRADAY` | The very last one stored for the session, also when it was withheld | How close was the last figure that readers could see? |
+| `OFFICIAL_CLOSE` | `EQ-1` repeated with the official closing prices of `T`. Readers never see it as an estimate | How much of the error remains when the time of the prices is not the cause? |
+
+- **The choice is fixed before the result is known.** An earlier or closer estimate of the day never replaces the last one. When the last one cannot be used, the day is excluded.
+- The two bases are never mixed in one figure.
+- An `OFFICIAL_CLOSE` estimate is calculated only until the next session opens, and the first one stays. Later portfolios, prices and corrections therefore cannot improve it afterwards. Past days are never filled in.
+
+## 2. Market close and valuation
+
+- Session times come from `market_timetable`, by date. From 7 December 2026, continuous trading runs from 09:15 to 15:30 IST and the closing auction ends at 15:40. Earlier days are not in the table, so they cannot be compared.
+- The last estimate must contain prices from the last **15 minutes before the end of continuous trading**, so from 15:15 or later. The time that counts is the source's price time, not the time of the calculation. A delayed feed is therefore judged by the age of its prices.
+- A day is looked at from one hour after its session has ended.
+- The official NAV is dated by the fund house. FundPulse compares by that date and not by the time of publication.
+- A holiday or a weekend has no session, and so no comparison.
+
+## 3. Formulas
+
+`B` is the base NAV, `R` the estimated movement as a fraction, and `N` the official NAV of the day.
+
+| Figure | Formula | Unit |
+|---|---|---|
+| Indicative NAV `I` | `B × (1 + R)`, rounded to 4 decimals as it was shown | Rupees per unit |
+| Signed error | `I - N`. Above zero means that the estimate was too high | Rupees per unit |
+| **Absolute error** | `abs(I - N)` | Rupees per unit |
+| **Percentage error** | `(I - N) / N` | Percent of the official NAV |
+| Error of "no change" | `(B - N) / N` | Percent of the official NAV |
+| Official change | `N / B - 1` | Percent |
+
+Arithmetic uses 34 significant digits. Stored fractions have 10 decimals, rounded half to even. The API gives percentages with 4 decimals. Coverage is rounded down.
+
+"No change" is the forecast that the NAV stays at the base. An estimate that cannot beat it has no value, so the two are always shown together, also when "no change" wins. The other baseline of AC-5, the benchmark, needs licensed index levels and is not available.
+
+## 4. Days without a comparison
+
+Checked in this order. The first one that applies is stored.
+
+| Reason | When |
+|---|---|
+| `NO_ESTIMATE` | Nothing was stored for the day |
+| `ESTIMATE_NOT_NEAR_CLOSE` | The last estimate has no prices from 15:15 or later |
+| `ESTIMATE_WITHHELD` | The last estimate was withheld. The reason of `EQ-1` is kept, such as low coverage or an old portfolio |
+| `SOURCE_NOT_PERMITTED` | The right to derive figures is missing for the NAVs, prices or portfolio |
+| `NO_BASE_NAV` | No official NAV of exactly the trading day before |
+| `NO_OFFICIAL_NAV` | No official NAV of the day |
+| `LARGE_NAV_CHANGE` | The official NAV is more than 20% away from the base. That points to a data error or a changed unit |
+
+- **The size of the error is never a reason.**
+- A missing official NAV is overdue from 11:00 IST on the next day. Before that, the day is simply not finished and is not counted. If the NAV arrives later, the comparison replaces the exclusion.
+- An incomplete estimate counts. Its coverage is stored with it, and section 6 reports complete and partial coverage separately. Below 85% `EQ-1` withholds the estimate, so the day is excluded.
+- A fund takes part from the day of its first stored estimate, so a day without one is missing only after that. A fund that has ended gets no new results and keeps its old ones.
+- Growth plans only. IDCW payouts lower the NAV and no payout data is available.
+
+## 5. Records and versions
+
+- Each result has the two NAVs, the estimate's price time, coverage, portfolio date, sources and both versions: that of the estimate (`EQ-1`) and that of the comparison (`ACC-1`).
+- When a NAV is corrected, the result is worked out again as a new **revision**. The earlier one stays in the database and is no longer shown. A run without changes stores nothing.
+- A comparison never turns back into an excluded day because a source has become unavailable. Only `LARGE_NAV_CHANGE` can replace one.
+- **Versions are never combined.** A change to a rule on this page that alters a result needs `ACC-2`, and a change to the estimate needs `EQ-2`. Old results stay as they are.
+- Results with invented data and results with only real data are never combined either. Real ones stay hidden until `EQ-1` is released.
+
+## 6. Figures over several days
+
+| Figure | Definition |
+|---|---|
+| Median error | Middle of the percentage errors without their sign |
+| Mean error | Their average |
+| 95th percentile | Nearest rank: the value at position `ceil(0.95 × n)` in ascending order |
+| Largest error | The last in that order |
+| Average signed error | Average with the sign, so that a constant bias is visible |
+| Closer than "no change" | Share of comparisons whose error was strictly smaller. A tie does not count |
+
+- **By fund:** all days of the period for one plan.
+- **By date:** the median over the funds on one day. It describes that day and is no statement about accuracy.
+- **Over all funds:** every fund counts through one plan only, Direct before Regular, because all plans have the same portfolio.
+- **By condition:** complete or partial coverage, and a portfolio up to 15, 16 to 30, or more than 30 days old.
+- **At least 20 trading days are needed** for any figure in the table above, in each group separately. With fewer, only the number of days is given. Several funds on one day count as one day, because they move together. Twenty is the smallest number at which the 95th percentile is not simply the largest value. It is a minimum for showing a figure, not proof of accuracy. The release needs 60 days.
+- The number of comparisons, days, funds and excluded days is always given with the figures.
+
+## 7. Worked examples
+
+These are tests in `ReconcilerTest`, `AccuracyStatisticsTest` and `AccuracyIntegrationTest`. All values are invented.
+
+| Base | Movement | Official | Indicative | Error in ₹ | Percentage error | "No change" |
+|---|---|---|---|---|---|---|
+| 100 | +0.50% | 100.40 | 100.5000 | +0.1000 | +0.0996% | -0.3984% |
+| 50.1234 | +0.31666667% | 50.3000 | 50.2821 | -0.0179 | -0.0356% | -0.3511% |
+| 20 | +1.00% | 19.90 | 20.2000 | +0.3000 | +1.5075% | +0.5025%, closer than the estimate |
+| 10 | -2.00% | 9.80 | 9.8000 | 0.0000 | 0.0000% | +2.0408% |
+
+**Which estimate counts.** A fund has estimates with prices to 10:45 and 15:40 IST. The one of 15:40 counts. If it is missing, the day is `ESTIMATE_NOT_NEAR_CLOSE`, even though the one of 10:45 exists. Prices to 15:15:00 are enough, and prices to 15:14:59 are not.
+
+**Twenty days** with errors of 0.01%, -0.02%, 0.03% and so on to -0.20%, while "no change" is always wrong by 0.105%:
+
+- Median: between the 10th and 11th, (0.10 + 0.11) / 2 = 0.105%. Mean: 210 / 20 = 10.5 hundredths, 0.105%.
+- 95th percentile: `ceil(0.95 × 20)` = 19th value, 0.19%. Largest: 0.20%.
+- Average signed error: ten pairs that each leave -0.01%, divided by 20, -0.005%.
+- Closer than "no change": 10 of 20, 50%.
+
+With 19 of these days there are no figures, also when 100 funds have them.
+
+## 8. What this comparison cannot show
+
+- **The two values come from different valuations.** The fund house values what the fund really holds on that day, at closing prices from the auction. It includes expenses, accrued income, money flowing in and out, and fair values for shares without a usable price. The estimate scales the last disclosed portfolio by price changes. The official NAV is therefore not the "correct answer" to the same question, and an error is the sum of all these differences. It does not say which one caused it.
+- **The moment differs.** The last estimate can have prices from 15:15 to the end of the session, and those of a delayed feed can be older than the auction. `OFFICIAL_CLOSE` removes most of this difference, and none of the others.
+- Funds move together. Results of many funds over few days are weak evidence.
+- Calm days make every method look good. A small error in the past does not limit the error on a day with large movements.
+- The base is the NAV as it stands when the comparison is made. After a correction it can differ from the one that readers saw.
+- Closing prices that are corrected after the next session has opened do not change an `OFFICIAL_CLOSE` estimate.
+- Days on which `EQ-1` withheld its estimate are often the difficult ones, so the figures describe only the days with an estimate. That is why excluded days are always counted beside them.
+- Nothing is known about IDCW options, other categories, or funds without estimates.
 
 # Risk metrics, `RISK-1`
 

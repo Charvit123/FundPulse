@@ -497,6 +497,15 @@ AccuracyPage
 
 ![Accuracy](design/accuracy.png)
 
+**As built in Module 17:**
+
+- Errors are in percent of the official NAV, not in points, because that is what `ACC-1` defines.
+- Over all funds the headline says "In half of all comparisons". "On half of the days" is only for one fund.
+- The scatter and the table of every day are on the view of one fund. Over all funds there would be thousands of dots, so that view has the error on each day, the table by fund, and a table by coverage and age of the portfolio.
+- The chart also has the line of "no change".
+- A second choice compares the estimate from official closing prices.
+- A fund is chosen from the table or from its estimate page, not from a filter. The method version appears as a filter once there are two.
+
 ### 5.12 Market Overview `/market`
 
 ```

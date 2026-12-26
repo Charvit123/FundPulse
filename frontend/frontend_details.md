@@ -447,3 +447,34 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 17, iNAV accuracy
+
+**Functional**
+
+- `/accuracy` opens with a plain sentence on how close past estimates were, or with "Not enough days yet". Below are the median and 95th percentile error, the error of "no change", and what was left out, with reasons.
+- The view of one fund (`/accuracy?scheme=`) adds a chart of estimated against official change, and every day with both NAVs. It is linked from the fund's estimate page.
+- Period, category, kind of estimate and method version are in the address.
+- Invented results say so above the figures. When "no change" was at least as close as the estimates, the page says that first.
+
+**Technical**
+
+- New folder `src/features/accuracy`. The page is loaded when it is opened. The chart over time is the shared one with several lines, the other is SVG. No new dependency.
+- The page refuses an answer that has statistics from fewer days than required.
+
+**API contract:** uses the three new endpoints under `/estimation-accuracy`.
+
+**Responsive and accessibility:** both charts have their values in tables, and the first can be read with the arrow keys. Automated WCAG 2.2 AA checks run in both themes, on phone and desktop widths. No sideways scrolling at 320, 761 and 1081 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- `npm run check` clean, 303 of 303 unit tests and 186 of 186 browser tests passed, 16 of them new. After two later changes of wording, `npm run check` and the 16 new browser tests ran again and passed.
+- Looked at in screenshots with the real backend and invented results, in both themes, on desktop and phone.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, section 5.11.
+
+**Limits and follow-up**
+
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

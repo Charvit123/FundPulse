@@ -92,7 +92,7 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `marketdata` | Securities, prices, corporate actions, sectors, index levels | `calendar`, `sourcing` |
 | `holdings` | Disclosures, positions, mapping status, disclosure changes | `fund`, `marketdata`, `sourcing` |
 | `inav` | Eligibility, estimates, contribution, method versions | `fund`, `officialnav`, `holdings`, `marketdata`, `calendar`, `sourcing` |
-| `reconciliation` | Estimate versus official NAV, accuracy statistics | `inav`, `officialnav`, `marketdata`, `calendar` |
+| `reconciliation` | Estimate versus official NAV, accuracy statistics | `fund`, `inav`, `officialnav`, `calendar`, `sourcing` |
 | `performance` | Returns, rolling returns, benchmark comparison | `fund`, `officialnav`, `marketdata`, `calendar`, `sourcing` |
 | `risk` | Risk metrics from official NAVs. Concentration stays in `holdings` and `sector` | `fund`, `officialnav`, `performance`, `marketdata`, `sourcing` |
 | `overlap` | Stock overlap between funds | `fund`, `holdings`, `marketdata`, `sourcing` |
@@ -258,8 +258,8 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | iNAV readiness check | Not built. Each estimate checks its own input | |
 | Prices | Every 5 min while the market is open, plus the feed's delay after it closes | |
 | iNAV | Looks for new prices every minute, and calculates once for each new price time. Changed on 2026-12-26: a separate job needs no link between the two modules, and is at most a minute later | The estimate |
-| Final estimate | Not built. After the official close is received; first attempt 16:15 | The estimate used for accuracy |
-| Reconciliation | After each NAV publish, plus 11:00 next day | Match estimates and official NAV |
+| Estimate from official closes | 17:45, 19:45, 21:45 and 08:15 next day, after the end-of-day prices. Built in Module 17 | Only for accuracy, beside the last intraday estimate |
+| Reconciliation | Every 30 min, 20:15 to 23:45, then 08:45 and 11:05 next day. Its own times instead of a link to the NAV job, since Module 17 | Match estimates and official NAV |
 | Risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results. Returns are calculated on request instead, since Module 8, and risk metrics since Module 15 |
 | Backup | Daily 03:00 | Recovery |
 
