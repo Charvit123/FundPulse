@@ -4,3 +4,5 @@ fundpulse:
     enabled: false
   official-nav-ingestion:
     enabled: false
+  indicative-nav:
+    enabled: false

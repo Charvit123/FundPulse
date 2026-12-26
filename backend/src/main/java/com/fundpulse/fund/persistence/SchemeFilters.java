@@ -43,6 +43,11 @@ public final class SchemeFilters {
                 plan.get("providerCode").in(providers), plan.get("schemeCode").in(schemeCodes))));
     }
 
+    public static Specification<Scheme> inCategories(Collection<String> categoryCodes, Collection<String> providers) {
+        return visible(providers).and((scheme, query, cb) ->
+                scheme.get("category").get("code").in(categoryCodes));
+    }
+
     public static Specification<Scheme> matching(FundSearch search, Collection<String> providers) {
         return visible(providers).and((scheme, query, cb) -> {
             List<Predicate> all = new ArrayList<>();

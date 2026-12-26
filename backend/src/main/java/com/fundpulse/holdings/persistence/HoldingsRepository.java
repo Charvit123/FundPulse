@@ -11,8 +11,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -164,6 +167,40 @@ public class HoldingsRepository {
                 .param("id", disclosureId)
                 .query((rs, row) -> holding(rs))
                 .list();
+    }
+
+    /** For each scheme, its newest portfolio from before a day. Absent when there is none. */
+    public Map<Long, Disclosure> latestBefore(
+            Collection<Long> schemeIds, LocalDate day, Collection<String> providers) {
+        Map<Long, Disclosure> found = new HashMap<>();
+        jdbc.sql("SELECT s.id AS scheme, d.* FROM unnest(:schemes::BIGINT[]) AS s(id) CROSS JOIN LATERAL ("
+                        + DISCLOSURE + """
+                        FROM portfolio_disclosure
+                        WHERE scheme_id = s.id AND is_current AND provider_code = ANY (:providers) AND as_of_date < :day
+                        ORDER BY as_of_date DESC LIMIT 1) d
+                        """)
+                .param("schemes", schemeIds.toArray(Long[]::new))
+                .param("providers", providers.toArray(String[]::new))
+                .param("day", day)
+                .query(rs -> {
+                    found.put(rs.getLong("scheme"), disclosure(rs));
+                });
+        return found;
+    }
+
+    /** The lines of several portfolios by disclosure ID, in the order of the source. */
+    public Map<Long, List<Holding>> holdingsOf(Collection<Long> disclosureIds) {
+        Map<Long, List<Holding>> found = new HashMap<>();
+        jdbc.sql("""
+                        SELECT disclosure_id, name, isin, stated_isin, asset_class, section, industry, rating, quantity,
+                               market_value_inr, weight, weight_text
+                        FROM portfolio_holding WHERE disclosure_id = ANY (:ids) ORDER BY disclosure_id, position
+                        """)
+                .param("ids", disclosureIds.toArray(Long[]::new))
+                .query(rs -> {
+                    found.computeIfAbsent(rs.getLong("disclosure_id"), id -> new ArrayList<>()).add(holding(rs));
+                });
+        return found;
     }
 
     private JdbcClient.StatementSpec shown(String sql, long schemeId, Collection<String> providers) {

@@ -7,6 +7,7 @@ import com.fundpulse.marketdata.api.SecurityRecord;
 import com.fundpulse.marketdata.domain.FeedState;
 import com.fundpulse.marketdata.domain.StockPrice;
 import com.fundpulse.marketdata.domain.StockPrice.DailyClose;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -309,6 +310,60 @@ public class PriceRepository {
                 .list();
     }
 
+    /** Every listed stock with one of the ISINs. A stock without any price has no trade date, time or price. */
+    public List<StockPrice> latestByIsin(
+            String provider, Collection<String> isins, Collection<String> isinSources) {
+        return jdbc.sql("""
+                        SELECT s.symbol, s.series, s.name, s.isin, p.trade_date, p.source_time, p.last_price,
+                               p.previous_close, p.volume, d.trade_date AS close_date, d.close_price
+                        FROM security s
+                        LEFT JOIN LATERAL (
+                            SELECT * FROM stock_price WHERE security_id = s.id
+                            ORDER BY interval_start DESC LIMIT 1
+                        ) p ON TRUE
+                        LEFT JOIN LATERAL (
+                            SELECT trade_date, close_price FROM stock_daily_price
+                            WHERE security_id = s.id AND trade_date < p.trade_date
+                            ORDER BY trade_date DESC LIMIT 1
+                        ) d ON TRUE
+                        WHERE s.provider_code = :provider AND s.isin = ANY (:isins)
+                          AND (s.isin_source_code IS NULL OR s.isin_source_code = ANY (:sources))
+                          AND s.listed_on IS NOT DISTINCT FROM
+                              (SELECT max(listed_on) FROM security WHERE provider_code = :provider)
+                        """)
+                .param("provider", provider)
+                .param("isins", isins.toArray(String[]::new))
+                .param("sources", isinSources.toArray(String[]::new))
+                .query((rs, row) -> map(rs))
+                .list();
+    }
+
+    /**
+     * End-of-day closes by day and ISIN. A day without any close is absent. When a stock has several series on a day,
+     * the one with the largest volume counts.
+     */
+    public Map<LocalDate, Map<String, BigDecimal>> closes(String provider, Collection<String> isins,
+            Collection<String> isinSources, Collection<LocalDate> days) {
+        Map<LocalDate, Map<String, BigDecimal>> closes = new HashMap<>();
+        jdbc.sql("""
+                        SELECT DISTINCT ON (d.trade_date, s.isin) d.trade_date, s.isin, d.close_price
+                        FROM security s JOIN stock_daily_price d ON d.security_id = s.id
+                        WHERE s.provider_code = :provider AND s.isin = ANY (:isins)
+                          AND (s.isin_source_code IS NULL OR s.isin_source_code = ANY (:sources))
+                          AND d.trade_date = ANY (:days::DATE[])
+                        ORDER BY d.trade_date, s.isin, d.volume DESC NULLS LAST, s.id
+                        """)
+                .param("provider", provider)
+                .param("isins", isins.toArray(String[]::new))
+                .param("sources", isinSources.toArray(String[]::new))
+                .param("days", days.stream().map(LocalDate::toString).toArray(String[]::new))
+                .query(rs -> {
+                    closes.computeIfAbsent(rs.getObject("trade_date", LocalDate.class), day -> new HashMap<>())
+                            .put(rs.getString("isin"), rs.getBigDecimal("close_price"));
+                });
+        return closes;
+    }
+
     public long countPriced(String provider, List<String> symbols) {
         return jdbc.sql("""
                         SELECT count(*) FROM security s
@@ -324,13 +379,14 @@ public class PriceRepository {
 
     private static StockPrice map(ResultSet rs) throws SQLException {
         LocalDate closeDate = rs.getObject("close_date", LocalDate.class);
+        Timestamp sourceTime = rs.getTimestamp("source_time");
         return new StockPrice(
                 rs.getString("symbol"),
                 rs.getString("series"),
                 rs.getString("name"),
                 rs.getString("isin"),
                 rs.getObject("trade_date", LocalDate.class),
-                rs.getTimestamp("source_time").toInstant(),
+                sourceTime == null ? null : sourceTime.toInstant(),
                 rs.getBigDecimal("last_price"),
                 rs.getBigDecimal("previous_close"),
                 closeDate == null ? null : new DailyClose(closeDate, rs.getBigDecimal("close_price")),

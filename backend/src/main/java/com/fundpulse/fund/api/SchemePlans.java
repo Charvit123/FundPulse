@@ -1,6 +1,7 @@
 package com.fundpulse.fund.api;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -18,4 +19,7 @@ public interface SchemePlans {
 
     /** By scheme code. Codes that are unknown, or whose fund may not be shown, are left out. */
     Map<String, PlanProfile> findVisible(Collection<String> schemeCodes);
+
+    /** Every fund of the categories that may be shown, whatever its structure or status. */
+    List<SchemeProfile> inCategories(Collection<String> categoryCodes);
 }

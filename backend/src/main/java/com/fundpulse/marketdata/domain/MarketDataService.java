@@ -2,6 +2,7 @@ package com.fundpulse.marketdata.domain;
 
 import com.fundpulse.calendar.api.TradingCalendar;
 import com.fundpulse.calendar.api.TradingSession;
+import com.fundpulse.marketdata.api.FreshnessCalculator;
 import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.marketdata.api.PriceMonitor;
 import com.fundpulse.marketdata.persistence.PriceRepository;

@@ -36,8 +36,8 @@ spring:
   task:
     scheduling:
       pool:
-        # One thread each for prices, end-of-day prices and NAVs, so that a slow source does not hold up the others.
-        size: 3
+        # One thread each for prices, end-of-day prices, NAVs and estimates, so that a slow job does not hold up the others.
+        size: 4
 
 server:
   port: ${FUNDPULSE_PORT:8080}
@@ -67,6 +67,10 @@ fundpulse:
   price-freshness:
     # A stock whose price is this much older than the newest price of the feed is marked as stale.
     stock-stale-after: PT30M
+  indicative-nav:
+    enabled: true
+    # How often to look for new prices. Estimates are made once for each new price time, in market hours only.
+    interval: PT1M
   official-nav:
     # NONE or AMFI
     provider: ${FUNDPULSE_NAV_PROVIDER:NONE}

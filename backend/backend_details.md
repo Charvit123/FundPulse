@@ -260,3 +260,43 @@ The packaged application was also run on an empty temporary database with simula
 - No alerts apart from the health page and the log.
 
 **Credentials:** none new. The operator endpoints use the optional `FUNDPULSE_ADMIN_TOKEN`.
+
+### 2026-12-26: Indicative NAV engine (Module 11)
+
+**Functional**
+
+- Every approved domestic equity fund gets one estimate for each new price time in a session. It has the movement since the previous close, the coverage, and the reason for every share that could not be used.
+- A fund that does not meet the limits gets a stored record with the reason, and no figure.
+- A Growth option also gets a value in rupees, when the official NAV of exactly the previous trading day may be used. Other options get only the percentage.
+- Estimates from real data stay hidden until the method is released after an accuracy check. Rights, category and release are checked on every request.
+- **No category is approved and no real data exists**, so today the API answers that there is no estimate.
+
+**Technical**
+
+- `inav.domain.EquityMethod` is the calculation, without clock or database. `Exposure` decides whether a portfolio is suitable. `EstimateJob` runs it, and `IndicativeNavService` applies the result to the NAV of a plan.
+- Migration `V7__indicative_nav.sql`: seven tables, described in `docs/DATABASE_SCHEMA.md`.
+- No overlap: a partial unique index allows one running row, with a lease that is renewed for each fund. A run whose lease was taken over stops.
+- New interfaces for the `inav` module: `EstimatePrices` in `marketdata.api`, `DisclosedPortfolios` in `holdings.api`, and `SchemeProfile` in `fund.api`. `FreshnessCalculator` moved to `marketdata.api`.
+- API: three new `GET` endpoints, see `docs/API_DOCUMENTATION.md`. Nothing existing changed.
+- Setting `fundpulse.indicative-nav` in `application.yml`. The scheduler has 4 threads.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B verify` ran 444 tests, and all passed. 61 are new: 35 for the method with hand-calculated results and each limit, 3 for failures of the job, and 23 from the tables to the API, with holidays, session times, a second run at the same time, withdrawn rights and missing data.
+
+The packaged application was also run with simulated prices on a temporary database with invented funds and a test session. The stored movement was equal, to 10 decimals, to a separate calculation from the prices in the API.
+
+**Decisions**
+
+- Corporate actions are entered by an operator, together with the days for which the list is complete. Without that statement, estimates from real prices are withheld, because an unknown split would give a wrong figure that looks right.
+- When no closes of the portfolio's day are stored, disclosed weights are used and marked. The alternative, no estimate until February 2027, would hide a small error behind a missing feature.
+- The rupee value is calculated on request and not stored, so it always follows the official NAV.
+- The estimate job looks for new prices itself, instead of being called by the price job, because the two modules must not depend on each other.
+- Full holdings are kept only for the newest estimate of a day.
+
+**Limits and follow-up**
+
+- The method has not been compared with any official NAV, and no finance professional has reviewed it. Section 9 in `docs/FINANCIAL_CALCULATIONS.md` lists what it leaves out.
+- Categories, corporate actions and the release are set in the database. There is no operator address for them.
+- Old estimates are not deleted.
+- The estimate job is not part of the operators' health answer.
+
+**Credentials:** none needed.
