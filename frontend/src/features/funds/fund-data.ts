@@ -85,7 +85,7 @@ function parseFund(item: unknown): Fund {
   };
 }
 
-function parsePlan(item: unknown): FundPlan {
+export function parsePlan(item: unknown): FundPlan {
   const { schemeCode, plan, option, optionText } = object(item);
   return {
     schemeCode: text(schemeCode),

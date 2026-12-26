@@ -481,3 +481,37 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Contributions of real funds: blocked by the same missing data as the estimates
 
 **Next module:** iNAV reconciliation and accuracy. Not started.
+
+## 2026-12-26: Module 13, Fund comparison
+
+**Status:** Complete on invented data. No real fund can be compared yet, because none is loaded.
+
+**Goal and scope:** Comparing two to five public funds on the same dates, with clear warnings, public APIs, and a page with tables and charts. Not included: the separate Stock Overlap page, risk metrics, today's estimate, a score or ranking, recommendations, and anything personal.
+
+**Dependencies:** Modules 6 to 9. The prompt also refers to risk contracts. No risk module exists, so risk metrics are listed as not supported.
+
+**Files:** the `comparison` module, `PairOverlap` in `overlap`, additions to `performance`, `fund` and `holdings`, `frontend/src/features/comparison`, the chart with several lines in `frontend/src/components/chart`, tests, and the documents. No migration.
+
+**Commands run:** `mvn -B verify`, `mvn -B test -Dtest=...` for single classes, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npx vitest run`, `npm run e2e -- --trace off` (which also builds), and the packaged application with the frontend on a temporary database with invented funds.
+
+**Results:** all 493 backend tests, 199 frontend tests and 101 browser tests have passed. Details, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=ComparisonIntegrationTest,PairOverlapTest,PortfolioFiguresTest,GrowthOf100Test"` runs the calculations and the path to the API. `cd frontend`, then `npx vitest run comparison` and `npx playwright test comparison` run the page with invented data. A normal start shows "No fund data is available yet" at http://localhost:5173/compare.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Two to five funds, with a sixth, repeated and invalid codes refused
+- [x] Scheme, AMC, category, benchmark name, official NAV with date
+- [x] Returns and CAGR up to one common date
+- [x] Largest holdings, industries, concentration and overlap
+- [x] Warnings for differing categories, benchmarks, periods, plans, options and dates
+- [x] APIs, tables and charts, without recommendations
+- [x] Tests for invalid, repeated and too many codes, and unsupported fields
+- [x] Documents
+- [ ] AUM and expense ratio: blocked, no approved source
+- [ ] Benchmark returns: blocked, no index licence
+- [ ] Risk metrics: not built, they belong to the risk module
+
+**Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.

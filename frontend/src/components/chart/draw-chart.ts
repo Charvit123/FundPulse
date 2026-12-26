@@ -4,6 +4,7 @@ import {
   LineStyle,
   type Time,
   type UTCTimestamp,
+  type IChartApi,
   type AreaData,
   type ISeriesApi,
   type WhitespaceData,
@@ -89,13 +90,13 @@ export function nearestPoint(points: readonly ChartPoint[], at: string | number)
   return isCloserToEarlier ? after - 1 : after;
 }
 
-/** Draws on a canvas, which cannot use CSS variables. So it must be drawn again when the theme changes. */
-export function drawChart(container: HTMLElement, options: DrawOptions): ChartHandle {
-  const { points, formatNumber, zeroLine, onHover } = options;
+/** An empty chart in the style of the page, and a function that reads a colour of the active theme. */
+export function createStyledChart(
+  container: HTMLElement,
+  formatNumber: (value: number) => string,
+): { chart: IChartApi; color: (name: string) => string } {
   const style = getComputedStyle(container);
   const color = (name: string) => style.getPropertyValue(name).trim();
-  const line = color('--fp-series-1');
-  const transparent = `${line}00`;
 
   const chart = createChart(container, {
     autoSize: true,
@@ -128,6 +129,15 @@ export function drawChart(container: HTMLElement, options: DrawOptions): ChartHa
     handleScroll: false,
     handleScale: false,
   });
+  return { chart, color };
+}
+
+/** Draws on a canvas, which cannot use CSS variables. So it must be drawn again when the theme changes. */
+export function drawChart(container: HTMLElement, options: DrawOptions): ChartHandle {
+  const { points, formatNumber, zeroLine, onHover } = options;
+  const { chart, color } = createStyledChart(container, formatNumber);
+  const line = color('--fp-series-1');
+  const transparent = `${line}00`;
 
   const parts = splitAtGaps(points);
   const seriesOfPoint: ISeriesApi<'Area'>[] = [];

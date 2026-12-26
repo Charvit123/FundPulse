@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import { ComparisonPage } from '@/features/comparison/ComparisonPage';
 import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
 import { TrackerPage } from '@/features/indicative-nav/TrackerPage';
 import { PerformancePage } from '@/features/performance/PerformancePage';
@@ -21,6 +22,7 @@ const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose:
   '/funds': FundExplorerPage,
   '/inav': TrackerPage,
   '/performance': PerformancePage,
+  '/compare': ComparisonPage,
 };
 
 const menuRoutes: RouteObject[] = [

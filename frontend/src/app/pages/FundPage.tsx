@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { ArrowLeftRight } from 'lucide-react';
 import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { ButtonLink } from '@/components/Button';
@@ -6,6 +7,7 @@ import { Card } from '@/components/Card';
 import { PageContainer } from '@/components/Page';
 import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
+import { comparePath } from '@/features/comparison/comparison-search';
 import {
   describePlan,
   estimatePath,
@@ -46,7 +48,14 @@ export function FundPage() {
     <PageContainer
       title={fund.name}
       purpose={[fund.amcName, fund.categoryName].filter(Boolean).join(' · ')}
-      actions={demo && <Badge tone="gold">Demo data, not a real fund</Badge>}
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          {demo && <Badge tone="gold">Demo data, not a real fund</Badge>}
+          <ButtonLink to={comparePath([schemeCode])} variant="secondary" icon={ArrowLeftRight}>
+            Compare
+          </ButtonLink>
+        </div>
+      }
     >
       <Card>
         <PlanSwitch plans={fund.plans} selected={schemeCode} />

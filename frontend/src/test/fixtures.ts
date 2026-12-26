@@ -459,6 +459,130 @@ export const estimateDay = {
 
 export const estimates = (...list: object[]) => ({ data: list, meta: estimateMeta });
 
+/** Invented comparisons in the shape of the comparison endpoints. The second of every fund has no returns. */
+const comparedFund = (schemeCode: string, index: number) => ({
+  schemeCode,
+  name:
+    ['Demo Alpha Large Cap Fund', 'Demo Beta Flexi Cap Fund'][index] ?? `Demo Fund ${index + 1}`,
+  amc: index === 1 ? betaFund.amc : alphaFund.amc,
+  category: index === 1 ? null : alphaFund.category,
+  benchmark: index === 1 ? null : 'Demo 100 TRI',
+  plan: index === 1 ? 'REGULAR' : 'DIRECT',
+  option: index === 1 ? 'IDCW' : 'GROWTH',
+  planText: null,
+  optionText: null,
+  ended: false,
+  officialNav: { navDate: '2026-12-24', value: `${24 + index}.0000` },
+  returns:
+    index === 1
+      ? { firstNavDate: null, unavailableReason: 'PAYOUT_DATA_MISSING', periods: [] }
+      : {
+          firstNavDate: '2023-12-22',
+          unavailableReason: null,
+          periods: alphaPeriods.map(({ startNav, endNav, ...period }) => ({
+            ...period,
+            startDate: startNav?.navDate ?? null,
+            endDate: endNav?.navDate ?? null,
+          })),
+        },
+  portfolio: {
+    asOfDate: '2026-11-30',
+    ageDays: 26,
+    overdue: false,
+    unavailableReason: null,
+    holdings: 42,
+    holdingsWithoutWeight: index,
+    securities: 40,
+    largestPercent: '8.0000',
+    topTenPercent: '46.5000',
+    equityWithoutIsinPercent: index === 1 ? '1.5000' : '0.0000',
+    topHoldings: [
+      { name: 'Demo Bank Limited', isin: 'INE000X01014', weightPercent: '8.0000' },
+      { name: 'Demo Software Limited', isin: 'INE000X01022', weightPercent: '5.0000' },
+    ],
+    industries:
+      index === 1
+        ? [
+            { name: 'BANKS', weightPercent: '31.0000' },
+            { name: 'Computers', weightPercent: '12.0000' },
+          ]
+        : [
+            { name: 'Banks', weightPercent: '28.0000' },
+            { name: 'IT - Software', weightPercent: '14.0000' },
+          ],
+  },
+});
+
+export function comparison(codes: readonly string[], change: object = {}) {
+  return {
+    data: {
+      fields: ['OFFICIAL_NAV', 'RETURNS', 'PORTFOLIO', 'OVERLAP'],
+      returnsMethodologyVersion: 'PERF-1',
+      portfolioMethodologyVersion: 'PORT-1',
+      returnsEndDate: '2026-12-24',
+      warnings: ['DIFFERENT_PLANS', 'UNKNOWN_DETAILS', 'DIFFERENT_INDUSTRY_NAMES'],
+      unknownSchemeCodes: [] as string[],
+      funds: codes.map(comparedFund),
+      overlaps: codes.flatMap((first, index) =>
+        codes.slice(index + 1).map((second, step) => ({
+          firstSchemeCode: first,
+          secondSchemeCode: second,
+          overlapPercent: `${7 + index * 10 + step}.0000`,
+          unavailableReason: null,
+          sameFund: false,
+          commonStocks: 2,
+          commonStocksWithoutWeight: 0,
+          largestCommonStocks: [
+            {
+              name: 'Demo Bank Limited',
+              isin: 'INE000X01014',
+              firstWeightPercent: '8.0000',
+              secondWeightPercent: '7.0000',
+            },
+          ],
+        })),
+      ),
+      unsupportedFields: [
+        { field: 'AUM', reason: 'NO_APPROVED_SOURCE' },
+        { field: 'RISK_METRICS', reason: 'NOT_BUILT' },
+      ],
+      ...change,
+    },
+    meta: { ...meta, disclaimerCode: 'PAST_PERFORMANCE' },
+  };
+}
+
+export const growth = (codes: readonly string[]) => ({
+  data: {
+    methodologyVersion: 'PERF-1',
+    period: 'MAX',
+    startDate: '2026-12-21',
+    endDate: '2026-12-24',
+    plans: codes.map((schemeCode, index) =>
+      index === 1
+        ? {
+            schemeCode,
+            unavailableReason: 'PAYOUT_DATA_MISSING',
+            includesLargeNavChange: false,
+            points: [],
+          }
+        : {
+            schemeCode,
+            unavailableReason: null,
+            includesLargeNavChange: false,
+            points: [
+              { navDate: '2026-12-21', value: '100.0000' },
+              { navDate: '2026-12-22', value: `10${index}.5000` },
+              { navDate: '2026-12-24', value: `11${index}.2500` },
+            ].filter(({ navDate }) => index !== 2 || navDate !== '2026-12-22'),
+          },
+    ),
+  },
+  meta,
+});
+
+const codesIn = (params: URLSearchParams) => (params.get('schemeCodes') ?? '').split(',');
+
 /** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname, searchParams } = new URL(address, 'http://localhost');
@@ -468,6 +592,8 @@ export function demoBody(address: string): unknown {
   if (pathname.endsWith('/indicative-nav')) return estimateDetail();
   if (pathname.endsWith('/indicative-nav/history')) return estimateDay;
   if (pathname.endsWith('/indicative-nav/contributions')) return contributions();
+  if (pathname.endsWith('/funds/compare')) return comparison(codesIn(searchParams));
+  if (pathname.endsWith('/funds/compare/growth')) return growth(codesIn(searchParams));
   if (pathname.endsWith('/funds/performance')) return comparedPerformance();
   if (pathname.endsWith('/performance')) return performance;
   if (pathname.endsWith('/performance/rolling')) return rollingReturns;

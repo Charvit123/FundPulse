@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ChartFrame } from './ChartFrame';
 import { formatDay, formatIstTime } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import type { ChartHandle, ChartPoint } from './draw-chart';
@@ -71,24 +72,6 @@ export function LineChart({
     chart.current?.show(next);
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = Math.max(1, Math.round(points.length / 20));
-    const targets: Record<string, number> = {
-      ArrowLeft: index - 1,
-      ArrowDown: index - 1,
-      ArrowRight: index + 1,
-      ArrowUp: index + 1,
-      PageDown: index - step,
-      PageUp: index + step,
-      Home: 0,
-      End: last,
-    };
-    const target = targets[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    choose(Math.min(last, Math.max(0, target)));
-  };
-
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -100,34 +83,15 @@ export function LineChart({
         </p>
         <p className="text-note text-muted">{unit}</p>
       </div>
-      {failed ? (
-        <p role="status" className="text-muted">
-          The chart could not be drawn. The table has the same values.
-        </p>
-      ) : (
-        <div className="relative h-55 rounded-item tablet:h-65 desktop:h-70">
-          <div ref={canvas} aria-hidden className="absolute inset-0" />
-          {/* Lies over the drawing for keyboards and screen readers. The pointer goes through it. */}
-          <div
-            role="slider"
-            tabIndex={0}
-            aria-label={label}
-            aria-valuemin={0}
-            aria-valuemax={last}
-            aria-valuenow={index}
-            aria-valuetext={`${formatAt(point.at)}, ${formatValue(point.value)}`}
-            onKeyDown={onKeyDown}
-            onBlur={() => choose(null)}
-            className="pointer-events-none absolute inset-0 rounded-item"
-          />
-        </div>
-      )}
-      <p className="text-note text-muted">
-        Drawn with TradingView Lightweight Charts™. © TradingView, Inc.{' '}
-        <a href="https://www.tradingview.com/" className="underline" rel="noreferrer">
-          tradingview.com
-        </a>
-      </p>
+      <ChartFrame
+        ref={canvas}
+        label={label}
+        failed={failed}
+        index={index}
+        last={last}
+        valueText={`${formatAt(point.at)}, ${formatValue(point.value)}`}
+        onChoose={choose}
+      />
     </div>
   );
 }

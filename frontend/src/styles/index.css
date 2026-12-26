@@ -28,6 +28,8 @@
   --color-series-1: var(--fp-series-1);
   --color-series-2: var(--fp-series-2);
   --color-series-3: var(--fp-series-3);
+  --color-series-4: var(--fp-series-4);
+  --color-series-5: var(--fp-series-5);
 
   --shadow-*: initial;
   --shadow-card: var(--fp-shadow-card);
@@ -217,6 +219,12 @@
     }
 
     .contribution-bar {
+      animation: grow 0.9s var(--ease-soft) backwards;
+      transition: width 0.45s var(--ease-soft);
+    }
+
+    .weight-bar {
+      transform-origin: left;
       animation: grow 0.9s var(--ease-soft) backwards;
       transition: width 0.45s var(--ease-soft);
     }

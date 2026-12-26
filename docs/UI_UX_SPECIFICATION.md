@@ -373,6 +373,15 @@ ComparePage
 
 ![Comparison](design/compare.png)
 
+**As built in Module 13, different from the plan above:**
+
+- The row group "Risk" is missing, because risk figures are not built. "Estimate today" is left out, because Module 13 did not ask for it. A note on the page says what is not compared and why.
+- Overlap is shown on the page itself, for each pair with the shares they have in common. The link to Stock Overlap follows when that page exists.
+- The largest holdings are lists side by side, and industries are a table with one row for each name. Names of different fund houses are joined only when they are equal, with a notice.
+- An empty place in the address (`?schemes=A,,C`) keeps the colour and position of the others after a fund is removed.
+- Colours follow the fund, also in the bars of holdings and industries. The figures beside them are always given as text.
+- On phones, each figure is a block that lists the funds, instead of a table that scrolls sideways.
+
 ### 5.8 Stock Overlap `/overlap?schemes=`
 
 ```
@@ -641,8 +650,10 @@ This is a firm rule, from Charvit's request that the themes stay "in sync" with 
 | `series-1` green | `#0F6B52` | `#3DAE86` | First compared fund |
 | `series-2` gold | `#B8851C` | `#E8C67A` | Second compared fund |
 | `series-3` blue | `#3C6FB6` | `#82ABE6` | Third compared fund |
+| `series-4` purple | `#571F91` | `#A24BE0` | Fourth compared fund |
+| `series-5` red-brown | `#7D2417` | `#C8502C` | Fifth compared fund |
 
-Two more series colours are needed for a comparison of five funds. They are chosen and checked when that page is built.
+Purple and red-brown were chosen in Module 13. Every pair of the five stays apart with red-green colour blindness and has at least 3:1 contrast on the card. With the rare blue-yellow colour blindness some pairs are close, so **a name beside every colour is required**. Red-brown is not `loss`, and is never used for text.
 
 **Sector ring and overlap bands, in fixed order:** light `#0F5A47`, `#C9A24B`, `#4C9A7D`, `#8A5A3C`, `#7E9BB0`; dark `#3FA583`, `#DDB65C`, `#A9E6D0`, `#BE8763`, `#8FB0C8`. "Others" is grey. Light gold and light blue have less than 3:1 contrast on white, so **a name and number beside every part are required**.
 

@@ -17,11 +17,12 @@ export function useFunds(search: ExplorerSearch) {
 }
 
 /** The fund that a scheme code belongs to. */
-export function useFund(schemeCode: string) {
+export function useFund(schemeCode: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: ['funds', 'detail', schemeCode],
     queryFn: ({ signal }) =>
       apiGet(`/funds/${encodeURIComponent(schemeCode)}`, { parse: parseFundDetail, signal }),
+    enabled,
   });
 }
 

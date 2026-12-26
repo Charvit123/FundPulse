@@ -308,3 +308,39 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Fund Comparison (Module 13)
+
+**Functional behaviour**
+
+- `/compare` compares two to five funds. Funds are found with a search on the page, or with the new "Compare" button on a fund page. The funds and the chart period are in the address, so a comparison can be shared. Nothing is saved.
+- It shows the growth of 100 as a chart or table, a table with scheme details, official NAV, returns and portfolio figures, the ten largest holdings of each fund, industries, and the overlap of each pair with the shares in common.
+- A notice above the results says what is not like for like. Missing figures show the reason, never zero or a blank. No value is marked as the best, and there is no score.
+- A note says what is not compared: fund size, expense ratios, benchmark returns and risk figures.
+- With no funds, one fund, more than five, unknown codes or no fund data at all, the page says what to do.
+
+**Technical**
+
+- New folder `src/features/comparison`. `comparison-search.ts` holds the address, `comparison-data.ts` checks the answers, and percentages stay text.
+- `MultiLineChart` and `draw-lines.ts` in `src/components/chart`. The base of the chart, its keyboard control and the credit are now shared with `LineChart` (`ChartFrame`).
+- Checks for days, percentages and counts moved to `src/lib/parse.ts`.
+- Two new series colours in `tokens.css`, checked for colour blindness and contrast with the other three.
+
+**API contract:** uses `GET /api/v1/funds/compare` and `/api/v1/funds/compare/growth`.
+
+**Responsive and accessibility:** on phones each figure is a block that lists the funds. On desktops the names of the funds stay in view, and on tablets the first column does. The chart works with arrow keys and has a table with the same values. Bars grow once, unless reduced motion is set. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px, with five funds.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, 199 of 199 unit tests and 101 of 101 browser tests passed, production build succeeded. 20 unit and 9 browser tests are new. In the first run 3 of the new unit tests failed because of mistakes in the tests, which were corrected.
+- Opened with the real backend on five invented funds, in both themes, at phone, tablet and desktop width.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, section 5.7.
+
+**Limits and follow-up**
+
+- With five funds the page is long on a phone.
+- The build warns that the main script is larger than 500 kB before compression. Loading pages on demand would solve it and is not part of this module.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

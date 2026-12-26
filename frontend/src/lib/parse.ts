@@ -50,3 +50,26 @@ export function oneOf<T extends string>(allowed: readonly T[], value: unknown): 
   if (!known) throw new Error(`Expected one of ${allowed.join()}`);
   return known;
 }
+
+/** A percentage as decimal text, exactly as sent. */
+export function percent(value: unknown): string {
+  if (!/^-?\d+\.\d+$/.test(text(value))) throw new Error('Expected a percentage');
+  return text(value);
+}
+
+export const optionalPercent = (value: unknown): string | null =>
+  optionalText(value) === null ? null : percent(value);
+
+/** A day such as "2026-12-24". */
+export function day(value: unknown): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text(value))) throw new Error('Expected a day');
+  return text(value);
+}
+
+export const optionalDay = (value: unknown): string | null =>
+  optionalText(value) === null ? null : day(value);
+
+export function count(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) throw new Error('Expected a count');
+  return value;
+}

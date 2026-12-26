@@ -1,5 +1,14 @@
 /** Types and checks for the indicative NAV endpoints in docs/API_DOCUMENTATION.md. */
-import { list, object, oneOf, optionalText, parseOrigin, text, type DataOrigin } from '@/lib/parse';
+import {
+  day,
+  list,
+  object,
+  oneOf,
+  optionalText,
+  parseOrigin,
+  text,
+  type DataOrigin,
+} from '@/lib/parse';
 
 const UNAVAILABLE = [
   'CATEGORY_NOT_SUPPORTED',
@@ -199,11 +208,6 @@ export function percent(value: unknown): string {
 }
 
 export const optionalPercent = (value: unknown) => (value === null ? null : percent(value));
-
-function day(value: unknown): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text(value))) throw new Error('Expected a day');
-  return text(value);
-}
 
 export function moment(value: unknown): Date {
   const time = new Date(text(value));

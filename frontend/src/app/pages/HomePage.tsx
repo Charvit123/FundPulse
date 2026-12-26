@@ -14,8 +14,8 @@ export function HomePage() {
       purpose="FundPulse is for exploring and comparing Indian mutual funds, and for seeing how they may be moving today."
     >
       <Notice title="FundPulse is still being built">
-        Explore Mutual Funds, Indicative NAV Tracker and Historical Performance are the first
-        finished sections. The others can be opened, but show no data yet.
+        Explore Mutual Funds, Indicative NAV Tracker, Historical Performance and Fund Comparison are
+        the first finished sections. The others can be opened, but show no data yet.
       </Notice>
       <div className="stagger grid gap-4.5 tablet:grid-cols-2">
         {navGroups.map((group) => (

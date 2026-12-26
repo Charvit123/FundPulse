@@ -1,17 +1,30 @@
 /** Types and checks for the performance endpoints in docs/API_DOCUMENTATION.md. */
 import {
+  day,
   list,
   object,
   oneOf,
-  optionalText,
+  optionalDay,
   parseOrigin,
   parseTotal,
+  percent,
   text,
   type DataOrigin,
 } from '@/lib/parse';
 
-const PERIODS = ['1D', '1W', '1M', '3M', '6M', '1Y', '3Y', '5Y', '10Y', 'SINCE_FIRST_NAV'] as const;
-const REASONS = [
+export const PERIODS = [
+  '1D',
+  '1W',
+  '1M',
+  '3M',
+  '6M',
+  '1Y',
+  '3Y',
+  '5Y',
+  '10Y',
+  'SINCE_FIRST_NAV',
+] as const;
+export const REASONS = [
   'NO_NAV',
   'NOT_PERMITTED',
   'PAYOUT_DATA_MISSING',
@@ -200,22 +213,8 @@ function parsePeriod(item: unknown): PeriodReturn {
   };
 }
 
-function parseNav(item: unknown): DatedNav {
+export function parseNav(item: unknown): DatedNav {
   const { navDate, value } = object(item);
   if (!/^\d+(\.\d+)?$/.test(text(value))) throw new Error('Expected a decimal number');
   return { navDate: day(navDate), value: text(value) };
-}
-
-function percent(value: unknown): string {
-  if (!/^-?\d+\.\d+$/.test(text(value))) throw new Error('Expected a percentage');
-  return text(value);
-}
-
-function day(value: unknown): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text(value))) throw new Error('Expected a day');
-  return text(value);
-}
-
-function optionalDay(value: unknown): string | null {
-  return optionalText(value) === null ? null : day(value);
 }
