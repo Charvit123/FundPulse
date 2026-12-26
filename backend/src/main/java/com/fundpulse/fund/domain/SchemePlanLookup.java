@@ -1,5 +1,6 @@
 package com.fundpulse.fund.domain;
 
+import com.fundpulse.fund.api.OptionType;
 import com.fundpulse.fund.api.PlanIdentity;
 import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
@@ -66,12 +67,25 @@ class SchemePlanLookup implements SchemePlans {
                 .stream().collect(Collectors.toMap(Scheme::getId, Function.identity()));
         return plans.findVisible(found.keySet(), visible).stream()
                 .filter(plan -> schemeCodes.contains(plan.getSchemeCode()))
-                .collect(Collectors.toMap(SchemePlan::getSchemeCode, plan -> {
-                    Scheme scheme = found.get(plan.getScheme().getId());
-                    FundCategory category = scheme.getCategory();
-                    return new PlanProfile(plan.getId(), scheme.getId(), scheme.getAmc().getId(), plan.getSchemeCode(), plan.getPlanType(),
-                            plan.getOptionType(), category == null ? null : category.getCode());
-                }));
+                .collect(Collectors.toMap(SchemePlan::getSchemeCode,
+                        plan -> profile(plan, found.get(plan.getScheme().getId()))));
+    }
+
+    @Override
+    public List<PlanProfile> growthPlans(Collection<String> categoryCodes) {
+        List<String> visible = providers.displayable().stream().map(DataProvider::code).toList();
+        Map<Long, Scheme> found = schemes.findAll(SchemeFilters.inCategories(categoryCodes, visible), Pageable.unpaged())
+                .stream().collect(Collectors.toMap(Scheme::getId, Function.identity()));
+        return plans.findVisible(found.keySet(), visible).stream()
+                .filter(plan -> plan.getOptionType() == OptionType.GROWTH)
+                .map(plan -> profile(plan, found.get(plan.getScheme().getId())))
+                .toList();
+    }
+
+    private static PlanProfile profile(SchemePlan plan, Scheme scheme) {
+        FundCategory category = scheme.getCategory();
+        return new PlanProfile(plan.getId(), scheme.getId(), scheme.getAmc().getId(), plan.getSchemeCode(),
+                plan.getPlanType(), plan.getOptionType(), category == null ? null : category.getCode());
     }
 
     @Override

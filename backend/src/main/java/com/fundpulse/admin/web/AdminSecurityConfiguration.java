@@ -26,10 +26,11 @@ class AdminSecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/official-nav-runs",
                                 "/api/v1/admin/portfolio-disclosures", StockPriceController.PATH + "/runs",
-                                StockPriceController.PATH + "/daily-runs", StockPriceController.PATH + "/isins")
+                                StockPriceController.PATH + "/daily-runs", StockPriceController.PATH + "/isins",
+                                ReconciliationController.PATH)
                         .hasAuthority(AdminTokenFilter.OPERATOR)
                         .requestMatchers(HttpMethod.GET, StockPriceController.PATH + "/health",
-                                StockPriceController.PATH + "/runs")
+                                StockPriceController.PATH + "/runs", "/api/v1/admin/estimation-accuracy")
                         .hasAuthority(AdminTokenFilter.OPERATOR)
                         .requestMatchers(HttpMethod.PUT, StockPriceController.PATH + "/schedule")
                         .hasAuthority(AdminTokenFilter.OPERATOR)

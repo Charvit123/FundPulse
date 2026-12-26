@@ -1,3 +1,9 @@
+# All test contexts stay open and share one PostgreSQL, which accepts 100 connections.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+
 # Tests start ingestion themselves, so that results do not depend on a timer.
 fundpulse:
   price-ingestion:
@@ -5,6 +11,8 @@ fundpulse:
   official-nav-ingestion:
     enabled: false
   indicative-nav:
+    enabled: false
+  reconciliation:
     enabled: false
   market-overview:
     # Every request is worked out again, so that a test sees what it has just changed.

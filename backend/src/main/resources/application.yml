@@ -36,8 +36,9 @@ spring:
   task:
     scheduling:
       pool:
-        # One thread each for prices, end-of-day prices, NAVs and estimates, so that a slow job does not hold up the others.
-        size: 4
+        # One thread each for prices, end-of-day prices, NAVs, estimates, estimates from closes and reconciliation, so
+        # that a slow job does not hold up the others.
+        size: 6
 
 server:
   port: ${FUNDPULSE_PORT:8080}
@@ -71,6 +72,9 @@ fundpulse:
     enabled: true
     # How often to look for new prices. Estimates are made once for each new price time, in market hours only.
     interval: PT1M
+  reconciliation:
+    # Compares estimates with official NAVs in the evening and the next morning.
+    enabled: true
   market-overview:
     # One calculation over all funds serves every visitor for this long.
     keep-for: PT30S

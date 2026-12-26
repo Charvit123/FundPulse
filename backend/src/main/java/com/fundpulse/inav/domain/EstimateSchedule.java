@@ -9,13 +9,22 @@ import org.springframework.stereotype.Component;
 class EstimateSchedule {
 
     private final EstimateJob job;
+    private final ClosingEstimateJob closingJob;
 
-    EstimateSchedule(EstimateJob job) {
+    EstimateSchedule(EstimateJob job, ClosingEstimateJob closingJob) {
         this.job = job;
+        this.closingJob = closingJob;
     }
 
     @Scheduled(initialDelayString = "PT20S", fixedDelayString = "${fundpulse.indicative-nav.interval}")
     void estimate() {
         job.run();
+    }
+
+    /** Half an hour after each attempt to fetch the official closes. */
+    @Scheduled(cron = "0 45 17,19,21 * * *", zone = "Asia/Kolkata")
+    @Scheduled(cron = "0 15 8 * * *", zone = "Asia/Kolkata")
+    void estimateFromCloses() {
+        closingJob.run();
     }
 }

@@ -5,6 +5,7 @@ import com.fundpulse.calendar.api.TradingSession;
 import com.fundpulse.marketdata.api.EstimatePrices;
 import com.fundpulse.marketdata.persistence.CorporateActionRepository;
 import com.fundpulse.marketdata.persistence.PriceRepository;
+import com.fundpulse.marketdata.persistence.PriceRepository.DailyQuote;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
@@ -53,12 +54,8 @@ class EstimatePriceReader implements EstimatePrices {
 
     @Override
     public Optional<Reach> reach() {
-        LocalDate today = MarketTime.dateOf(clock.instant());
-        return providers.activePriceProvider()
-                .filter(provider -> provider.allows(UsageRight.DISPLAY, today))
-                .filter(provider -> provider.allows(UsageRight.DERIVE, today))
-                .flatMap(provider -> prices.feedState(provider.code())
-                        .map(state -> new Reach(provider, state.pricesAsOf())));
+        return usableProvider().flatMap(provider -> prices.feedState(provider.code())
+                .map(state -> new Reach(provider, state.pricesAsOf())));
     }
 
     @Override
@@ -67,10 +64,57 @@ class EstimatePriceReader implements EstimatePrices {
         return reach().map(reach -> read(reach, isins, disclosureDays));
     }
 
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Optional<Snapshot> readCloses(
+            LocalDate tradeDate, Collection<String> isins, Collection<LocalDate> disclosureDays) {
+        TradingSession session = calendar.sessionOn(tradeDate).orElse(null);
+        DataProvider provider = usableProvider().orElse(null);
+        if (session == null || provider == null) {
+            return Optional.empty();
+        }
+        List<String> isinSources = isinSources();
+        List<DailyQuote> closing = prices.dailyQuotes(provider.code(), isins, isinSources, tradeDate);
+        if (closing.stream().allMatch(quote -> quote.close() == null)) {
+            return Optional.empty();
+        }
+        LocalDate sessionBefore = calendar.sessionBefore(tradeDate).map(TradingSession::date).orElse(null);
+        Map<String, BigDecimal> closesBefore = sessionBefore == null ? Map.of()
+                : prices.closes(provider.code(), isins, isinSources, Set.of(sessionBefore))
+                        .getOrDefault(sessionBefore, Map.of());
+        Map<String, Quote> quotes = new HashMap<>();
+        Set<String> ambiguous = new HashSet<>();
+        closing.stream().collect(Collectors.groupingBy(DailyQuote::isin)).forEach((isin, stocks) -> {
+            if (stocks.stream().map(DailyQuote::symbol).distinct().count() > 1) {
+                ambiguous.add(isin);
+                return;
+            }
+            // The first one has the largest volume, as for the closes of the disclosure day.
+            DailyQuote stock = stocks.getFirst();
+            quotes.put(isin, stock.close() == null ? new Quote(stock.symbol(), null, null, false, null)
+                    : new Quote(stock.symbol(), stock.close(), session.endsAt(), false,
+                            stock.previousClose() != null ? stock.previousClose() : closesBefore.get(isin)));
+        });
+        return Optional.of(new Snapshot(new Reach(provider, session.endsAt()), quotes, ambiguous,
+                closes(provider.code(), isins, isinSources, disclosureDays),
+                corporateActions(provider, isins, tradeDate)));
+    }
+
+    private Optional<DataProvider> usableProvider() {
+        LocalDate today = MarketTime.dateOf(clock.instant());
+        return providers.activePriceProvider()
+                .filter(provider -> provider.allows(UsageRight.DISPLAY, today))
+                .filter(provider -> provider.allows(UsageRight.DERIVE, today));
+    }
+
+    private List<String> isinSources() {
+        return providers.displayable().stream().map(DataProvider::code).toList();
+    }
+
     private Snapshot read(Reach reach, Collection<String> isins, Collection<LocalDate> disclosureDays) {
         LocalDate today = MarketTime.dateOf(reach.pricesAsOf());
         LocalDate sessionBefore = calendar.sessionBefore(today).map(TradingSession::date).orElse(null);
-        List<String> isinSources = providers.displayable().stream().map(DataProvider::code).toList();
+        List<String> isinSources = isinSources();
         String provider = reach.provider().code();
 
         Map<String, Quote> quotes = new HashMap<>();

@@ -20,6 +20,9 @@ public interface SchemePlans {
     /** By scheme code. Codes that are unknown, or whose fund may not be shown, are left out. */
     Map<String, PlanProfile> findVisible(Collection<String> schemeCodes);
 
+    /** Every Growth plan of those funds that may be shown, also of funds that have ended. */
+    List<PlanProfile> growthPlans(Collection<String> categoryCodes);
+
     /** Every fund of the categories that may be shown, whatever its structure or status. */
     List<SchemeProfile> inCategories(Collection<String> categoryCodes);
 }

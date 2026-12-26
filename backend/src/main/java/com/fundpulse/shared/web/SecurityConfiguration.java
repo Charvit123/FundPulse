@@ -25,7 +25,8 @@ class SecurityConfiguration {
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.GET, "/api/v1/market-data/**", "/api/v1/market/**")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/market-data/**", "/api/v1/market/**",
+                                "/api/v1/estimation-accuracy/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/funds/**", "/api/v1/amcs/**", "/api/v1/fund-categories").permitAll()

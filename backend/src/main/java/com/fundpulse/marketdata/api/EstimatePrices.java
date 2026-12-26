@@ -23,6 +23,13 @@ public interface EstimatePrices {
      */
     Optional<Snapshot> read(Collection<String> isins, Collection<LocalDate> disclosureDays);
 
+    /**
+     * The same from the official closing prices of a finished session, or empty while they are not stored. Every price
+     * then has the time at which the session ended.
+     */
+    Optional<Snapshot> readCloses(
+            LocalDate tradeDate, Collection<String> isins, Collection<LocalDate> disclosureDays);
+
     /** @param pricesAsOf the newest time that the provider gives for any price */
     record Reach(DataProvider provider, Instant pricesAsOf) {
     }

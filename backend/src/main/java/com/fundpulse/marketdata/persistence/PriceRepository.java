@@ -364,6 +364,30 @@ public class PriceRepository {
         return closes;
     }
 
+    /**
+     * The official figures of one day for every stock with one of the ISINs, those with the largest volume first. The
+     * close is null for a stock without a price on that day.
+     */
+    public List<DailyQuote> dailyQuotes(
+            String provider, Collection<String> isins, Collection<String> isinSources, LocalDate day) {
+        return jdbc.sql("""
+                        SELECT s.isin, s.symbol, d.close_price, d.previous_close
+                        FROM security s LEFT JOIN stock_daily_price d ON d.security_id = s.id AND d.trade_date = :day
+                        WHERE s.provider_code = :provider AND s.isin = ANY (:isins)
+                          AND (s.isin_source_code IS NULL OR s.isin_source_code = ANY (:sources))
+                          AND (d.security_id IS NOT NULL OR s.listed_on IS NOT DISTINCT FROM
+                              (SELECT max(listed_on) FROM security WHERE provider_code = :provider))
+                        ORDER BY s.isin, (d.close_price IS NULL), d.volume DESC NULLS LAST, s.id
+                        """)
+                .param("provider", provider)
+                .param("isins", isins.toArray(String[]::new))
+                .param("sources", isinSources.toArray(String[]::new))
+                .param("day", day)
+                .query((rs, row) -> new DailyQuote(rs.getString("isin"), rs.getString("symbol"),
+                        rs.getBigDecimal("close_price"), rs.getBigDecimal("previous_close")))
+                .list();
+    }
+
     public long countPriced(String provider, List<String> symbols) {
         return jdbc.sql("""
                         SELECT count(*) FROM security s
@@ -391,6 +415,10 @@ public class PriceRepository {
                 rs.getBigDecimal("previous_close"),
                 closeDate == null ? null : new DailyClose(closeDate, rs.getBigDecimal("close_price")),
                 rs.getObject("volume", Long.class));
+    }
+
+    /** @param previousClose as stated in the same file, or null */
+    public record DailyQuote(String isin, String symbol, BigDecimal close, BigDecimal previousClose) {
     }
 
     public record Counts(LocalDate listedOn, long listed, long withoutIsin, long neverPriced, long stale,
