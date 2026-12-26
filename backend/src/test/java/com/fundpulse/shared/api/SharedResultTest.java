@@ -1,10 +1,13 @@
-package com.fundpulse.marketoverview.domain;
+package com.fundpulse.shared.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fundpulse.MutableClock;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -12,6 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +68,36 @@ class SharedResultTest {
             }
         }
         assertThat(calls).hasValue(1);
+    }
+
+    @Test
+    void usesAResultThatWasFinishedJustAfterTheFirstCheck() {
+        AtomicReference<Runnable> duringCheck = new AtomicReference<>(() -> { });
+        Clock interrupted = new Clock() {
+            @Override
+            public Instant instant() {
+                Instant now = clock.instant();
+                duringCheck.getAndSet(() -> { }).run();
+                return now;
+            }
+
+            @Override
+            public ZoneId getZone() {
+                return clock.getZone();
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                throw new UnsupportedOperationException();
+            }
+        };
+        SharedResult<Integer> result = new SharedResult<>(calls::incrementAndGet, Duration.ofSeconds(30), interrupted);
+        assertThat(result.get()).isEqualTo(1);
+        clock.set("2026-12-24T05:31:00Z");
+        // The next request sees an old result, and another one replaces it before the first can start its own work.
+        duringCheck.set(() -> assertThat(result.get()).isEqualTo(2));
+        assertThat(result.get()).isEqualTo(2);
+        assertThat(calls).hasValue(2);
     }
 
     private static void await(CountDownLatch latch) {

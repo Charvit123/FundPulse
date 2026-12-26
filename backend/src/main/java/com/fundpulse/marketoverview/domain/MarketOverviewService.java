@@ -4,6 +4,7 @@ import com.fundpulse.inav.api.MarketEstimates;
 import com.fundpulse.inav.api.MarketEstimates.Basis;
 import com.fundpulse.inav.api.MarketEstimates.MedianPoint;
 import com.fundpulse.marketoverview.domain.MarketOverview.Mover;
+import com.fundpulse.shared.api.SharedResult;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;

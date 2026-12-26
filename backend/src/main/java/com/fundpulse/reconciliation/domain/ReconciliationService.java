@@ -189,7 +189,7 @@ public class ReconciliationService implements ReconciliationJob {
         Set<String> permitted = permitted();
         LocalDate due = navs.expectedDate();
         boolean overdue = due != null && !day.isAfter(due);
-        Map<Long, AccuracyResult> known = results.current(planIds, method, basis, day, day).stream()
+        Map<Long, AccuracyResult> known = results.current(planIds, method, basis, day, day, false).stream()
                 .collect(Collectors.toMap(AccuracyResult::planId, Function.identity()));
 
         List<AccuracyResult> changed = new ArrayList<>();

@@ -89,6 +89,9 @@ fundpulse:
   market-overview:
     # One calculation over all funds serves every visitor for this long.
     keep-for: PT30S
+  accuracy:
+    # The same for figures about the accuracy over all funds.
+    keep-for: PT30S
   official-nav:
     # NONE or AMFI
     provider: ${FUNDPULSE_NAV_PROVIDER:NONE}

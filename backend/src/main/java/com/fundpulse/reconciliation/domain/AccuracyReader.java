@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reads stored comparisons. Rights, approved categories and the release are checked on every request. */
+/** Reads stored comparisons. Rights, approved categories and the release are checked on every call. */
 @Service
 @Transactional(readOnly = true)
 public class AccuracyReader {
@@ -55,8 +55,12 @@ public class AccuracyReader {
         this.clock = clock;
     }
 
+    boolean isApproved(String category) {
+        return categories.supportedCategories().contains(category);
+    }
+
     /** Over all funds, each with one plan. */
-    public Overview overview(Query query) {
+    Overview overview(Query query) {
         Scope scope = scope(query);
         Set<String> approved = categories.supportedCategories();
         List<PlanProfile> growth = plans.growthPlans(approved);
@@ -72,7 +76,7 @@ public class AccuracyReader {
     }
 
     /** One line for each fund with results, sorted by name. */
-    public FundList funds(Query query, int page, int size) {
+    FundList funds(Query query) {
         Scope scope = scope(query);
         List<PlanProfile> growth = plans.growthPlans(categories.supportedCategories());
         Selection selection = select(planIds(growth, query.category()), scope, query, true);
@@ -80,12 +84,11 @@ public class AccuracyReader {
                 selection.results().stream().collect(Collectors.groupingBy(AccuracyResult::planId));
         Map<String, PlanDescription> described = catalog.describe(growth.stream()
                 .filter(plan -> byPlan.containsKey(plan.id())).map(PlanProfile::schemeCode).toList());
-        List<PlanDescription> sorted = described.values().stream()
+        List<FundFigures> all = described.values().stream()
                 .sorted(Comparator.comparing(PlanDescription::name, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(plan -> plan.profile().schemeCode())).toList();
-        List<FundFigures> shown = sorted.stream().skip((long) page * size).limit(size)
+                        .thenComparing(plan -> plan.profile().schemeCode()))
                 .map(plan -> new FundFigures(plan, Summary.of(byPlan.get(plan.profile().id())))).toList();
-        return new FundList(shown, sorted.size(), selection.sources());
+        return new FundList(all, all.size(), selection.sources());
     }
 
     /** One plan with every day, newest first. */
@@ -112,13 +115,19 @@ public class AccuracyReader {
                 : plan.option() == OptionType.IDCW ? Unavailable.PAYOUT_DATA_MISSING : Unavailable.OPTION_NOT_SUPPORTED;
     }
 
-    private Scope scope(Query query) {
+    /** @return every method to choose from */
+    Set<String> requireMethod(String method) {
         Set<String> methods = new TreeSet<>(results.methods());
         methods.add(estimates.currentMethod());
-        String method = query.method() == null ? estimates.currentMethod() : query.method();
         if (!methods.contains(method)) {
             throw new InvalidInputException("method", "must be one of " + String.join(", ", methods));
         }
+        return methods;
+    }
+
+    private Scope scope(Query query) {
+        String method = query.method() == null ? estimates.currentMethod() : query.method();
+        Set<String> methods = requireMethod(method);
         LocalDate today = MarketTime.dateOf(clock.instant());
         return new Scope(method, List.copyOf(methods), query.basis(), query.period(), query.period().start(today), today);
     }
@@ -131,8 +140,7 @@ public class AccuracyReader {
     /** Real and invented data are never mixed. Real results win as soon as there are any that may be shown. */
     private Selection select(Collection<Long> planIds, Scope scope, Query query, boolean onePerFund) {
         List<AccuracyResult> found = results
-                .current(planIds, scope.method(), scope.basis(), scope.from(), scope.to()).stream()
-                .filter(result -> !onePerFund || result.representsFund()).toList();
+                .current(planIds, scope.method(), scope.basis(), scope.from(), scope.to(), onePerFund);
         LocalDate today = scope.to();
         Map<String, DataProvider> usable = providers.displayable().stream()
                 .filter(provider -> provider.allows(UsageRight.DERIVE, today))
@@ -208,6 +216,7 @@ public class AccuracyReader {
     public record FundFigures(PlanDescription plan, Summary summary) {
     }
 
+    /** @param total funds on all pages */
     public record FundList(List<FundFigures> funds, int total, List<DataProvider> sources) {
     }
 

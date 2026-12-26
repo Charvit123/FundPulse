@@ -1,4 +1,4 @@
-package com.fundpulse.marketoverview.domain;
+package com.fundpulse.shared.api;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  * Keeps an expensive result for a short time. Requests that arrive while it is being worked out wait for the same
  * result, or for the same failure, instead of each starting the work again. A failure is never kept.
  */
-final class SharedResult<T> {
+public final class SharedResult<T> {
 
     private final Supplier<T> work;
     private final Duration keepFor;
@@ -21,18 +21,23 @@ final class SharedResult<T> {
     private final AtomicReference<FutureTask<T>> running = new AtomicReference<>();
     private volatile Kept<T> kept;
 
-    SharedResult(Supplier<T> work, Duration keepFor, Clock clock) {
+    public SharedResult(Supplier<T> work, Duration keepFor, Clock clock) {
         this.work = work;
         this.keepFor = keepFor;
         this.clock = clock;
     }
 
-    T get() {
+    public T get() {
         Kept<T> last = kept;
         if (last != null && last.isValidAt(clock.instant())) {
             return last.value();
         }
         FutureTask<T> mine = new FutureTask<>(() -> {
+            // Another request may have finished the work between the check above and this one's turn.
+            Kept<T> justKept = kept;
+            if (justKept != null && justKept.isValidAt(clock.instant())) {
+                return justKept.value();
+            }
             // From the start of the work, so that no figure is served for longer than intended.
             Instant from = clock.instant();
             T value = work.get();

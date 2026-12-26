@@ -2,12 +2,11 @@ package com.fundpulse.reconciliation.web;
 
 import com.fundpulse.fund.api.FundCatalog.PlanDescription;
 import com.fundpulse.inav.api.FinishedEstimates.FinishedEstimate;
-import com.fundpulse.reconciliation.domain.AccuracyFigures;
 import com.fundpulse.reconciliation.domain.AccuracyFigures.Day;
 import com.fundpulse.reconciliation.domain.AccuracyFigures.GroupName;
 import com.fundpulse.reconciliation.domain.AccuracyFigures.Summary;
+import com.fundpulse.reconciliation.domain.AccuracyFigures;
 import com.fundpulse.reconciliation.domain.AccuracyPeriod;
-import com.fundpulse.reconciliation.domain.AccuracyReader;
 import com.fundpulse.reconciliation.domain.AccuracyReader.FundFigures;
 import com.fundpulse.reconciliation.domain.AccuracyReader.FundList;
 import com.fundpulse.reconciliation.domain.AccuracyReader.Overview;
@@ -16,8 +15,9 @@ import com.fundpulse.reconciliation.domain.AccuracyReader.Query;
 import com.fundpulse.reconciliation.domain.AccuracyReader.Scope;
 import com.fundpulse.reconciliation.domain.AccuracyReader.Unavailable;
 import com.fundpulse.reconciliation.domain.AccuracyResult;
-import com.fundpulse.reconciliation.domain.AccuracyStatistics;
+import com.fundpulse.reconciliation.domain.AccuracyService;
 import com.fundpulse.reconciliation.domain.AccuracyStatistics.ErrorSize;
+import com.fundpulse.reconciliation.domain.AccuracyStatistics;
 import com.fundpulse.reconciliation.domain.EstimateBasis;
 import com.fundpulse.reconciliation.domain.Exclusion;
 import com.fundpulse.reconciliation.domain.NavComparison;
@@ -61,10 +61,10 @@ class AccuracyController {
     private static final String CATEGORY = "[a-z0-9-]{1,60}";
     private static final String METHOD = "[A-Z0-9-]{1,20}";
 
-    private final AccuracyReader reader;
+    private final AccuracyService accuracy;
 
-    AccuracyController(AccuracyReader reader) {
-        this.reader = reader;
+    AccuracyController(AccuracyService accuracy) {
+        this.accuracy = accuracy;
     }
 
     @GetMapping("/estimation-accuracy")
@@ -77,7 +77,7 @@ class AccuracyController {
             @RequestParam(defaultValue = "3M") String period,
             @RequestParam(required = false) @Pattern(regexp = CATEGORY, message = "must be a category code") String category,
             @RequestParam(required = false) @Pattern(regexp = METHOD, message = "must be a method version") String method) {
-        Overview overview = reader.overview(query(basis, period, category, method, false));
+        Overview overview = accuracy.overview(query(basis, period, category, method, false));
         return cached(ApiResponse.of(OverviewView.from(overview), meta(overview.sources())));
     }
 
@@ -91,7 +91,7 @@ class AccuracyController {
             @RequestParam(required = false) @Pattern(regexp = METHOD, message = "must be a method version") String method,
             @RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,
             @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
-        FundList list = reader.funds(query(basis, period, category, method, false), page, size);
+        FundList list = accuracy.funds(query(basis, period, category, method, false), page, size);
         return cached(ApiResponse.page(list.funds().stream().map(FundView::from).toList(),
                 new PageInfo(page, size, list.total()), meta(list.sources())));
     }
@@ -106,8 +106,8 @@ class AccuracyController {
             @Parameter(schema = @Schema(allowableValues = {"1M", "3M", "6M", "1Y"}))
             @RequestParam(defaultValue = "3M") String period,
             @RequestParam(required = false) @Pattern(regexp = METHOD, message = "must be a method version") String method) {
-        PlanAccuracy accuracy = reader.plan(schemeCode, query(basis, period, null, method, false));
-        return cached(ApiResponse.of(PlanView.from(schemeCode, accuracy), meta(accuracy.sources())));
+        PlanAccuracy plan = accuracy.plan(schemeCode, query(basis, period, null, method, false));
+        return cached(ApiResponse.of(PlanView.from(schemeCode, plan), meta(plan.sources())));
     }
 
     /**
@@ -121,7 +121,7 @@ class AccuracyController {
             @RequestParam(defaultValue = "1Y") String period,
             @RequestParam(required = false) @Pattern(regexp = CATEGORY, message = "must be a category code") String category,
             @RequestParam(required = false) @Pattern(regexp = METHOD, message = "must be a method version") String method) {
-        Overview overview = reader.overview(query(basis, period, category, method, true));
+        Overview overview = accuracy.overview(query(basis, period, category, method, true));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.of(
                 new OperatorView(ReleaseCheckView.from(overview), OverviewView.from(overview)),
                 meta(overview.sources())));

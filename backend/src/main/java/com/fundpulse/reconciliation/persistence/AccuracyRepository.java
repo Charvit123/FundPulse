@@ -35,14 +35,18 @@ public class AccuracyRepository {
         this.jdbc = jdbc;
     }
 
-    /** Current results of the plans, oldest first. */
+    /**
+     * Current results of the plans, oldest first.
+     *
+     * @param onePerFund only the results of the plan that stands for its fund
+     */
     public List<AccuracyResult> current(Collection<Long> planIds, String method, EstimateBasis basis, LocalDate from,
-            LocalDate to) {
+            LocalDate to, boolean onePerFund) {
         return jdbc.sql("""
                         SELECT * FROM accuracy_result
                         WHERE is_current AND scheme_plan_id = ANY (:plans) AND method_version = :method
                           AND accuracy_version = :accuracy AND estimate_basis = :basis
-                          AND trade_date BETWEEN :from AND :to
+                          AND trade_date BETWEEN :from AND :to AND (represents_fund OR NOT :onePerFund)
                         ORDER BY trade_date, scheme_plan_id
                         """)
                 .param("plans", planIds.toArray(Long[]::new))
@@ -51,6 +55,7 @@ public class AccuracyRepository {
                 .param("basis", basis.name())
                 .param("from", from)
                 .param("to", to)
+                .param("onePerFund", onePerFund)
                 .query((rs, row) -> map(rs))
                 .list();
     }
