@@ -449,6 +449,42 @@ The `estimate` object of 1 to 100 plans, in the order of the request. If one cod
 
 The estimates of one trading day, oldest first. `date` is `YYYY-MM-DD`, by default the latest day with estimates. `data` has `tradeDate`, `unavailableReason` and `estimates`, each with `valuationAt`, `status`, `changePercent` and `coveragePercent`. Times without an estimate are left out, never filled in.
 
+## Market overview
+
+### `GET /api/v1/market/overview`
+
+Everything the dashboard and the Market Overview page show, read at one moment. One request, about 36 kB before compression with 64 funds and a whole day. Every part says for itself why it has no data, and nothing missing is filled in.
+
+| Field | Meaning |
+|---|---|
+| `createdAt` | When the answer was put together. It is at most 30 seconds older than the request |
+| `session` | `date` in India, `state`, `opensAt`, `closesAt`, `endsAt` (end of the closing auction), `holiday` and `next` (`date`, `opensAt`). The times are `null` on a day without trading. `state` is `BEFORE_OPEN`, `OPEN`, `CLOSING_AUCTION`, `CLOSED`, `HOLIDAY`, `WEEKEND` or `UNKNOWN` |
+| `notices` | Problems with the data, the most serious first: `kind`, and `funds` where it is about single funds |
+| `estimates` | **Model estimates, never official.** See below |
+| `categories` | **Past returns from official NAVs only.** `endDate`, and for each category its `funds` and `periods` from `1W` to `10Y` with `medianReturnPercent`, `annualised`, the `funds` that have a return, and `fundsWithLargeNavChange`. `unavailableReason` is `NO_NAV` or `NOT_PERMITTED` |
+| `indices` | Closing levels of total return indices that funds name as their benchmark: `level`, `date`, `changePercent` since `previousDate`. Empty with `INDEX_DATA_NOT_LICENSED`, as it is today. There are never levels from during the day |
+| `freshness` | `prices`, `officialNavs` (`newest`, `expected`, and the funds that are `upToDate`, `late` or `missing`) and `portfolios` (`newest`, `oldest`, `disclosed`, `overdue`, `missing`) |
+
+`kind` is `PRICES_UNAVAILABLE`, `PRICES_STALE`, `ESTIMATES_STALE`, `ESTIMATES_NOT_RELEASED`, `FUNDS_WITHOUT_ESTIMATE`, `NAVS_LATE`, `PORTFOLIOS_OVERDUE` or `HOLIDAYS_UNKNOWN`.
+
+`estimates` has:
+
+| Field | Meaning |
+|---|---|
+| `unavailableReason` | `NO_SUPPORTED_FUNDS`, `NOT_CALCULATED`, `NOT_PERMITTED`, `NOT_RELEASED` or `null`. With a reason, `basis` is `null` and the lists are empty |
+| `basis` | `tradeDate`, `valuationAt` (newest price), `calculatedAt`, `freshness`, `sessionEnded`, `priceDelayMinutes`, lowest and median coverage, and the oldest and newest portfolio behind the estimates |
+| `funds`, `withoutEstimate` | How many are up, down, unchanged or without an estimate, and the reasons with their counts |
+| `direction` | `MOSTLY_UP`, `MOSTLY_DOWN`, `MOSTLY_UNCHANGED`, `MIXED`, or `null` when all are withheld |
+| `medianChangePercent`, `day` | The median fund, now and at each stored time of the day |
+| `rises`, `falls` | Up to 10 funds each, with `changePercent`, `coveragePercent`, `complete`, `portfolioDate`, and `dayChangePercents` for the times of `day`. `null` there means that the fund had no estimate |
+| `sectors` | `funds`, `fundsWithoutSectors` and `sectors` with `averageWeightPercent` and `changePercent`, the largest weight first. `changePercent` is `null` when too few of its shares have a usable price |
+
+Definitions are in section 11 of `EQ-1` and section 10 of `PERF-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). `meta.disclaimerCode` is `INAV_STANDARD`, and `categories.disclaimerCode` is `PAST_PERFORMANCE`. The header `Cache-Control: max-age=30, public` allows shared caches.
+
+### `GET /api/v1/market/movers?category=equity-large-cap&limit=10`
+
+The same lists for one category, or for all without `category`. `limit` is 1 to 50. `funds` is the number of funds with an estimate, and `day` the times that `dayChangePercents` belong to. An unknown category gives empty lists. A value in another form gives 400.
+
 ## Fund houses and categories
 
 ### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`

@@ -171,3 +171,10 @@ WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.
 - `disclosed_weight` (`V8__disclosed_weight.sql`) keeps the weight of the portfolio beside `weight`, the one that was used. It is `NULL` for estimates from before that migration. The API adds up `contribution` on every request and shows nothing if the sum does not match `movement`.
 
 **Growth:** with 500 funds and a price every 5 minutes, about 38,000 estimates a day. Nothing is deleted yet.
+
+## Market overview
+
+`V11__estimates_by_day.sql` adds no table. The overview is calculated from the tables above.
+
+- `portfolio_estimate_by_day` finds the estimates of all funds at one price time, and the medians of a day.
+- `estimate_run_finished` finds the newest finished run without reading failed ones.

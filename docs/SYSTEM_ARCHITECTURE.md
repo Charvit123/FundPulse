@@ -98,7 +98,7 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `overlap` | Stock overlap between funds | `fund`, `holdings`, `marketdata`, `sourcing` |
 | `sector` | Sector weights, changes, concentration, and funds side by side. The estimated contribution by sector is in `inav`, where it is checked against the estimate | `fund`, `holdings`, `sourcing` |
 | `comparison` | Aligned view of two to five funds | `fund`, `officialnav`, `performance`, `risk`, `holdings`, `overlap`, `sourcing` |
-| `marketoverview` | Dashboard and category summaries | `fund`, `performance`, `inav`, `sector`, `calendar`, `sourcing` |
+| `marketoverview` | One answer for the dashboard and the Market Overview page: session, estimates of all funds, category medians, index levels and data ages. It keeps the answer for 30 seconds, so many visitors cause one calculation | `fund`, `performance`, `inav`, `officialnav`, `holdings`, `marketdata`, `calendar`, `sourcing` |
 | `ingestion` | Jobs, raw files, validation, quarantine, adapters | `fund`, `officialnav`, `marketdata`, `holdings`, `calendar`, `sourcing` |
 | `admin` | Admin users, login, audit log, operator endpoints | `ingestion`, `sourcing`, `inav`, `reconciliation`, `holdings`, `marketdata`, `fund` |
 

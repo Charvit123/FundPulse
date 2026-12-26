@@ -435,3 +435,39 @@ The packaged application was run on a temporary database with two invented funds
 - The method has not been reviewed by a finance professional, and has run on invented data only.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 16, market overview
+
+**Functional**
+
+- `GET /api/v1/market/overview` gives the session, the estimates of all funds, median returns by category, index levels, the age of all data and notices about it in one answer.
+- `GET /api/v1/market/movers` gives the largest estimated rises and falls of one category.
+- **There is no index level,** because no source is approved. Today every part except the session gives a reason instead of figures.
+
+**Technical**
+
+- `marketoverview`: `MarketOverviewReader` collects one database snapshot (repeatable read) from the public APIs of the other modules. `Breadth`, `CategoryReturns`, `IndexLevel` and `MarketSession` are plain calculations. `SharedResult` keeps the answer for 30 seconds and lets only one thread calculate it.
+- `inav`: `MarketEstimates` gives all funds at the price time of the newest finished run. `SectorMovements` adds up sectors. `EstimateAccess` holds the rules on rights, release and age that `IndicativeNavService` had, so single estimates and the overview cannot differ.
+- `officialnav`: `ExpectedNavDate` came out of `OfficialNavService`, for the same reason. `shared` has an exact `Median`.
+- `fund`, `holdings`, `calendar` and `marketdata` have small additions to their public interfaces.
+- Migration `V11__estimates_by_day.sql`: two indexes.
+- Setting `fundpulse.market-overview.keep-for`, 30 seconds.
+
+**Contract changes:** two new public endpoints. Nothing existing has changed.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B test` ran 614 tests, and all passed, 35 more than in Module 15. Before that, `SharedResult` returned an old answer when the clock was set back, which the new tests found. It was corrected. One new test expected the wrong NAV date.
+
+The packaged application was run on a temporary database with 64 invented funds, 8 years of NAVs and 75 price times. A new answer took 0.1 to 0.2 seconds and a kept one about 0.01. The first one after filling the empty database took 1.5. This is not a load test, and a real fund list is many times larger.
+
+**Decisions**
+
+- One answer instead of one endpoint for each panel: fewer requests, and all panels show the same moment.
+- The answer is kept in memory. Redis would only help with several instances, and there is no measured need.
+- Every fund counts the same in medians and sectors, because no source of fund sizes is approved.
+
+**Limits and follow-up**
+
+- A withdrawn right or release takes effect on the overview after up to 60 seconds, 30 longer than elsewhere.
+- One fund whose NAV is up to 5 days behind moves the end date of all category returns back. With a real fund list this will happen often, and the rule should then be looked at again.
+
+**Credentials:** none needed.

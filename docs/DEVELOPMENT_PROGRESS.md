@@ -583,3 +583,37 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] A common sector classification: blocked, none with confirmed usage terms
 
 **Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 16, Market Overview Dashboard
+
+**Status:** Complete on invented data. No real fund, price or index level is loaded, so a normal start shows today's session and the reasons for what is missing.
+
+**Goal and scope:** The Dashboard at `/` and the Market Overview page at `/market`: session, estimated movers, gainers and losers, sectors, category returns, index levels where permitted, coverage, data ages and notices. Not included: an index provider, ratings, recommendations, and anything personal.
+
+**Dependencies:** Modules 6 to 11 and 15.
+
+**Files:** migration `V11__estimates_by_day.sql`; the `marketoverview` module; `MarketEstimates`, `SectorMovements` and `EstimateAccess` in `inav`; `PriceFeed` in `marketdata`; `ExpectedNavDate` in `officialnav`; additions to `calendar`, `holdings`, `fund` and `shared`; `frontend/src/features/market-overview`, `HomePage` and `routes.tsx`; tests and the documents.
+
+**Commands run:** `mvn -B test`, `mvn -B test -Dtest=...` for single classes, `mvn -B package -DskipTests`, `npx prettier --check .`, `npx eslint . --max-warnings 0`, `npx tsc -b`, `npx vitest run`, `npx vite build`, `npx playwright test --trace off`, and the packaged application with the built frontend on a temporary database, first empty and then with 64 invented funds.
+
+**Results:** all 614 backend tests, 284 frontend tests and 170 browser tests have passed. What failed on the way, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=MarketOverviewIntegrationTest,OverviewFiguresTest,SectorMovementsTest,SharedResultTest"` runs the calculations and the path to the API. `cd frontend`, then `npx vitest run market-overview` and `npx playwright test market-overview` run the pages with invented data. A normal start shows "Not available yet" with three reasons at http://localhost:5173 and the session at http://localhost:5173/market.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Market status, session times, holidays and next session
+- [x] Median category returns from official NAVs, for 8 periods
+- [x] Estimated movers, gainers and losers, with coverage and portfolio date
+- [x] Estimated movement by sector
+- [x] Coverage, age of each kind of data, and notices
+- [x] Official returns and estimates in separate parts of the API and the pages
+- [x] Stale, withheld, unavailable, empty and error states, without placeholder values
+- [x] One request for both pages, one calculation per 30 seconds, and code loaded page by page
+- [x] Calculation, API, UI and browser tests, and documents
+- [ ] Levels of Nifty, Sensex or any other index: blocked, no licence
+- [ ] Real funds, NAVs, portfolios and prices: blocked, permissions and a paid feed are needed
+
+**Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.

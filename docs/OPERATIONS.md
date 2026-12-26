@@ -160,7 +160,7 @@ It looks for new prices every minute, and calculates every approved fund once fo
    WHERE version = 'EQ-1';
    ```
 
-**To hide estimates at once:** set the three release columns to `NULL`, or remove the category's row. Copies in caches end after 30 seconds. Estimates that contain simulated data are not affected by the release. To stop calculating, start the application with `--fundpulse.indicative-nav.enabled=false`.
+**To hide estimates at once:** set the three release columns to `NULL`, or remove the category's row. Copies in caches end after 30 seconds, and on the dashboard and the Market Overview page after 60, because the application also keeps their answer for 30 seconds (`fundpulse.market-overview.keep-for`). Estimates that contain simulated data are not affected by the release. To stop calculating, start the application with `--fundpulse.indicative-nav.enabled=false`.
 
 **What happened:**
 

@@ -125,6 +125,21 @@ All values are invented. Each example is a unit test in `ReturnMathTest`, `Perio
 - A changed face value or unit split is not adjusted, only marked by the 20% rule. Smaller ones are not noticed.
 - Whether publishing returns needs a registration, or a certain format, is not settled. SEBI's [circular of 15 March 2017](https://www.sebi.gov.in/sebi_data/attachdocs/1489580582241.pdf) has rules for performance advertisements by mutual funds. It needs qualified review before launch.
 
+## 10. Median of a category
+
+Used by the dashboard and the Market Overview page.
+
+- One plan of each fund: Direct, Growth. Funds that have ended, funds without a known category and funds without such a plan are left out.
+- All funds share one end date, as defined under [Comparing funds](#comparing-funds). One fund that is up to 5 days behind moves the date back for all.
+- The median of the funds that have a return over the period, per year for periods over one year. With an even number it is the average of the middle two. The number of funds is always given.
+- Funds count the same. An average by fund size is not possible, because no source of fund sizes is approved.
+- Funds that have closed or merged are missing, so the median of long periods can look better than what all investors of that time received.
+
+| Returns | Median |
+|---|---|
+| 8%, 12%, 10% | **10%** |
+| 8%, 12%, 10%, 11% | (10 + 11) / 2 = **10.5%** |
+
 # Portfolio figures, `PORT-2`
 
 Used by the fund comparison and Stock Overlap, on the latest disclosed portfolio of each fund, and by the changes between two portfolios of one fund. They compare public funds and say nothing about what a person has invested.
@@ -357,6 +372,33 @@ These are tests in `ContributionsTest`, together with 500 generated portfolios o
 - One company can have several lines in a portfolio. They stay separate.
 
 Contributions added up by sector are defined in [`SECT-1`](#sector-analytics-sect-1).
+
+## 11. All funds together
+
+Used by the dashboard and the Market Overview page. These figures only summarise estimates. They are estimates too, and never official.
+
+| Figure | Definition |
+|---|---|
+| Which estimates | The newest finished calculation, for funds of approved categories. One price time for all funds, never a mix of two. A run in progress is not used |
+| Median movement | The middle fund, each fund counting once whatever its size or number of plans. With an even number, the average of the middle two. Withheld estimates are left out, never counted as zero |
+| Up, down, unchanged | By the movement as displayed, with two decimals. +0.004% is unchanged |
+| Direction | "Mostly" from 60% of the funds with an estimate. Otherwise mixed. The limit is a wording choice, not a statistical test |
+| Movers | Sorted by estimated movement. Unchanged funds are in neither list. Only estimates that meet the coverage rule exist, so no others can appear |
+| Course of the day | The median at each stored price time. The number of funds can differ between two times |
+| Sector movement | Sum of the contributions of its shares with a usable price ÷ sum of their weights, over all funds, each counting the same. No value when less than 85% of its weight has a usable price |
+| Sector weight | Average over all included funds, with 0 for a fund that holds none of it |
+
+A fund is included in the sectors only when at least 95% of its shares, by weight, have a sector. Names are those of the fund houses, and are joined only when they differ in nothing but letter case and spaces.
+
+| Case | Calculation | Result |
+|---|---|---|
+| Median of +0.3167% and -0.3250% | (0.316667 - 0.325) / 2 | **-0.0042%** |
+| Banks up 1%, in one fund with 50% and in another with 10% | (0.50 + 0.10) / (50 + 10) × 100, average weight (50 + 10) / 2 | **+1.0000%**, weight **30%** |
+| Software down 0.5%, with 40% and 85% | (-0.20 - 0.425) / (40 + 85) × 100 | **-0.5000%** |
+
+These are tests in `MarketOverviewIntegrationTest`, `OverviewFiguresTest` and `SectorMovementsTest`.
+
+**Limits:** the median covers the funds that FundPulse knows and can estimate, not the whole market. The movement of a sector is that of the shares these funds disclosed, not of a sector index. Everything in section 9 applies.
 
 # Risk metrics, `RISK-1`
 

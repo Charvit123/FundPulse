@@ -196,6 +196,17 @@ DashboardPage
 
 ![Dashboard](design/dashboard.png)
 
+**As built in Module 16, different from the plan above:**
+
+- The page keeps a short title, because the headline depends on the data and can be missing.
+- Panels without data are not left out silently. One card, "Not available yet", names them and says why. As long as there is no fund data at all, links to the sections follow.
+- A warning about old or missing prices comes before the figures. Other notices come after them.
+- Every panel with estimates shows their time and date, because they stay visible after the session.
+- The headline says "were" with the date or time when the estimates are from an earlier day, a closed session or old prices.
+- Category bars show the 6 categories with the most funds, so that a high return does not decide which ones appear. They are then sorted by return.
+- Sectors use the names of the fund houses. The 6 with the largest average weight are shown, with that weight.
+- The small line of a mover is not shown on phones.
+
 ### 5.2 Explore Mutual Funds `/funds`
 
 ```
@@ -497,6 +508,13 @@ MarketPage
 ```
 
 The dashboard shows short lists and this page shows complete ones. They use the same components and data.
+
+**As built in Module 16, different from the plan above:**
+
+- It also has the headline with the median line, the gauge, market indices, data ages and notices.
+- Movers are the largest 10 in each direction, not all funds. The Indicative NAV Tracker lists every fund. The category is in the address.
+- Estimates come first, and past returns have their own section with an "official NAV" badge. No table has both.
+- Index levels are closing levels of the benchmarks that funds name, never levels from during the day. The section says "Index levels are not licensed" today.
 
 ### 5.13 Reference pages
 

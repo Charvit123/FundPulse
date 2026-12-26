@@ -414,3 +414,36 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 16, dashboard and market overview
+
+**Functional**
+
+- `/` is now the dashboard: a headline with the median estimated movement through the day, funds up and down, the three largest estimated rises and falls, one-year returns by category, sectors, and the age of each kind of data.
+- `/market` has the session, ten movers in each direction with a category filter, all sectors, all categories with 8 periods, index levels, data ages and notices.
+- Estimates have "est.", their time and date, and the disclaimer. Past returns say that they come from official NAVs. They never share a list or table.
+- Old prices turn the estimate card grey and put a warning first. Missing data is named with its reason. Until there is fund data, the dashboard also links to the sections, as before.
+
+**Technical**
+
+- New folder `src/features/market-overview`. Both pages use one query, so moving between them makes no request. It refreshes every minute while the page is visible, and can be paused.
+- Pages other than the dashboard are loaded when they are opened (`routes.tsx`). The main script went from 568 to 437 kB (173 to 139 kB compressed), and the build no longer warns about its size. A thin line at the top shows when a page takes longer to load.
+- The gauge and the small lines are SVG, without a new dependency.
+
+**API contract:** uses `/market/overview` and, for one category, `/market/movers`.
+
+**Responsive and accessibility:** counts, movements and weights are always text. The chart has a table. Automated WCAG 2.2 AA checks run in both themes, on phone and desktop widths, also with old prices and without data. No sideways scrolling from 320 to 1440 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, 284 of 284 unit tests and 170 of 170 browser tests passed, production build succeeded.
+- On the way, one existing test expected a page change to be immediate, and now waits for the page to load. The navigation tests drew the real chart, which jsdom cannot do, and now use a stand-in like the other tests.
+- Looked at in screenshots with the real backend and 64 invented funds, in both themes, on desktop and phone.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, sections 5.1 and 5.12.
+
+**Limits and follow-up**
+
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.
