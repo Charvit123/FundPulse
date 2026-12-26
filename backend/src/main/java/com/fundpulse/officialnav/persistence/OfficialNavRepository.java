@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +23,9 @@ import org.springframework.stereotype.Repository;
 public class OfficialNavRepository {
 
     private static final int BATCH_SIZE = 500;
+
+    private static final String COLUMNS =
+            "source_text, nav_date, revision, provider_code, source_published_at, received_at ";
 
     /** The rows that the public may see: current values from sources with display rights, within a period. */
     private static final String SHOWN = """
@@ -100,7 +104,7 @@ public class OfficialNavRepository {
      */
     public List<OfficialNav> history(
             long planId, Collection<String> providers, LocalDate from, LocalDate to, int limit, long offset) {
-        return shown("SELECT source_text, nav_date, revision, provider_code, source_published_at, received_at " + SHOWN
+        return shown("SELECT " + COLUMNS + SHOWN
                 + "ORDER BY nav_date DESC LIMIT :limit OFFSET :offset", planId, providers, from, to)
                 .param("limit", limit)
                 .param("offset", offset)
@@ -110,6 +114,68 @@ public class OfficialNavRepository {
 
     public long count(long planId, Collection<String> providers, LocalDate from, LocalDate to) {
         return shown("SELECT count(*) " + SHOWN, planId, providers, from, to).query(Long.class).single();
+    }
+
+    /** Oldest first. The dates can be null for no limit. */
+    public List<OfficialNav> series(long planId, Collection<String> providers, LocalDate from, LocalDate to) {
+        return shown("SELECT " + COLUMNS + SHOWN + "ORDER BY nav_date", planId, providers, from, to)
+                .query((rs, row) -> map(rs))
+                .list();
+    }
+
+    /** For each plan and day, the NAV of that day or else the latest one before it. Absent when there is none. */
+    public Map<DayKey, OfficialNav> onOrBefore(
+            Collection<Long> planIds, Collection<LocalDate> days, Collection<String> providers) {
+        Map<DayKey, OfficialNav> found = new HashMap<>();
+        jdbc.sql("SELECT p.id AS plan, d.day, n.* FROM unnest(:plans::BIGINT[]) AS p(id) "
+                        + "CROSS JOIN unnest(:days::DATE[]) AS d(day) CROSS JOIN LATERAL (SELECT " + COLUMNS + """
+                        FROM official_nav
+                        WHERE scheme_plan_id = p.id AND is_current AND provider_code = ANY (:providers)
+                          AND nav_date <= d.day
+                        ORDER BY nav_date DESC LIMIT 1) n
+                        """)
+                .param("plans", planIds.toArray(Long[]::new))
+                .param("days", days.stream().map(LocalDate::toString).toArray(String[]::new))
+                .param("providers", providers.toArray(String[]::new))
+                .query(rs -> {
+                    found.put(new DayKey(rs.getLong("plan"), rs.getObject("day", LocalDate.class)), map(rs));
+                });
+        return found;
+    }
+
+    /** The first NAV date of each plan that has one. */
+    public Map<Long, LocalDate> firstDates(Collection<Long> planIds, Collection<String> providers) {
+        Map<Long, LocalDate> found = new HashMap<>();
+        jdbc.sql("""
+                        SELECT p.id, n.nav_date FROM unnest(:plans::BIGINT[]) AS p(id) CROSS JOIN LATERAL (
+                            SELECT nav_date FROM official_nav
+                            WHERE scheme_plan_id = p.id AND is_current AND provider_code = ANY (:providers)
+                            ORDER BY nav_date LIMIT 1) n
+                        """)
+                .param("plans", planIds.toArray(Long[]::new))
+                .param("providers", providers.toArray(String[]::new))
+                .query(rs -> {
+                    found.put(rs.getLong("id"), rs.getObject("nav_date", LocalDate.class));
+                });
+        return found;
+    }
+
+    /** Days whose NAV was marked as a large change, for each plan that has any. */
+    public Map<Long, List<LocalDate>> largeChanges(Collection<Long> planIds, Collection<String> providers) {
+        Map<Long, List<LocalDate>> found = new HashMap<>();
+        jdbc.sql("""
+                        SELECT scheme_plan_id, nav_date FROM official_nav
+                        WHERE scheme_plan_id = ANY (:plans) AND is_current AND large_change
+                          AND provider_code = ANY (:providers)
+                        ORDER BY nav_date
+                        """)
+                .param("plans", planIds.toArray(Long[]::new))
+                .param("providers", providers.toArray(String[]::new))
+                .query(rs -> {
+                    found.computeIfAbsent(rs.getLong("scheme_plan_id"), plan -> new ArrayList<>())
+                            .add(rs.getObject("nav_date", LocalDate.class));
+                });
+        return found;
     }
 
     private JdbcClient.StatementSpec shown(

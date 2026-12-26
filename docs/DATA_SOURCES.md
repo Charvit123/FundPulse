@@ -93,11 +93,15 @@ Checked on 2026-12-26. **No real NAV has been fetched by FundPulse.** The source
 
 1. Get AMFI's written permission for automated download, storage, display and calculations.
 2. Load the fund list. There is no importer yet, and a NAV of an unknown scheme code is not stored.
-3. Record the rights as for NSE above, with `code = 'AMFI'`.
+3. Record the rights as for NSE above, with `code = 'AMFI'`. `can_display` shows NAVs. Returns also need `can_derive`.
 4. Set `FUNDPULSE_NAV_PROVIDER=AMFI`.
 5. Compare the first day's values with AMFI's website.
 
 If AMFI's file really became much shorter, start once with `FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT=100`.
+
+## Payouts and benchmarks
+
+No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).
 
 ## Trading calendar
 

@@ -163,3 +163,41 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Historical performance (Module 8)
+
+**Functional behaviour**
+
+- The fund page has two sections with their own addresses, Overview and Performance. Performance shows the NAV chart with 7 periods, a table of returns with the dates and NAVs used, rolling returns, and notes on the benchmark and the method.
+- The Historical Performance page lists funds of one category with returns from 1 week to 10 years, to one common end date. It warns when returns are not like-for-like, and is sorted by name.
+- Each chart can be shown as a table. Missing results say why, and an IDCW option leads to the Growth option.
+
+**Technical**
+
+- New folder `src/features/performance`. New shared components `LineChart` and `ChoiceBar`. `FundPage` now holds `FundOverview` and `FundPerformance`.
+- New dependency `lightweight-charts` 5.4 (Apache 2.0), as the design specifies. It is loaded only with a chart (55 kB compressed). Its licence requires the credit and link under each chart.
+- Percentages stay decimal text and are formatted without binary rounding. Only the position of a point in a drawing uses a number.
+- The library joins missing days with a line, so each part between gaps is a series of its own.
+
+**API contract:** uses `/funds/{schemeCode}/performance`, `/performance/rolling`, `/performance/daily`, `/nav/series` and `/funds/performance`.
+
+**Responsive and accessibility:** a chart is one stop for the keyboard, and arrow keys read each date and value. Gains and losses have a sign as well as a colour. Tables become cards on phones. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- `npm run check`: formatting, lint and types clean, 129 of 129 tests passed, production build succeeded (136 kB of script, compressed, plus the chart).
+- `npm run e2e`: 57 of 58 passed. The failed test took a picture of a chart while it was being replaced. It was rewritten and then passed 5 of 5 runs. The other 57 were not run again, because only that test had changed.
+- Opened with the real backend on invented NAVs, in both themes and at phone width.
+
+**Differences from the design**
+
+- The across-funds table leaves out "since inception", because it starts on a different day for each fund, and cannot be sorted by return, because that would sort only one page.
+- The rolling window also offers 5 years. The method is explained on the page, because the Methodology page is not built.
+
+**Limits and follow-up**
+
+- The first category in the list is chosen at first, even if it has no Growth plans.
+- The explorer has no return columns yet.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

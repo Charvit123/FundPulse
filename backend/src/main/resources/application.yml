@@ -37,6 +37,9 @@ spring:
 server:
   port: ${FUNDPULSE_PORT:8080}
   shutdown: graceful
+  # A chart can have thousands of NAVs.
+  compression:
+    enabled: true
 
 logging:
   pattern:

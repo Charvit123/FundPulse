@@ -93,7 +93,7 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `holdings` | Disclosures, positions, mapping status, disclosure changes | `fund`, `marketdata`, `sourcing` |
 | `inav` | Eligibility, estimates, contribution, method versions | `fund`, `officialnav`, `holdings`, `marketdata`, `calendar`, `sourcing` |
 | `reconciliation` | Estimate versus official NAV, accuracy statistics | `inav`, `officialnav`, `marketdata`, `calendar` |
-| `performance` | Returns, rolling returns, benchmark comparison | `fund`, `officialnav`, `marketdata`, `calendar` |
+| `performance` | Returns, rolling returns, benchmark comparison | `fund`, `officialnav`, `marketdata`, `calendar`, `sourcing` |
 | `risk` | Risk metrics and concentration | `performance`, `officialnav`, `holdings`, `marketdata` |
 | `overlap` | Stock overlap between funds | `fund`, `holdings` |
 | `sector` | Sector weights, changes, estimated contribution | `holdings`, `marketdata`, `inav` |
@@ -256,7 +256,7 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | Prices, then iNAV | Every 5 min while the market is open, plus the feed's delay after it closes | One chain, in that order |
 | Final estimate | After the official close is received; first attempt 16:15 | The estimate used for accuracy |
 | Reconciliation | After each NAV publish, plus 11:00 next day | Match estimates and official NAV |
-| Performance, risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results |
+| Risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results. Returns are calculated on request instead, since Module 8 |
 | Backup | Daily 03:00 | Recovery |
 
 **Session times are data, not code.** Market hours are stored with effective dates. The closing auction was introduced in August 2026 and its timings changed again on 7 December 2026, so hard-coded times would already have been wrong twice.

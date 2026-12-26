@@ -61,6 +61,13 @@ public class OfficialNavService {
         return new History(found, navs.count(plan, visible.keySet(), from, to), sourcesOf(found, visible));
     }
 
+    /** Every NAV in the period, oldest first, for charts. */
+    public Series series(String schemeCode, LocalDate from, LocalDate to) {
+        Map<String, DataProvider> visible = visibleProviders();
+        List<OfficialNav> found = navs.series(plan(schemeCode), visible.keySet(), from, to);
+        return new Series(found, sourcesOf(found, visible));
+    }
+
     private long plan(String schemeCode) {
         return plans.findVisible(schemeCode).orElseThrow(() -> new ResourceNotFoundException(
                 "No fund with the scheme code " + schemeCode + " is available."));
@@ -88,6 +95,9 @@ public class OfficialNavService {
      * @param late         whether the NAV is older than that day, or null when that cannot be said
      */
     public record Latest(OfficialNav nav, LocalDate expectedDate, Boolean late, List<DataProvider> sources) {
+    }
+
+    public record Series(List<OfficialNav> navs, List<DataProvider> sources) {
     }
 
     public record History(List<OfficialNav> navs, long total, List<DataProvider> sources) {

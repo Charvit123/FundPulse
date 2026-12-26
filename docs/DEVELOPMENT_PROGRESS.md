@@ -318,3 +318,33 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real NAVs: blocked until AMFI gives written permission and a fund list is loaded
 
 **Next module:** fund holdings, which the estimate needs. Not started.
+
+## 2026-12-26: Module 8, Historical performance analytics
+
+**Status:** Complete. No real return is shown, because no real NAV is loaded.
+
+**Goal and scope:** Daily, period, absolute, CAGR and rolling returns from official NAVs, with APIs, charts and tables. Not included: risk metrics, the comparison page, estimates and anything personal.
+
+**Dependencies:** Modules 4 to 7. The prompt refers to an approved financial methodology. None existed for returns, so `docs/FINANCIAL_CALCULATIONS.md` now defines it as `PERF-1`, from requirements PF-1 to PF-7. Charvit's instruction of 2026-12-24, not to wait for approvals, was taken to cover this.
+
+**Files:** migration `V4__large_nav_changes.sql`, the `performance`, `officialnav` and `fund` modules, `frontend/src/features/performance`, `LineChart`, `ChoiceBar`, the fund page, tests, and the documents.
+
+**Commands run:** `./mvnw -B verify`, `npm run check`, `npm run e2e`, and the packaged application with the frontend on a temporary database with invented NAVs.
+
+**Results:** 259 backend tests, 129 frontend tests and 58 browser tests passed, one browser test only after it was corrected. A separate recalculation of 13,218 returns matched the API. Details, decisions and limits are in both change logs.
+
+**Manual check:** start both parts as in the README. http://localhost:5173/performance says that no fund data is available yet. http://localhost:8080/api/v1/funds/100001/performance gives the standard 404. `cd backend`, then `./mvnw test "-Dtest=ReturnMathTest,PeriodReturnTest,RollingReturnsTest"` runs the hand-calculated examples.
+
+**Credentials:** None required.
+
+**Completion**
+
+- [x] Daily, period, absolute, CAGR and rolling returns
+- [x] Boundaries, frequency, annualisation and missing data defined and documented
+- [x] Hand-calculated tests
+- [x] Performance APIs, charts and tables
+- [ ] Total return for IDCW options: blocked, no payout data. Stated in the API and on the page
+- [ ] Benchmark comparison: blocked, no index licence. Stated in the API and on the page
+- [ ] Real returns: blocked until AMFI gives permission and a fund list is loaded
+
+**Next module:** fund holdings, which the estimate needs. Not started.

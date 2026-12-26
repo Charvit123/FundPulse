@@ -31,6 +31,8 @@ export interface Fund {
   name: string;
   amcName: string;
   categoryName: string | null;
+  /** The scheme's stated benchmark. Null when unknown or not permitted. */
+  benchmarkName: string | null;
   /** Null when no source states it. */
   status: SchemeStatus | null;
   /** The plans that fit the search. */
@@ -72,11 +74,12 @@ export function parseChoices(body: unknown): FilterChoice[] {
 }
 
 function parseFund(item: unknown): Fund {
-  const { name, amc, category, status, plans } = object(item);
+  const { name, amc, category, benchmark, status, plans } = object(item);
   return {
     name: text(name),
     amcName: text(object(amc).name),
     categoryName: category === null ? null : text(object(category).name),
+    benchmarkName: optionalText(benchmark),
     status: oneOf(STATUSES, status),
     plans: list(plans).map(parsePlan),
   };

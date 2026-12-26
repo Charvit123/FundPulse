@@ -117,6 +117,52 @@ The latest official NAV of one plan. Never an estimate. 404 when the fund is unk
 
 A list of the `officialNav` objects above, newest first, with the current value of each day. Days without a published NAV are missing, never filled in.
 
+### `GET /api/v1/funds/{schemeCode}/nav/series`
+
+For charts: `navDate` and `value` of every published NAV, oldest first and without pages. `from` and `to` work as above.
+
+## Historical performance
+
+Returns from official NAVs only. [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md) defines every figure, period and reason. `methodologyVersion` is `PERF-1`, and `meta.disclaimerCode` is always `PAST_PERFORMANCE`: say that past performance may or may not be sustained in future. An unknown or hidden scheme code gives 404.
+
+`unavailableReason` is `null` when there is a result. Otherwise it is `NO_NAV`, `NOT_PERMITTED`, `PAYOUT_DATA_MISSING`, `OPTION_NOT_SUPPORTED`, `NOT_ENOUGH_HISTORY`, `NO_NAV_NEAR_START` or `NO_NAV_NEAR_END`.
+
+### `GET /api/v1/funds/{schemeCode}/performance`
+
+| Field | Meaning |
+|---|---|
+| `firstNavDate` | The first NAV that FundPulse has. It can be later than the launch |
+| `endDate` | The latest NAV, or `null` |
+| `unavailableReason` | Why the plan has no returns at all. `periods` is then empty |
+| `periods[]` | `1D`, `1W`, `1M`, `3M`, `6M`, `1Y`, `3Y`, `5Y`, `10Y` and `SINCE_FIRST_NAV`, in this order |
+| `benchmark` | Always `available: false` with `INDEX_DATA_NOT_LICENSED` for now |
+
+| Field of a period | Meaning |
+|---|---|
+| `targetStartDate` | The day on which the period should start |
+| `startNav`, `endNav` | `navDate` and `value` of the NAVs used, exactly as published |
+| `days` | Calendar days between them |
+| `returnPercent` | Over the whole period |
+| `annualisedReturnPercent` | CAGR. `null` for periods up to one year |
+| `includesLargeNavChange` | A NAV in the period is more than 20% away from the one before it |
+| `unavailableReason` | Why this period has no return. Its other values are then `null` |
+
+### `GET /api/v1/funds/performance`
+
+`schemeCodes`: 1 to 100 codes, comma-separated. Repeated codes count once. Returns `endDate`, which is common to all, `warnings`, and `plans` in the order of the request. Each plan has `schemeCode`, `firstNavDate`, `unavailableReason` and `periods` as above, from `1W` to `10Y`.
+
+`warnings` can have `DIFFERENT_CATEGORIES`, `DIFFERENT_PLANS` and `DIFFERENT_DATES`. They must be shown, because the returns are then not like-for-like.
+
+### `GET /api/v1/funds/{schemeCode}/performance/rolling`
+
+`window` is `1Y` (default), `3Y` or `5Y`. Returns `annualised` (`true` for 3Y and 5Y), `count`, `skipped`, `minimumPercent`, `medianPercent`, `maximumPercent`, `largeNavChanges` (days), and `returns` with `startDate`, `endDate` and `returnPercent`, oldest first and without pages.
+
+### `GET /api/v1/funds/{schemeCode}/performance/daily`
+
+`from`, `to`, `page` and `size` as for the NAV history. Each NAV, newest first, with `navDate`, `value`, `previousNavDate`, `returnPercent`, `largeNavChange` and `unavailableReason`. The NAV is also given when the change is not.
+
+## Fund houses and categories
+
 ### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`
 
 `code`, `name`, `websiteUrl` (can be `null`) and `schemeCount`. The list is sorted by name and has no pages.

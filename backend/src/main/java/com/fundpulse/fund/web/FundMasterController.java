@@ -1,13 +1,13 @@
 package com.fundpulse.fund.web;
 
+import com.fundpulse.fund.api.OptionType;
+import com.fundpulse.fund.api.PlanType;
 import com.fundpulse.fund.domain.FundMasterService;
 import com.fundpulse.fund.domain.FundMasterService.AmcSummary;
 import com.fundpulse.fund.domain.FundMasterService.Fund;
 import com.fundpulse.fund.domain.FundMasterService.FundPage;
 import com.fundpulse.fund.domain.FundMasterService.Sourced;
 import com.fundpulse.fund.domain.FundSearch;
-import com.fundpulse.fund.domain.OptionType;
-import com.fundpulse.fund.domain.PlanType;
 import com.fundpulse.fund.domain.SchemeStatus;
 import com.fundpulse.fund.domain.SchemeStructure;
 import com.fundpulse.fund.persistence.FundCategory;

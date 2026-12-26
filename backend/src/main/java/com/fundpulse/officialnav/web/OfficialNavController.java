@@ -4,6 +4,7 @@ import com.fundpulse.officialnav.domain.OfficialNav;
 import com.fundpulse.officialnav.domain.OfficialNavService;
 import com.fundpulse.officialnav.domain.OfficialNavService.History;
 import com.fundpulse.officialnav.domain.OfficialNavService.Latest;
+import com.fundpulse.officialnav.domain.OfficialNavService.Series;
 import com.fundpulse.shared.api.ApiResponse;
 import com.fundpulse.shared.api.InvalidInputException;
 import com.fundpulse.shared.api.PageInfo;
@@ -60,17 +61,39 @@ class OfficialNavController {
             @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,
             @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new InvalidInputException("from", "must not be after to");
-        }
+        checkOrder(from, to);
         History history = service.history(schemeCode, from, to, page, size);
         return cached(ApiResponse.page(history.navs().stream().map(NavView::from).toList(),
                 new PageInfo(page, size, history.total()), SourceCredits.meta(history.sources())));
     }
 
+    @GetMapping("/series")
+    @Operation(summary = "Official NAVs of one plan for a chart, oldest first",
+            description = "Every published NAV in the period, without pages. Other days are left out, never filled in.")
+    ResponseEntity<ApiResponse<List<PointView>>> series(
+            @PathVariable @Pattern(regexp = CODE, message = CODE_MESSAGE) String schemeCode,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+        checkOrder(from, to);
+        Series series = service.series(schemeCode, from, to);
+        return cached(ApiResponse.of(
+                series.navs().stream().map(nav -> new PointView(nav.navDate(), nav.value())).toList(),
+                SourceCredits.meta(series.sources())));
+    }
+
+    private static void checkOrder(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new InvalidInputException("from", "must not be after to");
+        }
+    }
+
     /** One minute, so that data disappears quickly when a source's rights end. */
     private static <T> ResponseEntity<T> cached(T body) {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic()).body(body);
+    }
+
+    /** @param value exactly as published */
+    record PointView(LocalDate navDate, String value) {
     }
 
     record LatestView(

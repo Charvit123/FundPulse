@@ -84,4 +84,6 @@ WHERE ingestion_run_id = (SELECT max(id) FROM ingestion_run WHERE job = 'OFFICIA
 | `UNKNOWN_SCHEME` | The scheme code is not in `scheme_plan`. The row is stored in the first run after it is added |
 | `ISIN_MISMATCH` | The code is known with other ISINs, so the NAV could belong to another plan |
 
+**Returns are not stored.** They are calculated from `official_nav` on request, so a corrected NAV takes effect at once. `V4__large_nav_changes.sql` adds only an index for finding large changes.
+
 **Growth:** one row for each plan and day. 14,000 plans would add about 3.5 million rows a year.

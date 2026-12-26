@@ -1,7 +1,7 @@
 package com.fundpulse.fund.persistence;
 
-import com.fundpulse.fund.domain.OptionType;
-import com.fundpulse.fund.domain.PlanType;
+import com.fundpulse.fund.api.OptionType;
+import com.fundpulse.fund.api.PlanType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

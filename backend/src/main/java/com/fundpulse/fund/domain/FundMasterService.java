@@ -64,7 +64,7 @@ public class FundMasterService {
     /** The scheme that a scheme code belongs to, with all its plans. */
     public Sourced<Fund> fund(String schemeCode) {
         Map<String, DataProvider> visible = visibleProviders();
-        Scheme scheme = schemes.findOne(SchemeFilters.hasCode(schemeCode, visible.keySet()))
+        Scheme scheme = schemes.findOne(SchemeFilters.hasCode(List.of(schemeCode), visible.keySet()))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "No fund with the scheme code " + schemeCode + " is available."));
         Fund fund = fund(scheme, plans.findVisible(List.of(scheme.getId()), visible.keySet()), visible);

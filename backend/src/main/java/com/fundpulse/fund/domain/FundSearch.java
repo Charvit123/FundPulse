@@ -1,5 +1,7 @@
 package com.fundpulse.fund.domain;
 
+import com.fundpulse.fund.api.OptionType;
+import com.fundpulse.fund.api.PlanType;
 import java.util.List;
 
 /**

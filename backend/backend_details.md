@@ -144,3 +144,38 @@ The packaged application was also run on a temporary database with an invented f
 - An operator run waits for its result. A proxy with a short timeout may cut the answer, but not the run.
 
 **Credentials:** `FUNDPULSE_ADMIN_TOKEN`, optional. `backend/.env.example` and `credentials.md` describe it. AMFI's file needs none.
+
+### 2026-12-26: Historical performance (Module 8)
+
+**Functional**
+
+- Returns of a plan for 10 periods, CAGR for periods over one year, rolling 1, 3 and 5-year returns, daily changes, and returns of up to 100 plans to one common end date. Only from official NAVs.
+- Every period without a return says why. IDCW, bonus and unknown options have no returns. No benchmark comparison, because no index data is licensed.
+- New endpoint with all NAVs of a plan, for charts. The contracts are in `docs/API_DOCUMENTATION.md`.
+- No real return can be shown yet, because no real NAV is loaded.
+
+**Technical**
+
+- `performance` module: `ReturnMath`, `ReturnPeriod`, `PeriodReturn` and `RollingReturns` are plain calculations without Spring, database or clock. `PerformanceService` reads the data and checks rights. It may now also use `sourcing`, for rights and credits.
+- `officialnav.api.OfficialNavReader` gives NAVs to other modules. `SchemePlans` finds several plans with their option, plan and category, and `OptionType` and `PlanType` moved to `fund.api`.
+- Migration `V4__large_nav_changes.sql` adds one index. No returns are stored.
+- Responses are compressed, because a chart can have thousands of NAVs.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `./mvnw verify`, 259 of 259 passed. 75 are new: hand-calculated formulas, period boundaries, missing NAVs, rolling windows, rights, options, common end date, warnings, pages and invalid input. A first run had one failure, a wrong expected value in a test case that was removed.
+
+The packaged application was also run on a temporary database with about 10,000 invented NAVs. A separate script recalculated 13,218 returns from the raw NAVs with 50 digits, and all were equal. Single requests took 0.05 to 0.12 seconds.
+
+**Decisions**
+
+- No approved methodology for returns existed, so `docs/FINANCIAL_CALCULATIONS.md` defines one, version `PERF-1`. Section 9 there has the reasons.
+- Returns are calculated on request, not stored as the architecture first planned. Corrections then apply at once, and nothing can become out of date.
+- Returns need the right to derive, not only to display.
+- The total-return and benchmark formulas are described but not built, because no data exists to use or check them with.
+
+**Limits and follow-up**
+
+- Not measured with 14,000 plans or many visitors at once.
+- Unit splits are only marked when the NAV changes by more than 20%.
+- "1D" can cover more than one trading day when a NAV is missing.
+
+**Credentials:** none needed.

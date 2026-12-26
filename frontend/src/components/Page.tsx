@@ -30,7 +30,7 @@ export function PageContainer({ title, heading, purpose, actions, children }: Pa
         </div>
         {actions}
       </div>
-      <div className="stagger grid gap-4.5">{children}</div>
+      <div className="stagger grid grid-cols-1 gap-4.5">{children}</div>
     </>
   );
 }

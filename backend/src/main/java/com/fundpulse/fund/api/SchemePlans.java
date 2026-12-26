@@ -1,5 +1,6 @@
 package com.fundpulse.fund.api;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
@@ -11,4 +12,7 @@ public interface SchemePlans {
 
     /** The plan's ID, or empty when the code is unknown or its fund may not be shown. */
     Optional<Long> findVisible(String schemeCode);
+
+    /** By scheme code. Codes that are unknown, or whose fund may not be shown, are left out. */
+    Map<String, PlanProfile> findVisible(Collection<String> schemeCodes);
 }

@@ -38,3 +38,14 @@ export function formatIstMoment(instant: Date, now: Date): string {
   const time = formatIstTime(instant);
   return date === formatIstDate(now) ? time : `${date}, ${time}`;
 }
+
+const percentFormat = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+});
+
+/** Formats a decimal text such as "4.1116" as "+4.11%". The text is rounded directly, not as a binary number. */
+export function formatPercent(percent: string): string {
+  return `${percentFormat.format(percent as Intl.StringNumericLiteral)}%`;
+}

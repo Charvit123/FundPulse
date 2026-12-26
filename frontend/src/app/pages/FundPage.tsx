@@ -1,22 +1,19 @@
 import clsx from 'clsx';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { ButtonLink } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { PageContainer } from '@/components/Page';
 import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
-import { describePlan, fundPath } from '@/features/funds/describe-fund';
+import { describePlan, fundPath, performancePath } from '@/features/funds/describe-fund';
 import type { FundPlan } from '@/features/funds/fund-data';
 import { useFund } from '@/features/funds/use-funds';
-import { HISTORY_SIZES } from '@/features/official-nav/nav-data';
-import { NavHistoryCard } from '@/features/official-nav/NavHistoryCard';
-import { OfficialNavCard } from '@/features/official-nav/OfficialNavCard';
+import type { FundContext } from './fund-context';
 
-/** One plan of a fund. The scheme code in the address says which. */
+/** One plan of a fund, with its sections. The scheme code in the address says which plan. */
 export function FundPage() {
   const { schemeCode = '' } = useParams();
-  const [params, setParams] = useSearchParams();
   const { data, error, refetch } = useFund(schemeCode);
 
   if (!data) {
@@ -39,9 +36,6 @@ export function FundPage() {
   }
 
   const { fund, demo, sources } = data;
-  const page = /^[1-9]\d{0,4}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1;
-  const size = HISTORY_SIZES.find((option) => String(option) === params.get('size')) ?? 25;
-
   return (
     <PageContainer
       title={fund.name}
@@ -52,25 +46,45 @@ export function FundPage() {
         <PlanSwitch plans={fund.plans} selected={schemeCode} />
         <p className="mt-3 text-note text-muted">{sources.join('. ')}</p>
       </Card>
-      <OfficialNavCard schemeCode={schemeCode} />
-      <NavHistoryCard
-        schemeCode={schemeCode}
-        page={page}
-        size={size}
-        onChange={(change) => {
-          const next = new URLSearchParams();
-          const nextSize = change.size ?? size;
-          if (change.page > 1) next.set('page', String(change.page));
-          if (nextSize !== HISTORY_SIZES[0]) next.set('size', String(nextSize));
-          setParams(next, { preventScrollReset: true });
-        }}
-      />
+      <FundTabs schemeCode={schemeCode} />
+      <Outlet context={{ fund, schemeCode } satisfies FundContext} />
     </PageContainer>
   );
 }
 
-/** Each plan and option has its own scheme code and NAV, so switching changes the address. */
+function FundTabs({ schemeCode }: { schemeCode: string }) {
+  const tabs = [
+    { to: fundPath(schemeCode), label: 'Overview' },
+    { to: performancePath(schemeCode), label: 'Performance' },
+  ];
+  return (
+    <nav aria-label="Sections of this fund" className="border-b border-line">
+      <ul className="flex gap-1 overflow-x-auto">
+        {tabs.map(({ to, label }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              end
+              preventScrollReset
+              className={({ isActive }) =>
+                clsx(
+                  'inline-flex min-h-11 items-center border-b-3 px-4 font-semibold',
+                  isActive ? 'border-action' : 'border-transparent text-muted hover:text-ink',
+                )
+              }
+            >
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** Each plan and option has its own scheme code and NAV, so switching changes the address. The section stays. */
 function PlanSwitch({ plans, selected }: { plans: readonly FundPlan[]; selected: string }) {
+  const path = useMatch('/funds/:schemeCode/performance') ? performancePath : fundPath;
   return (
     <nav aria-label="Plans and options of this fund">
       <p className="mb-2 text-note font-semibold text-muted">Plan, option and scheme code</p>
@@ -80,7 +94,7 @@ function PlanSwitch({ plans, selected }: { plans: readonly FundPlan[]; selected:
           return (
             <li key={plan.schemeCode}>
               <Link
-                to={fundPath(plan.schemeCode)}
+                to={path(plan.schemeCode)}
                 aria-current={isSelected ? 'page' : undefined}
                 className={clsx(
                   'inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-tile px-4 py-1.5 transition-colors',

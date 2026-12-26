@@ -37,9 +37,10 @@ public final class SchemeFilters {
                 hasPlan(scheme, query, cb, plan -> plan.get("providerCode").in(providers)));
     }
 
-    public static Specification<Scheme> hasCode(String schemeCode, Collection<String> providers) {
+    /** Schemes with a visible plan that has one of the codes. */
+    public static Specification<Scheme> hasCode(Collection<String> schemeCodes, Collection<String> providers) {
         return visible(providers).and((scheme, query, cb) -> hasPlan(scheme, query, cb, plan -> cb.and(
-                plan.get("providerCode").in(providers), cb.equal(plan.get("schemeCode"), schemeCode))));
+                plan.get("providerCode").in(providers), plan.get("schemeCode").in(schemeCodes))));
     }
 
     public static Specification<Scheme> matching(FundSearch search, Collection<String> providers) {

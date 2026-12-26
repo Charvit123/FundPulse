@@ -25,6 +25,7 @@ export const alphaFund = {
   name: 'Demo Alpha Large Cap Fund',
   amc: { code: 'demo-alpha', name: 'Demo Alpha Mutual Fund' },
   category: { code: 'large-cap', group: 'Equity Scheme', name: 'Large Cap Fund' },
+  benchmark: 'Demo 100 TRI',
   status: 'ACTIVE',
   plans: [
     { schemeCode: 'DEMO-101', plan: 'DIRECT', option: 'GROWTH', optionText: 'Growth Option' },
@@ -75,10 +76,141 @@ export const navHistory = (data: unknown[], totalElements = data.length) => ({
   meta,
 });
 
-/** The body of every endpoint that the explorer, the fund page and the header read. */
+/** Invented returns in the shape of the performance endpoints. */
+const noReturn = (period: string, unavailableReason: string) => ({
+  period,
+  startNav: null,
+  endNav: null,
+  returnPercent: null,
+  annualisedReturnPercent: null,
+  includesLargeNavChange: false,
+  unavailableReason,
+});
+
+export const periodReturn = (
+  period: string,
+  start: string,
+  returnPercent: string,
+  annualisedReturnPercent: string | null = null,
+) => ({
+  ...noReturn(period, ''),
+  startNav: { navDate: start, value: '20.00' },
+  endNav: { navDate: '2026-12-24', value: '24.0000' },
+  returnPercent,
+  annualisedReturnPercent,
+  unavailableReason: null,
+});
+
+const alphaPeriods = [
+  periodReturn('1W', '2026-12-17', '0.0000'),
+  periodReturn('1M', '2026-11-24', '-1.2345'),
+  noReturn('3M', 'NO_NAV_NEAR_START'),
+  periodReturn('6M', '2026-06-24', '4.1250'),
+  periodReturn('1Y', '2025-12-24', '12.5000'),
+  periodReturn('3Y', '2023-12-22', '20.0000', '6.2482'),
+  noReturn('5Y', 'NOT_ENOUGH_HISTORY'),
+  noReturn('10Y', 'NOT_ENOUGH_HISTORY'),
+];
+
+export const performance = {
+  data: {
+    schemeCode: 'DEMO-101',
+    firstNavDate: '2023-12-22',
+    endDate: '2026-12-24',
+    unavailableReason: null,
+    periods: [
+      periodReturn('1D', '2026-12-23', '0.4950'),
+      ...alphaPeriods,
+      periodReturn('SINCE_FIRST_NAV', '2023-12-22', '20.0000', '6.2482'),
+    ],
+  },
+  meta,
+};
+
+export const noPerformance = (unavailableReason: string) => ({
+  data: { firstNavDate: null, endDate: null, unavailableReason, periods: [] },
+  meta: { ...meta, demo: false, sources: [] },
+});
+
+export const comparedPerformance = (warnings: string[] = []) => ({
+  data: {
+    endDate: '2026-12-24',
+    warnings,
+    plans: [
+      {
+        schemeCode: 'DEMO-101',
+        firstNavDate: '2023-12-22',
+        unavailableReason: null,
+        periods: alphaPeriods,
+      },
+      { schemeCode: 'DEMO-201', firstNavDate: null, unavailableReason: 'NO_NAV', periods: [] },
+    ],
+  },
+  meta,
+});
+
+export const rollingReturns = {
+  data: {
+    window: '1Y',
+    annualised: false,
+    unavailableReason: null,
+    skipped: 2,
+    minimumPercent: '-10.0000',
+    medianPercent: '7.5000',
+    maximumPercent: '20.0000',
+    largeNavChanges: [],
+    returns: [
+      { startDate: '2025-12-22', endDate: '2026-12-22', returnPercent: '-10.0000' },
+      { startDate: '2025-12-23', endDate: '2026-12-23', returnPercent: '7.5000' },
+      { startDate: '2025-12-23', endDate: '2026-12-24', returnPercent: '20.0000' },
+    ],
+  },
+  meta,
+};
+
+export const dailyNavs = {
+  data: [
+    {
+      navDate: '2026-12-24',
+      value: '24.0000',
+      previousNavDate: '2026-12-22',
+      returnPercent: '0.4950',
+      largeNavChange: false,
+      unavailableReason: null,
+    },
+    {
+      navDate: '2026-12-22',
+      value: '23.88',
+      previousNavDate: null,
+      returnPercent: null,
+      largeNavChange: false,
+      unavailableReason: 'NOT_ENOUGH_HISTORY',
+    },
+  ],
+  page: { number: 0, size: 25, totalElements: 60 },
+  meta,
+};
+
+export const navSeries = {
+  data: [
+    { navDate: '2025-06-02', value: '21.10' },
+    { navDate: '2026-11-02', value: '22.40' },
+    { navDate: '2026-12-21', value: '23.7' },
+    { navDate: '2026-12-22', value: '23.88' },
+    { navDate: '2026-12-24', value: '24.0000' },
+  ],
+  meta,
+};
+
+/** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname } = new URL(address, 'http://localhost');
   if (pathname.endsWith('/funds')) return fundList([alphaFund, betaFund], 60);
+  if (pathname.endsWith('/funds/performance')) return comparedPerformance();
+  if (pathname.endsWith('/performance')) return performance;
+  if (pathname.endsWith('/performance/rolling')) return rollingReturns;
+  if (pathname.endsWith('/performance/daily')) return dailyNavs;
+  if (pathname.endsWith('/nav/series')) return navSeries;
   if (pathname.endsWith('/amcs')) return amcList;
   if (pathname.endsWith('/fund-categories')) return categoryList;
   if (pathname.endsWith('/nav')) return latestNav();

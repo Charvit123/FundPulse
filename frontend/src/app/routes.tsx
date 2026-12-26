@@ -1,11 +1,14 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
+import { PerformancePage } from '@/features/performance/PerformancePage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
+import { FundOverview } from './pages/FundOverview';
 import { FundPage } from './pages/FundPage';
+import { FundPerformance } from './pages/FundPerformance';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlannedPage } from './pages/PlannedPage';
@@ -13,6 +16,7 @@ import { PlannedPage } from './pages/PlannedPage';
 /** Pages that are built. Every other page in the menu says that it is not built yet. */
 const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose: string }>>> = {
   '/funds': FundExplorerPage,
+  '/performance': PerformancePage,
 };
 
 const menuRoutes: RouteObject[] = [
@@ -40,7 +44,14 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           ...menuRoutes,
-          { path: '/funds/:schemeCode', element: <FundPage /> },
+          {
+            path: '/funds/:schemeCode',
+            element: <FundPage />,
+            children: [
+              { index: true, element: <FundOverview /> },
+              { path: 'performance', element: <FundPerformance /> },
+            ],
+          },
           ...(designSystemEnabled ? [designSystemRoute] : []),
           { path: '*', element: <NotFoundPage /> },
         ],
