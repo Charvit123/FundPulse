@@ -25,13 +25,13 @@ Every error is an RFC 9457 body with the type `application/problem+json`:
 | `code` | Status | Meaning |
 |---|---|---|
 | `VALIDATION_FAILED` | 400 | An input is not valid. Only this code has `errors` |
-| `INVALID_REQUEST` | other 4xx | The request could not be read or handled |
+| `INVALID_REQUEST` | other 4xx | The request could not be read or handled, for example text that is not UTF-8 or contains the character with the number 0 |
 | `SIGN_IN_REQUIRED` | 401 | Only for operator addresses: nobody is signed in, the session has ended, or the sign-in was refused |
 | `ACCESS_DENIED` | 403 | The address or method is not public |
 | `NOT_FOUND` | 404 | The address or the requested item does not exist |
 | `METHOD_NOT_ALLOWED` | 405 | Another method is needed |
 | `TOO_MANY_REQUESTS` | 429 | Too many sign-ins at the same moment. Try again |
-| `SERVICE_UNAVAILABLE` | 503 | The database is not available. Try again later |
+| `SERVICE_UNAVAILABLE` | 503 | The database is not available or is restarting. Try again later |
 | `INTERNAL_ERROR` | 5xx | A fault in FundPulse. The cause is only in the server log |
 
 Codes are stable. `title` and `detail` may be reworded. An address that is not valid HTTP, such as `/a%zz`, is refused by the web server itself with an HTML page.
@@ -462,7 +462,7 @@ Past estimates beside the official NAVs that were published later. The method is
 | `category` | Optional category code. Not for a single plan |
 | `method` | Optional version of the estimate method, by default the one in use. Versions are never combined |
 
-A value that is not allowed gives 400. Answers may be kept for 60 seconds.
+A value that is not allowed gives 400. Answers may be kept for 60 seconds. The application also keeps the figures over all funds and the list of funds for 30 seconds, so new results can take up to 90 seconds to appear.
 
 ### `GET /api/v1/estimation-accuracy`
 

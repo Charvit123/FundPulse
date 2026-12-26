@@ -694,3 +694,43 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] VPN or IP allow-list, and log storage for 180 days: belong to the deployment
 
 **Next module:** the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 19, Quality Assurance, Security and Performance
+
+**Status:** Complete. Six defects were found and fixed. Eleven findings are open, five of them needed before a launch.
+
+**Goal and scope:** A review of everything built so far, with fixes for verified defects. No new features. Not included: deployment, which is Module 20.
+
+**Dependencies:** Modules 4 to 18.
+
+**Design:** existing tests first, on unchanged code. Then a temporary database with invented data in realistic amounts, for load, hostile input, outages, two servers and an independent recalculation. Every defect was reproduced before it was fixed.
+
+**Files:** new are `docs/TESTING_STRATEGY.md`, `AccuracyService`, `AccuracySettings`, `V14__large_change_after_corrections.sql` and `AccuracyServiceTest`. Changed are `SharedResult` (moved to `shared.api`), `MarketOverviewService`, `AccuracyReader`, `AccuracyRepository`, `AccuracyController`, `ReconciliationService`, `OfficialNavRepository`, `NavStore`, `ApiExceptionHandler`, `application.yml`, their tests and the documents. The frontend was not changed.
+
+**Commands run:** `mvn -B test`, also in two halves with `-Dtest=...` and with `-DargLine=-Duser.timezone=Pacific/Kiritimati`; `npx vitest run`, also with `TZ=America/Los_Angeles`; `npx playwright test --trace off`; `npx prettier --check .`; `npx eslint . --max-warnings 0`; `npx tsc -b`; `npx vite build`; `npm audit`.
+
+**Results:** All 708 backend tests, 326 frontend tests and 229 browser tests on the final code. This also closes the gap of Module 18, whose full backend run had not been repeated. All results, including the failed runs in between, are in `docs/TESTING_STRATEGY.md`.
+
+**Manual check:** run the commands in `docs/TESTING_STRATEGY.md`. With the backend running, `curl -i "http://localhost:8080/api/v1/funds?q=%FF"` answers 400. Stop the database container: `curl -i http://localhost:8080/api/v1/funds` answers 503, and works again once the database is back.
+
+**Risks:** all data was invented, so the review says nothing about real provider files or the accuracy for real funds. The speed was measured on one shared machine.
+
+**Decisions:** accuracy figures may be 30 seconds old, so that visitors share one calculation. Limits per visitor belong to Nginx, as in the architecture.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Backend, component and browser tests run, with exact results
+- [x] Calculations checked with an independent recalculation
+- [x] Provider failure, stale data, missing holdings and prices, holidays, time zones and corporate actions
+- [x] Duplicate files and overlapping jobs, with two servers
+- [x] Queries, indexes and shared answers under load
+- [x] Validation, errors, admin access and secrets
+- [x] Phone layout and accessibility
+- [x] Defect list and recommendations
+- [ ] Known vulnerabilities of the Java libraries: blocked, no database could be reached
+- [ ] Limits per visitor and security headers of the pages: belong to the deployment
+- [ ] Real provider files: blocked, permissions are needed
+
+**Next module:** Module 20, Deployment and Launch Readiness. Not started.

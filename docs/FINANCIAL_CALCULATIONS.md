@@ -64,7 +64,7 @@ If a boundary day has no NAV, the latest one before it is used, from at most **5
 | `PAYOUT_DATA_MISSING` | IDCW option, see section 6 |
 | `OPTION_NOT_SUPPORTED` | Bonus option, or an option that the source does not name |
 
-**Large changes.** A period that contains a NAV more than 20% away from the one before it is still calculated, but marked. The cause can be a market fall, missing days, or a changed unit value, which would make the return wrong.
+**Large changes.** A period that contains a NAV more than 20% away from the one before it is still calculated, but marked. The cause can be a market fall, missing days, or a changed unit value, which would make the return wrong. When a NAV is corrected or arrives late, the next one is compared again.
 
 ## 5. Rolling returns
 

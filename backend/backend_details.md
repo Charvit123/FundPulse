@@ -553,3 +553,33 @@ The packaged application was run on a temporary database, with accounts made by 
 - The PowerShell commands in `docs/OPERATIONS.md` were not run, because there was no PowerShell on the machine used.
 
 **Credentials:** `FUNDPULSE_ADMIN_CODE_KEY` and the values of the account command, see `credentials.md`.
+
+## 2026-12-26: Module 19, defects found in the quality review
+
+**Functional**
+
+- The accuracy pages no longer slow down or block the site when many people open them.
+- The mark for a NAV change above 20% is right again after a correction or a late NAV. NAVs and returns were not wrong, only the warning.
+- Malformed text answers 400, and a database that restarts answers 503. Both gave 500 before.
+
+**Technical**
+
+- `AccuracyService` keeps the figures over all funds for 30 seconds for each query (`fundpulse.accuracy.keep-for`). Only approved categories and known methods get an entry, so visitors cannot fill the memory. Operators always get new figures.
+- `SharedResult` moved from `marketoverview` to `shared.api`, because two modules use it now. A request that arrives at the moment a calculation ends no longer repeats it.
+- `AccuracyRepository.current` picks one plan per fund in SQL.
+- `OfficialNavRepository.markNextAgain` runs in the transaction that stores a correction.
+- `ApiExceptionHandler` separates a lost connection, text the database cannot store, and real faults.
+- Migration `V14__large_change_after_corrections.sql` repairs stored marks once. It took about 3.5 s for 2.1 million NAVs. No new table, index, dependency or environment variable.
+
+**Contract changes:** only the status codes above, and accuracy figures that can be 30 seconds older.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): 696 passed before the changes, 708 passed on the final code. Twelve tests are new. A run in between had 1 failure, which was the fault in `SharedResult`. Commands, measurements and all findings are in `docs/TESTING_STRATEGY.md`.
+
+**Decisions**
+
+- The accuracy figures are shared in the memory of the application. Redis is not needed for this.
+- Limits per visitor stay in Nginx, as designed, and were not added to the application.
+
+**Limits and follow-up:** the open findings in `docs/TESTING_STRATEGY.md`. The Java libraries could not be checked for known vulnerabilities.
+
+**Credentials:** none needed.

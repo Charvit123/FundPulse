@@ -60,7 +60,7 @@ Settings are optional. To change one, copy `frontend/.env.example` to `frontend/
 |---|---|
 | `backend/` | Spring Boot backend, and its [change log](backend/backend_details.md) |
 | `frontend/` | React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
-| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [financial calculations](docs/FINANCIAL_CALCULATIONS.md), [API](docs/API_DOCUMENTATION.md) [database schema](docs/DATABASE_SCHEMA.md) and [operations](docs/OPERATIONS.md) |
+| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [financial calculations](docs/FINANCIAL_CALCULATIONS.md), [API](docs/API_DOCUMENTATION.md) [database schema](docs/DATABASE_SCHEMA.md), [operations](docs/OPERATIONS.md) and [testing](docs/TESTING_STRATEGY.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline
