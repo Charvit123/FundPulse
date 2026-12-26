@@ -294,10 +294,133 @@ export const disclosureHistory = {
   meta,
 };
 
+/** Invented estimates in the shape of the indicative NAV endpoints. */
+const estimateMeta = { ...meta, disclaimerCode: 'INAV_STANDARD' };
+
+export const estimateBasis = {
+  tradeDate: '2026-12-24',
+  valuationAt: '2026-12-24T08:50:00Z',
+  calculatedAt: '2026-12-24T09:05:20Z',
+  freshness: 'DELAYED',
+  sessionEnded: false,
+  priceDelayMinutes: 15,
+  oldestPriceAt: '2026-12-24T08:41:00Z',
+  newestPriceAt: '2026-12-24T08:50:00Z',
+  portfolioDate: '2026-11-30',
+  weightBasis: 'UPDATED',
+  coveragePercent: '91.9999',
+  equityPercent: '95.0000',
+  cashPercent: '4.0000',
+  otherPercent: '1.0000',
+  pricedHoldings: 2,
+  unpricedHoldings: 2,
+};
+
+/** 31.2500 moved by 0.9815% is 31.55671875. */
+export const alphaEstimate = {
+  schemeCode: 'DEMO-101',
+  methodologyVersion: 'EQ-1',
+  status: 'PARTIAL',
+  reason: null,
+  basis: estimateBasis,
+  estimatedMovement: {
+    changePercent: '0.9815',
+    fromPricedPercent: '0.9030',
+    assumedPercent: '0.0785',
+  },
+  officialNav: { value: '31.2500', navDate: '2026-12-23' },
+  indicativeNav: { currency: 'INR', value: '31.5567', change: '0.3067' },
+  indicativeNavUnavailableReason: null,
+};
+
+export const noEstimate = (status: string, reason: string, schemeCode = 'DEMO-201') => ({
+  ...alphaEstimate,
+  schemeCode,
+  status,
+  reason,
+  basis: status === 'WITHHELD' ? { ...estimateBasis, coveragePercent: '60.0000' } : null,
+  estimatedMovement: null,
+  officialNav: null,
+  indicativeNav: null,
+});
+
+const estimatedShare = (name: string, weightPercent: string, rest: object) => ({
+  name,
+  isin: 'INE000X01014',
+  symbol: null,
+  weightPercent,
+  price: null,
+  priceAt: null,
+  previousClose: null,
+  changePercent: null,
+  contributionPercent: null,
+  problem: null,
+  ...rest,
+});
+
+export const estimateDetail = (estimate: object = alphaEstimate) => ({
+  data: {
+    estimate,
+    holdings: [
+      estimatedShare('Demo Software Limited', '27.1000', {
+        symbol: 'DEMOSOFT',
+        price: '1980.00',
+        priceAt: '2026-12-24T08:41:00Z',
+        previousClose: '2000.00',
+        changePercent: '-1.0000',
+        contributionPercent: '-0.2710',
+      }),
+      estimatedShare('Demo Bank Limited', '58.7000', {
+        symbol: 'DEMOBANK',
+        price: '510.00',
+        priceAt: '2026-12-24T08:50:00Z',
+        previousClose: '500.00',
+        changePercent: '2.0000',
+        contributionPercent: '1.1740',
+      }),
+      estimatedShare('Demo Steel Limited', '6.2000', { problem: 'STALE_PRICE', price: '90.00' }),
+      estimatedShare('Demo Tiny Limited', '3.0000', { isin: null, problem: 'NO_ISIN' }),
+    ],
+  },
+  meta: estimateMeta,
+});
+
+const storedEstimate = (time: string, changePercent: string | null) => ({
+  valuationAt: `2026-12-24T${time}:00Z`,
+  status: changePercent ? 'PARTIAL' : 'WITHHELD',
+  changePercent,
+  coveragePercent: changePercent ? '91.9999' : '60.0000',
+});
+
+export const estimateDay = {
+  data: {
+    schemeCode: 'DEMO-101',
+    methodologyVersion: 'EQ-1',
+    tradeDate: '2026-12-24',
+    unavailableReason: null,
+    estimates: [
+      storedEstimate('08:20', '-0.1200'),
+      storedEstimate('08:25', '0.1500'),
+      storedEstimate('08:30', '0.4100'),
+      storedEstimate('08:35', null),
+      storedEstimate('08:40', '0.7000'),
+      storedEstimate('08:45', '0.8800'),
+      storedEstimate('08:50', '0.9815'),
+    ],
+  },
+  meta: estimateMeta,
+};
+
+export const estimates = (...list: object[]) => ({ data: list, meta: estimateMeta });
+
 /** The body of every endpoint that the pages and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname, searchParams } = new URL(address, 'http://localhost');
   if (pathname.endsWith('/funds')) return fundList([alphaFund, betaFund], 60);
+  if (pathname.endsWith('/funds/indicative-nav'))
+    return estimates(alphaEstimate, noEstimate('WITHHELD', 'LOW_COVERAGE'));
+  if (pathname.endsWith('/indicative-nav')) return estimateDetail();
+  if (pathname.endsWith('/indicative-nav/history')) return estimateDay;
   if (pathname.endsWith('/funds/performance')) return comparedPerformance();
   if (pathname.endsWith('/performance')) return performance;
   if (pathname.endsWith('/performance/rolling')) return rollingReturns;

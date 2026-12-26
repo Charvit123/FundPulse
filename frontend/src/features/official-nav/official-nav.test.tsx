@@ -47,7 +47,8 @@ describe('fund page', () => {
     ).toBeVisible();
     expect(screen.getByText('Demo data, not a real NAV')).toBeVisible();
     expect(screen.queryByText('This NAV is older than expected')).not.toBeInTheDocument();
-    expect(screen.queryByText(/indicative/i, { selector: 'main *' })).not.toBeInTheDocument();
+    const card = screen.getByRole('heading', { name: 'Official NAV' }).closest('section');
+    expect(card).not.toHaveTextContent(/indicative|est\./i);
   });
 
   it('lists the history without days that have no NAV, and pages through it', async () => {
@@ -92,9 +93,9 @@ describe('fund page', () => {
       '/history': () => jsonResponse(navHistory([])),
     });
     renderApp('/funds/DEMO-101');
-    expect(await screen.findByText('No official NAV is available')).toBeVisible();
+    const message = await screen.findByText('No official NAV is available');
     expect(await screen.findByText('There is no NAV history yet')).toBeVisible();
-    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
+    expect(message.closest('section')).not.toHaveTextContent('₹');
   });
 
   it('keeps the rest of the page when the NAV cannot be loaded', async () => {

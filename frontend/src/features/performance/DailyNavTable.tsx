@@ -7,7 +7,7 @@ import { LoadingState } from '@/components/Skeleton';
 import { formatDay } from '@/lib/format';
 import { describeMissing } from './describe-performance';
 import type { DailyNav } from './performance-data';
-import { ReturnValue } from './ReturnValue';
+import { ReturnValue } from '@/components/ReturnValue';
 import { useDailyNavs } from './use-performance';
 
 const SIZES = [25, 50, 100] as const;

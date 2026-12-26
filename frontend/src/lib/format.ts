@@ -77,3 +77,16 @@ export const formatCrore = (rupees: string): string => formatAmount(`${rupees}e-
 /** Formats a number of shares or units, such as "100000" as "1,00,000". */
 export const formatQuantity = (quantity: string): string =>
   quantityFormat.format(quantity as Intl.StringNumericLiteral);
+
+/** Formats an estimated value in rupees, such as "31.5567" as "₹31.56". Official NAVs are shown as published. */
+export const formatRupees = (rupees: string): string => `₹${formatAmount(rupees)}`;
+
+const coverageFormat = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  roundingMode: 'floor',
+});
+
+/** Rounds down, so that coverage just below a limit never looks as if it reached it. */
+export const formatCoverage = (percent: string): string =>
+  `${coverageFormat.format(percent as Intl.StringNumericLiteral)}%`;

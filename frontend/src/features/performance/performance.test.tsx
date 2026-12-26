@@ -111,7 +111,7 @@ describe('performance of one fund', () => {
       'no licence for index data',
     );
     expect(screen.getByText(/Past performance may or may not be sustained/)).toBeVisible();
-    expect(screen.queryByText(/indicative/i, { selector: 'main *' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^est\.$|is an estimate/)).not.toBeInTheDocument();
   });
 
   it('changes the period of the chart in the address and offers the values as a table', async () => {

@@ -20,3 +20,5 @@ export const fundPath = (schemeCode: string) => `/funds/${encodeURIComponent(sch
 export const holdingsPath = (schemeCode: string) => `${fundPath(schemeCode)}/holdings`;
 
 export const performancePath = (schemeCode: string) => `${fundPath(schemeCode)}/performance`;
+
+export const estimatePath = (schemeCode: string) => `${fundPath(schemeCode)}/estimate`;

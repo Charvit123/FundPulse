@@ -16,7 +16,7 @@ import {
   type RollingReturns,
   type RollingWindow,
 } from './performance-data';
-import { ReturnValue } from './ReturnValue';
+import { ReturnValue } from '@/components/ReturnValue';
 import { useRollingReturns } from './use-performance';
 
 const windowNames: Record<RollingWindow, string> = {
@@ -78,7 +78,7 @@ function Rolling({ rolling, window }: { rolling: RollingReturns; window: Rolling
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<number>(SIZES[0]);
   const points = useMemo(
-    () => returns.map(({ endDate, returnPercent }) => ({ day: endDate, value: returnPercent })),
+    () => returns.map(({ endDate, returnPercent }) => ({ at: endDate, value: returnPercent })),
     [returns],
   );
   const newestFirst = useMemo(() => [...returns].reverse(), [returns]);

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
-import { formatDay } from '@/lib/format';
+import { formatDay, formatIstTime } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import type { ChartHandle, ChartPoint } from './draw-chart';
 
@@ -16,8 +16,10 @@ interface LineChartProps {
   zeroLine?: boolean;
 }
 
+const formatAt = (at: string) => (at.length === 10 ? formatDay(at) : formatIstTime(new Date(at)));
+
 /**
- * One series over time. Hover, touch or arrow keys choose a point, whose date and exact value are shown above the
+ * One series over time. Hover, touch or arrow keys choose a point, whose date or time and exact value are shown above the
  * drawing. The caller must offer the same values as a table.
  */
 export function LineChart({
@@ -94,7 +96,7 @@ export function LineChart({
           <span className="text-metric font-semibold tracking-tight">
             {formatValue(point.value)}
           </span>{' '}
-          <span className="text-muted">{formatDay(point.day)}</span>
+          <span className="text-muted">{formatAt(point.at)}</span>
         </p>
         <p className="text-note text-muted">{unit}</p>
       </div>
@@ -113,7 +115,7 @@ export function LineChart({
             aria-valuemin={0}
             aria-valuemax={last}
             aria-valuenow={index}
-            aria-valuetext={`${formatDay(point.day)}, ${formatValue(point.value)}`}
+            aria-valuetext={`${formatAt(point.at)}, ${formatValue(point.value)}`}
             onKeyDown={onKeyDown}
             onBlur={() => choose(null)}
             className="pointer-events-none absolute inset-0 rounded-item"

@@ -66,7 +66,7 @@ function NavChart({
     () =>
       navs
         .filter(({ navDate }) => !from || navDate >= from)
-        .map(({ navDate, value }) => ({ day: navDate, value })),
+        .map(({ navDate, value }) => ({ at: navDate, value })),
     [navs, from],
   );
 

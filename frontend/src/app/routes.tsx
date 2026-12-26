@@ -1,11 +1,13 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { FundExplorerPage } from '@/features/funds/FundExplorerPage';
+import { TrackerPage } from '@/features/indicative-nav/TrackerPage';
 import { PerformancePage } from '@/features/performance/PerformancePage';
 import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
+import { FundEstimate } from './pages/FundEstimate';
 import { FundHoldings } from './pages/FundHoldings';
 import { FundOverview } from './pages/FundOverview';
 import { FundPage } from './pages/FundPage';
@@ -17,6 +19,7 @@ import { PlannedPage } from './pages/PlannedPage';
 /** Pages that are built. Every other page in the menu says that it is not built yet. */
 const builtPages: Partial<Record<string, ComponentType<{ title: string; purpose: string }>>> = {
   '/funds': FundExplorerPage,
+  '/inav': TrackerPage,
   '/performance': PerformancePage,
 };
 
@@ -50,6 +53,7 @@ export const routes: RouteObject[] = [
             element: <FundPage />,
             children: [
               { index: true, element: <FundOverview /> },
+              { path: 'estimate', element: <FundEstimate /> },
               { path: 'performance', element: <FundPerformance /> },
               { path: 'holdings', element: <FundHoldings /> },
             ],

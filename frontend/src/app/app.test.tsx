@@ -32,7 +32,7 @@ describe('navigation', () => {
   });
 
   const planned = [...menuPages, ...referencePages].filter(
-    (page) => !['/funds', '/performance'].includes(page.to),
+    (page) => !['/funds', '/inav', '/performance'].includes(page.to),
   );
   it.each(planned)('opens $to', async ({ to, label }) => {
     renderApp(to);

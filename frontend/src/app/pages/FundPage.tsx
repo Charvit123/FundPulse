@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
 import {
   describePlan,
+  estimatePath,
   fundPath,
   holdingsPath,
   performancePath,
@@ -60,6 +61,7 @@ export function FundPage() {
 function FundTabs({ schemeCode }: { schemeCode: string }) {
   const tabs = [
     { to: fundPath(schemeCode), label: 'Overview' },
+    { to: estimatePath(schemeCode), label: 'Indicative NAV' },
     { to: performancePath(schemeCode), label: 'Performance' },
     { to: holdingsPath(schemeCode), label: 'Holdings' },
   ];
@@ -74,7 +76,7 @@ function FundTabs({ schemeCode }: { schemeCode: string }) {
               preventScrollReset
               className={({ isActive }) =>
                 clsx(
-                  'inline-flex min-h-11 items-center border-b-3 px-4 font-semibold',
+                  'inline-flex min-h-11 items-center border-b-3 px-4 font-semibold whitespace-nowrap',
                   isActive ? 'border-action' : 'border-transparent text-muted hover:text-ink',
                 )
               }
@@ -88,11 +90,16 @@ function FundTabs({ schemeCode }: { schemeCode: string }) {
   );
 }
 
+const sectionPaths: Partial<Record<string, (schemeCode: string) => string>> = {
+  estimate: estimatePath,
+  performance: performancePath,
+  holdings: holdingsPath,
+};
+
 /** Each plan and option has its own scheme code and NAV, so switching changes the address. The section stays. */
 function PlanSwitch({ plans, selected }: { plans: readonly FundPlan[]; selected: string }) {
-  const onPerformance = useMatch('/funds/:schemeCode/performance');
-  const onHoldings = useMatch('/funds/:schemeCode/holdings');
-  const path = onPerformance ? performancePath : onHoldings ? holdingsPath : fundPath;
+  const section = useMatch('/funds/:schemeCode/:section')?.params.section ?? '';
+  const path = sectionPaths[section] ?? fundPath;
   return (
     <nav aria-label="Plans and options of this fund">
       <p className="mb-2 text-note font-semibold text-muted">Plan, option and scheme code</p>

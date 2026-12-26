@@ -13,7 +13,7 @@ import {
   periodLabels,
 } from './describe-performance';
 import type { DatedNav, Performance, PeriodReturn } from './performance-data';
-import { ReturnValue } from './ReturnValue';
+import { ReturnValue } from '@/components/ReturnValue';
 import { usePerformance } from './use-performance';
 
 interface ReturnsCardProps {

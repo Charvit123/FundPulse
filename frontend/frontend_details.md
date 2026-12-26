@@ -238,3 +238,40 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Indicative NAV (Module 11)
+
+**Functional behaviour**
+
+- The Indicative NAV Tracker at `/inav` lists funds with their estimated movement, value in rupees, coverage, portfolio date and status. A fund without an estimate shows the reason instead of a figure.
+- The fund page has a new section, Indicative NAV, at `/funds/{schemeCode}/estimate`: the estimate beside the official NAV, the estimates of the day as a chart and a table, the shares behind it with their contribution, the shares without a usable price, and what the estimate leaves out. The overview also shows the estimate.
+- The required disclaimer is part of every green estimate card, and above the tracker's table. Every estimated fund value is followed by "est.". Official NAVs keep their plain card.
+- The tracker and the section ask for new estimates every minute while they are visible. "Pause updates" stops that.
+- Old prices turn the card grey with a warning. Withheld estimates have a dashed outline and a reason.
+
+**Technical**
+
+- New folder `src/features/indicative-nav`, and `src/app/pages/FundEstimate.tsx`. An estimate and an official NAV have different types, so one cannot be passed as the other. A response that could be misread is refused.
+- The filters, address handling and empty states of Historical Performance moved to `src/features/funds` (`PlanFilters`, `NoPlans`, `use-plan-search`), because the tracker needs the same. `ReturnValue` moved to `src/components`.
+- Charts can have times as well as days. The line is interrupted where an estimate was withheld or missing.
+- On estimate cards, tables, chips and chart lines now use colours that can be read on green and grey (`tokens.css`).
+- Coverage is rounded down, so 84.996% never looks like 85%.
+
+**API contract:** uses the three new indicative NAV endpoints in `docs/API_DOCUMENTATION.md`.
+
+**Responsive and accessibility:** table rows become cards on phones, the chart works with arrow keys, and the same values are in a table. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px, also for delayed, stale and withheld estimates.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, production build succeeded (146 kB of script, compressed, plus the chart). 167 of 167 unit tests passed. In the first run 4 failed: three older tests expected a fund page without estimates, and one expected that the tracker was not built. They were adjusted.
+- Browser tests: 92 of 92 passed.
+- Opened with the real backend on invented funds, in both themes and at phone width. This showed a chart line that was hard to see on green, and an unclear sentence about the assumed part. Both are fixed.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, below section 5.4.
+
+**Limits and follow-up**
+
+- The tracker cannot be sorted by movement.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

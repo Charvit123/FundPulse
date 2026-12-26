@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from './api-client';
 import { describeError } from './describe-error';
 import { readConfig } from './env';
-import { formatIstDate, formatIstMoment, formatIstTime } from './format';
+import { formatCoverage, formatIstDate, formatIstMoment, formatIstTime } from './format';
 import { retryDelay, shouldRetry } from './query-client';
 import { sortRows } from './sort-rows';
 
@@ -89,4 +89,9 @@ describe('describeError', () => {
       description: 'The rest of the page still works. Try again in a moment.',
     });
   });
+});
+
+it('rounds coverage down, so that it does not seem to reach a limit', () => {
+  expect(formatCoverage('84.9999')).toBe('84.99%');
+  expect(formatCoverage('100.0000')).toBe('100.00%');
 });

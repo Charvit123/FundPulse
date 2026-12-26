@@ -81,11 +81,19 @@
   --fp-muted: var(--fp-estimate-muted);
   --fp-gain: #8fe3b9;
   --fp-loss: #ffa596;
+  --fp-card: var(--fp-estimate-to);
+  --fp-line: #ffffff26;
+  --fp-chip: #ffffff1a;
+  --fp-series-1: #8fe3b9;
   --fp-focus: var(--fp-gold);
 }
 
 [data-surface='stale'] {
   --fp-ink: var(--fp-stale-ink);
   --fp-muted: var(--fp-stale-muted);
+  --fp-card: var(--fp-stale-to);
+  --fp-line: #80808055;
+  --fp-chip: #80808026;
+  --fp-series-1: var(--fp-stale-muted);
   --fp-focus: var(--fp-gold);
 }

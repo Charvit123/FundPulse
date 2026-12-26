@@ -7,19 +7,28 @@ import { LineChart } from './LineChart';
 vi.mock('lightweight-charts', () => ({}));
 
 const points = [
-  { day: '2026-12-18', value: '10.50' },
-  { day: '2026-12-21', value: '11' },
-  { day: '2026-12-24', value: '12.3456' },
+  { at: '2026-12-18', value: '10.50' },
+  { at: '2026-12-21', value: '11' },
+  { at: '2026-12-24', value: '12.3456' },
 ];
 
 describe('gaps in a chart', () => {
   it('joins days across weekends and holidays, and nothing longer', () => {
     const days = ['2026-12-18', '2026-12-21', '2026-12-27', '2027-01-03'];
-    const parts = splitAtGaps(days.map((day) => ({ day, value: '1' })));
-    expect(parts.map((part) => part.map(({ day }) => day))).toEqual([
+    const parts = splitAtGaps(days.map((at) => ({ at, value: '1' })));
+    expect(parts.map((part) => part.map(({ at }) => at))).toEqual([
       ['2026-12-18', '2026-12-21', '2026-12-27'],
       ['2027-01-03'],
     ]);
+  });
+
+  it('cuts where a value is known to be missing', () => {
+    const parts = splitAtGaps([
+      { at: '2026-12-24T05:00:00Z', value: '0.1' },
+      { at: '2026-12-24T05:05:00Z', value: '0.2' },
+      { at: '2026-12-24T05:15:00Z', value: '0.3', afterGap: true },
+    ]);
+    expect(parts.map((part) => part.length)).toEqual([2, 1]);
   });
 
   it('keeps room for the missing weekdays', () => {
@@ -38,6 +47,15 @@ describe('nearestPoint', () => {
   ])('finds the point for %s', (day, index) => {
     expect(nearestPoint(points, day)).toBe(index);
   });
+});
+
+it('finds the nearest time, which the chart gives in seconds', () => {
+  const times = [
+    { at: '2026-12-24T05:00:00Z', value: '0.1' },
+    { at: '2026-12-24T05:10:00Z', value: '0.2' },
+  ];
+  expect(nearestPoint(times, Date.parse('2026-12-24T05:04:00Z') / 1000)).toBe(0);
+  expect(nearestPoint(times, Date.parse('2026-12-24T05:06:00Z') / 1000)).toBe(1);
 });
 
 describe('LineChart', () => {
