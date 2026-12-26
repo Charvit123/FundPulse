@@ -1,6 +1,6 @@
 # FundPulse
 
-FundPulse is an information and analytics product for researching, comparing and monitoring Indian mutual funds. Its planned key feature is an Indicative Intraday NAV (iNAV) estimate.
+FundPulse is an information and analytics product for researching, comparing and monitoring Indian mutual funds. Its key feature is an Indicative Intraday NAV (iNAV) estimate.
 
 > Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.
 
@@ -8,7 +8,7 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. It also stores end-of-day prices, and operators can watch and control it as described in [operations](docs/OPERATIONS.md). See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. Disclosed holdings have their file reader, history, API and a section on the fund page, but **no portfolio is loaded and no fund house is covered**, because the fund houses checked need to give written permission. The other pages are not built yet. There is no iNAV calculation.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. It also stores end-of-day prices, and operators can watch and control it as described in [operations](docs/OPERATIONS.md). See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. Disclosed holdings have their file reader, history, API and a section on the fund page, but **no portfolio is loaded and no fund house is covered**, because the fund houses checked need to give written permission. The Indicative NAV engine, its API, the tracker and a section on the fund page are built for domestic equity funds. **They show no estimate yet**, because there are no funds, no portfolios and no real prices, no source for splits and dividends, and no accuracy check. See [the method](docs/FINANCIAL_CALCULATIONS.md) and [what is needed](docs/OPERATIONS.md#estimates). The other pages are not built yet.
 
 ## Run the backend
 

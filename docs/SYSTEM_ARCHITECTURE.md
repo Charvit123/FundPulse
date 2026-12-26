@@ -254,10 +254,11 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | Disclosure check | Daily 06:00, days 1 to 15; weekly otherwise | New monthly files |
 | Stock list | With each price run | New, renamed or missing stocks |
 | End-of-day prices | 17:15, 19:15, 21:15 and 07:45 next day | Official closes, and the previous close for the next day |
-| Corporate actions | Not built, no source | Before estimates start |
-| iNAV readiness check | Trading days, 08:45 | Disclosure, mapping and previous closes ready for each scheme; base NAV checked for rupee values |
-| Prices, then iNAV | Every 5 min while the market is open, plus the feed's delay after it closes | One chain, in that order |
-| Final estimate | After the official close is received; first attempt 16:15 | The estimate used for accuracy |
+| Corporate actions | Entered by an operator, no source approved | Without them, estimates from real prices are withheld |
+| iNAV readiness check | Not built. Each estimate checks its own input | |
+| Prices | Every 5 min while the market is open, plus the feed's delay after it closes | |
+| iNAV | Looks for new prices every minute, and calculates once for each new price time. Changed on 2026-12-26: a separate job needs no link between the two modules, and is at most a minute later | The estimate |
+| Final estimate | Not built. After the official close is received; first attempt 16:15 | The estimate used for accuracy |
 | Reconciliation | After each NAV publish, plus 11:00 next day | Match estimates and official NAV |
 | Risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results. Returns are calculated on request instead, since Module 8 |
 | Backup | Daily 03:00 | Recovery |
@@ -318,7 +319,7 @@ A stale price is treated as unusable, so it lowers coverage. It is not quietly r
 
 ### 9.3 Estimate record
 
-Every estimate stores: calculation time, oldest and newest price times, provider, disclosure ID and date, base NAV date if used, coverage, counts and weights of missing holdings, status, reasons, method version and an input fingerprint. Exact input prices are kept as long as the licence allows, so an old estimate can be explained.
+Every estimate stores: calculation time, oldest and newest price times, provider, disclosure ID and date, base NAV date if used, coverage, counts and weights of missing holdings, status, reasons and method version. An input fingerprint is not stored, because the price time and the disclosure revision already identify the input. Exact input prices are kept as long as the licence allows, so an old estimate can be explained.
 
 ## 10. API principles
 
@@ -355,6 +356,8 @@ Illustrative response with **synthetic values**:
   }
 }
 ```
+
+The response as built has the quality fields in an object of their own, `basis`. [API_DOCUMENTATION.md](API_DOCUMENTATION.md#indicative-nav) describes it.
 
 `officialNav` and `indicativeNav` are `null`, with a reason code, when no official NAV may be used. `estimatedMovement` is still returned.
 

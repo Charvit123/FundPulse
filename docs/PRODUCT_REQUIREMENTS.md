@@ -275,6 +275,8 @@ The **dashboard** is a short entry page: session status, freshness, top-level su
 
 ### 6.2 iNAV method for the MVP (proposal, version `EQ-1`)
 
+Built on 2026-12-26. [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md) has the rules that apply, including what this proposal left open.
+
 The full specification belongs in `FINANCIAL_CALCULATIONS.md` and must be written and hand-checked before the engine is built. The proposed approach is:
 
 1. **Start** with the latest eligible disclosed holdings.

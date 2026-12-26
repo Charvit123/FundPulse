@@ -165,6 +165,10 @@ A portfolio is refused when its scheme or date is unclear, its weights add up to
 
 **Matching with stocks** needs `security.isin`. NSE's price files have no ISIN, so with that feed every share is unmatched until an operator uploads ISINs from a permitted source.
 
+## Corporate actions
+
+No source is approved, as of 2026-12-26. The estimate needs the ex-dates of splits, bonus issues, rights issues, demergers and dividends, and a statement for which days the list is complete. Without them, estimates from real prices are withheld. An operator can enter them from a source that permits it, see [OPERATIONS.md](OPERATIONS.md#estimates). Ask for this data together with the price feed.
+
 ## Payouts and benchmarks
 
 No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).

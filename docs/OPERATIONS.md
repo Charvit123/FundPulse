@@ -1,8 +1,8 @@
 # FundPulse: Operations
 
-How to watch and control stock prices. The other jobs are described in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
+How to watch and control stock prices and estimates. The other jobs are described in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
 
-Every address below starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
+Every address on this page starts with `/api/v1/admin/stock-prices` and needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Examples use `$ADMIN` for `http://localhost:8080/api/v1/admin/stock-prices` and `$AUTH` for the header.
 
 ## What runs by itself
 
@@ -101,3 +101,47 @@ INSERT INTO market_calendar_year VALUES (2028, 'ADDRESS_OF_THE_CIRCULAR');
 ```
 
 A special session on a holiday or weekend also has times: `open_time`, `close_time` and `end_time`, in IST.
+
+## Estimates
+
+The estimate job has no operator address. It is watched and controlled in the database.
+
+It looks for new prices every minute, and calculates every approved fund once for each new price time. It does nothing outside a session, on a holiday, when the holidays of the year are not known, or when the prices are stale. Only one run can be active, over all instances of the application. If the application stops during a run, the next one takes over after at most 5 minutes.
+
+**To get estimates from real data,** all of this is needed:
+
+1. A price source and a portfolio source with confirmed `can_display` and `can_derive`, see [DATA_SOURCES.md](DATA_SOURCES.md).
+2. ISINs of the stocks, and end-of-day prices for the previous close.
+3. Corporate actions, and the days for which the list is complete. Extend `complete_to` every day before the market opens. Never extend it without having looked:
+
+   ```sql
+   INSERT INTO corporate_action VALUES ('SOURCE', 'INE000X01014', '2027-01-15', 'SPLIT', '1:5');
+   INSERT INTO corporate_action_coverage VALUES ('SOURCE', '2026-12-31', '2027-01-15')
+   ON CONFLICT (source_code) DO UPDATE SET complete_to = EXCLUDED.complete_to;
+   ```
+
+4. Approved categories. Only for domestic equity:
+
+   ```sql
+   INSERT INTO estimate_category VALUES ('CATEGORY_CODE', 'EQ-1', 'YOUR_NAME', CURRENT_DATE);
+   ```
+
+5. The release, after the accuracy check in section 6.3 of the product requirements. Until then estimates are stored but not shown:
+
+   ```sql
+   UPDATE estimate_method SET released_on = CURRENT_DATE, released_by = 'YOUR_NAME', evidence_url = 'ADDRESS_OF_THE_RESULTS'
+   WHERE version = 'EQ-1';
+   ```
+
+**To hide estimates at once:** set the three release columns to `NULL`, or remove the category's row. Copies in caches end after 30 seconds. Estimates that contain simulated data are not affected by the release. To stop calculating, start the application with `--fundpulse.indicative-nav.enabled=false`.
+
+**What happened:**
+
+```sql
+SELECT * FROM estimate_run ORDER BY id DESC LIMIT 20;
+-- Why funds had no estimate in the last run
+SELECT s.name, e.withheld_reason, e.coverage FROM portfolio_estimate e JOIN scheme s ON s.id = e.scheme_id
+WHERE e.status = 'WITHHELD' AND e.estimate_run_id = (SELECT max(id) FROM estimate_run);
+```
+
+A run is `PARTIAL` when some funds failed. The log has the cause, and the next run tries them again.

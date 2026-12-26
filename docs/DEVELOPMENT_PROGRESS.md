@@ -415,3 +415,37 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] ISINs of real stocks: blocked, no approved source
 
 **Next module:** the iNAV estimate. Not started.
+
+## 2026-12-26: Module 11, Indicative NAV engine for domestic equity funds
+
+**Status:** Complete on invented data. No real fund has an estimate yet, see "Completion".
+
+**Goal and scope:** Estimating today's movement of domestic equity funds from their disclosed holdings and stock prices, with quality limits, storage, a scheduled job, public APIs, a tracker page and a section on the fund page. Not included: debt, hybrid, international and other funds, comparison with official NAVs, a final estimate from closing prices, operator pages, and anything personal.
+
+**Dependencies:** Modules 6, 7, 9 and 10. The prompt refers to an approved methodology. There was only the proposal `EQ-1` in the product requirements, covered by Charvit's go-ahead of 24 December. It is now written out in `docs/FINANCIAL_CALCULATIONS.md`, with the rules decided in this module marked.
+
+**Files:** migration `V7__indicative_nav.sql`, the `inav` module, additions to `marketdata`, `holdings` and `fund`, `frontend/src/features/indicative-nav`, `FundEstimate`, the shared plan list in `frontend/src/features/funds`, tests, and the documents.
+
+**Commands run:** `mvn -B verify`, `mvn -B test -Dtest=...` for single classes, `npm run check`, its parts one by one, `npm run e2e -- --trace off`, `npx playwright test indicative-nav`, and the packaged application with the frontend on a temporary database with invented funds.
+
+**Results:** all 444 backend tests, 167 frontend tests and 92 browser tests have passed. Details, decisions and limits are in both change logs.
+
+**Manual check:** start both parts as in the README and open http://localhost:5173/inav. It says that there is no fund data. `cd backend`, then `./mvnw test "-Dtest=EquityMethodTest,EstimateJobTest,IndicativeNavIntegrationTest"` runs the calculation, failures and the whole path to the API. `cd frontend`, then `npx playwright test indicative-nav` opens the pages with invented data.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Latest eligible portfolio, prices with checked times, reference NAV and valuation time
+- [x] Movement from documented weights and returns, cash and other assets as documented
+- [x] Missing, stale and unmatched shares, and coverage
+- [x] Estimates stored with times, portfolio date, method version and quality
+- [x] No estimate below the limits, and missing prices never count as zero
+- [x] Market hours, holidays, and no overlapping runs
+- [x] Read-only APIs, and pages with the disclaimer
+- [x] Hand-calculated, integration and failure tests
+- [x] Limits documented
+- [ ] Estimates for real funds: blocked. They need a fund list, portfolios, prices with ISINs, a source for corporate actions, and approved categories
+- [ ] Accuracy: not measured. It belongs to the next module, and real estimates stay hidden until then
+
+**Next module:** iNAV reconciliation and accuracy. Not started.

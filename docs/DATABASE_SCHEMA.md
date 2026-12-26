@@ -19,6 +19,13 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `stock_daily_price` | marketdata | Official open, high, low, close and volume of each stock and trading day |
 | `security_isin` | marketdata | ISINs that an operator uploaded for a provider without ISINs |
 | `price_feed_state` | marketdata | How far each provider's prices reach |
+| `corporate_action` | marketdata | Splits, bonus issues, dividends and similar events. Entered by an operator. Empty |
+| `corporate_action_coverage` | marketdata | The days for which a source's list of them is complete. Empty |
+| `estimate_method` | inav | Versions of the estimate method, and whether they are released |
+| `estimate_category` | inav | Fund categories approved for a method. Empty |
+| `estimate_run` | inav | History of the estimate job. A partial unique index allows one running row |
+| `portfolio_estimate` | inav | One estimate for each scheme and price time, also when it was withheld |
+| `estimate_holding` | inav | The shares behind an estimate |
 | `ingestion_run` | ingestion | Job history. A partial unique index allows one running row per job |
 | `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
 | `portfolio_disclosure` | holdings | What a scheme said it held on one day, with every revision |
@@ -140,3 +147,17 @@ WHERE h.asset_class = 'EQUITY' AND NOT EXISTS (SELECT 1 FROM security s WHERE s.
 ```
 
 **Growth:** 500 schemes with 60 lines each would add about 30,000 rows a month.
+
+## Indicative NAV
+
+`V7__indicative_nav.sql`. The method is in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md).
+
+- `portfolio_estimate` belongs to a scheme, because all its plans have the same portfolio. It is unique by scheme, method version and price time, so a repeated run adds nothing. Rows are never changed.
+- Fractions are stored, not percentages: `0.0031666667` is 0.3167%.
+- `valuation_time` is the newest price time, `calculated_at` the time of the calculation. `oldest_price_at` and `newest_price_at` cover only the prices that were used.
+- `disclosure_id` leads to the revision of the portfolio that was used, and through it to the original file.
+- **The value in rupees is not stored.** It is worked out on request from the official NAV of `base_nav_date`. If the source corrects that NAV, the rupee value follows. Official NAVs are never changed by this module.
+- Checks in the database make sure that a withheld estimate has a reason and no movement, and that a share with a problem has no contribution.
+- `estimate_holding` keeps every share of the newest estimate of each day. Earlier estimates of the day keep only the shares without a usable price, as section 4.4 of the architecture plans.
+
+**Growth:** with 500 funds and a price every 5 minutes, about 38,000 estimates a day. Nothing is deleted yet.

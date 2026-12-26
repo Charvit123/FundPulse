@@ -204,6 +204,59 @@ Each holding has:
 
 The days with a portfolio, newest first, as `disclosure` objects. `page` and `size` (1 to 100, default 25).
 
+## Indicative NAV
+
+> Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.
+
+Clients must show this text wherever they show an estimate. `meta.disclaimerCode` is `INAV_STANDARD`. The method is `EQ-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). Answers may be cached for 30 seconds. An unknown scheme code gives 404.
+
+### `GET /api/v1/funds/{schemeCode}/indicative-nav`
+
+`data` has `estimate` and `holdings`, the Indian shares behind it.
+
+| Field of `estimate` | Meaning |
+|---|---|
+| `schemeCode`, `methodologyVersion` | |
+| `status` | `COMPLETE` (coverage of 95% or more), `PARTIAL` (85% or more), `WITHHELD` or `UNAVAILABLE` |
+| `reason` | Why it is withheld or unavailable, otherwise `null` |
+| `basis` | What it is based on. `null` when `UNAVAILABLE` |
+| `estimatedMovement` | `changePercent` since the previous close, `fromPricedPercent` from shares with a price, and `assumedPercent` for the others. `null` without an estimate |
+| `officialNav` | `value` and `navDate` of the official NAV that the rupee value starts from, as published. `null` when none was used. It is not always the latest one |
+| `indicativeNav` | `currency`, `value` and `change`. `null` when there is only a percentage |
+| `indicativeNavUnavailableReason` | `NO_NAV_OF_PREVIOUS_DAY`, `NAV_NOT_PERMITTED`, `PAYOUT_DATA_MISSING`, `OPTION_NOT_SUPPORTED` or `null` |
+
+| Reason with `UNAVAILABLE` | Meaning |
+|---|---|
+| `CATEGORY_NOT_SUPPORTED` | The category is not approved for the method |
+| `NOT_CALCULATED` | There is no estimate yet |
+| `NOT_PERMITTED` | A source does not allow display and calculations |
+| `NOT_RELEASED` | It uses real data, and the method has not passed its accuracy check |
+
+The reasons with `WITHHELD` are in sections 1, 3 and 5 of the method.
+
+| Field of `basis` | Meaning |
+|---|---|
+| `tradeDate`, `valuationAt`, `calculatedAt` | The session, the newest price time of the source, and when it was calculated |
+| `freshness` | `CURRENT`, `DELAYED` or `STALE`. `STALE` means that newer prices should have arrived |
+| `sessionEnded` | `true` for the last estimate of a session |
+| `priceDelayMinutes` | How far the source is behind |
+| `oldestPriceAt`, `newestPriceAt` | Of the prices that were used |
+| `portfolioDate` | The day the holdings are from |
+| `weightBasis` | `UPDATED` to the previous close, or as `DISCLOSED` |
+| `coveragePercent` | Share of the equity with a usable price, rounded down |
+| `equityPercent`, `cashPercent`, `otherPercent` | Of the portfolio. The last two are assumed not to move |
+| `pricedHoldings`, `unpricedHoldings` | Numbers of shares |
+
+Each item of `holdings` has `name`, `isin`, `symbol`, `weightPercent`, `price`, `priceAt`, `previousClose`, `changePercent`, `contributionPercent` (percentage points of the fund) and `problem`. With a `problem`, `contributionPercent` is `null`, and the other figures are what was found. The codes are in section 4 of the method.
+
+### `GET /api/v1/funds/indicative-nav?schemeCodes=100001,100002`
+
+The `estimate` object of 1 to 100 plans, in the order of the request. If one code is unknown, the answer is 404.
+
+### `GET /api/v1/funds/{schemeCode}/indicative-nav/history`
+
+The estimates of one trading day, oldest first. `date` is `YYYY-MM-DD`, by default the latest day with estimates. `data` has `tradeDate`, `unavailableReason` and `estimates`, each with `valuationAt`, `status`, `changePercent` and `coveragePercent`. Times without an estimate are left out, never filled in.
+
 ## Fund houses and categories
 
 ### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`

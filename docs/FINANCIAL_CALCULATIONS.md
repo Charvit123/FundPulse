@@ -6,7 +6,7 @@ How each published figure is calculated. Code must follow this page, and a chang
 |---|---|---|
 | Change of a stock price | | Built. See the end of this page |
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
-| Indicative NAV | `EQ-1` | Proposed in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) section 6.2. Not built |
+| Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured, not released for real data |
 | Risk metrics | | Not defined |
 
 No earlier approved methodology for returns existed. `PERF-1` follows requirements PF-1 to PF-7. Rules those leave open were decided here, and section 9 lists them.
@@ -117,11 +117,118 @@ All values are invented. Each example is a unit test in `ReturnMathTest`, `Perio
 - A changed face value or unit split is not adjusted, only marked by the 20% rule. Smaller ones are not noticed.
 - Whether publishing returns needs a registration, or a certain format, is not settled. SEBI's [circular of 15 March 2017](https://www.sebi.gov.in/sebi_data/attachdocs/1489580582241.pdf) has rules for performance advertisements by mutual funds. It needs qualified review before launch.
 
+# Indicative NAV, `EQ-1`
+
+An estimate of how far a domestic equity fund has moved since the previous close. It is not an official NAV, and it does not replicate one. The approach is the proposal in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) section 6.2, which Charvit's go-ahead of 24 December 2026 covers. What the proposal left open was decided on 26 December 2026 and is marked **(decided here)**. No finance professional has reviewed it, and its accuracy has not been measured.
+
+The code is `EquityMethod`. It uses no clock and no database, so the same input always gives the same result.
+
+## 1. Which funds
+
+All of these must be true. Otherwise there is no estimate, and the reason is stored and shown.
+
+| Rule | Otherwise |
+|---|---|
+| An operator has approved the fund's category for this method | No estimate is made |
+| The fund is known to be open-ended | `NOT_OPEN_ENDED` |
+| It has not closed or merged | `FUND_ENDED` |
+| A portfolio from before today, whose source allows calculations | `NO_PORTFOLIO` |
+| The portfolio is at most 45 days old | `PORTFOLIO_TOO_OLD` |
+| At least 85% is in Indian shares | `TOO_LITTLE_EQUITY` |
+| At most 5% is in foreign shares | `TOO_MUCH_FOREIGN_EQUITY` |
+| At most 5% is in derivatives. Long and short positions add up, and a short position in a share counts | `TOO_MANY_DERIVATIVES` |
+| At most 5% has an unknown type or is "other" **(decided here)** | `TOO_MUCH_UNCLASSIFIED` |
+
+Debt, hybrid, international and other funds are not covered. Each needs its own method. Do not approve their categories for `EQ-1`.
+
+## 2. Times
+
+- **Valuation time:** the newest price time of the feed, not the time of the calculation. With a feed that is 15 minutes behind, an estimate made at 11:15 is for 11:00.
+- It must lie in today's session, from the opening to the end of the closing auction. A price from before the opening is not used, even when it arrives after it.
+- **Reference NAV:** the official NAV of exactly the previous trading day. An older NAV is never used, because the movement in between would be missing.
+- A price counts only if it is from today's session and at most 30 minutes older than the newest price of the feed.
+
+## 3. Formulas
+
+`w0` is a disclosed weight, `D` the portfolio's day, `C` the previous close and `P` the latest price.
+
+1. **Weights at the previous close.** `w = w0 × C / close on D`, for every share with a usable price. Cash keeps its weight. A share without a usable price is assumed to have grown like the average of the others **(decided here)**. Then every weight is divided by the sum of all lines.
+   If no closes of `D` are stored at all, the disclosed weights are used, and the estimate says so: `weightBasis` is `DISCLOSED` instead of `UPDATED` **(decided here)**. The trading calendar starts on 7 December 2026, so this is the case for earlier portfolios.
+2. **Return of a share:** `r = P / C - 1`.
+3. **Contribution:** `w × r`.
+4. **Coverage:** weight of the shares with a usable price / weight of all shares. It is rounded down, so it never seems to reach a limit that it missed.
+5. **Movement:** `R = sum of the contributions / coverage`. This assumes that the shares without a usable price moved like the average of the others. The part that is assumed is stored and shown.
+6. **Cash and everything else** is assumed not to move today. Its weight is shown.
+7. **Value in rupees:** `official NAV of the previous trading day × (1 + R)`, only for Growth options, and only when the NAV's source allows calculations.
+
+| Coverage | Result |
+|---|---|
+| 95% or more | `COMPLETE`. It is still an estimate |
+| 85% to below 95% | `PARTIAL` |
+| Below 85% | `WITHHELD`, with `LOW_COVERAGE` |
+
+**Rounding:** calculations use 34 digits. Fractions are stored with 10 decimals, the API gives percentages and rupee values with 4, both rounded half to even, and the site shows 2.
+
+## 4. Shares that cannot be used
+
+They are never treated as unchanged. Each one is stored with its weight and the reason, and lowers the coverage.
+
+| Code | Meaning |
+|---|---|
+| `NO_WEIGHT` | The portfolio gives no weight. It is listed, but cannot be part of the coverage |
+| `NO_ISIN`, `NOT_LISTED`, `AMBIGUOUS_ISIN` | It cannot be matched with one stock |
+| `CORPORATE_ACTION` | See section 5 |
+| `NO_PRICE`, `STALE_PRICE` | None, or not recent enough. A suspended stock ends up here, because the price source has no usable mark for it |
+| `NO_PREVIOUS_CLOSE`, `NO_DISCLOSURE_CLOSE` | A price that is needed for the comparison is missing |
+| `LARGE_MOVE` | More than 20% from the previous close, which is more likely a split or an error. A real move of this size is left out too |
+
+## 5. Corporate actions
+
+A split or dividend changes a price without changing what the fund owns. Closes are stored unadjusted, so the affected share is left out **(decided here)**:
+
+- **Dividend:** on its ex-date.
+- **Split, bonus issue, rights issue, demerger or other:** on its ex-date, and when the weights use the close of `D`, from then until the next portfolio.
+
+For real prices, a source must also confirm that its list is complete for the days that are compared. Without that, "no split is known" could mean "nobody looked", so every estimate is withheld with `CORPORATE_ACTIONS_UNKNOWN`. **No such source is approved yet.** Simulated prices have no corporate actions and are exempt.
+
+## 6. When there is only a percentage
+
+| Code | Meaning |
+|---|---|
+| `NO_NAV_OF_PREVIOUS_DAY` | The official NAV of the previous trading day is not there |
+| `NAV_NOT_PERMITTED` | Its source does not allow calculations |
+| `PAYOUT_DATA_MISSING` | An IDCW option can pay out on any day, and there is no data on it |
+| `OPTION_NOT_SUPPORTED` | A bonus option, or an option that is not known |
+
+## 7. Release
+
+Section 6.3 of the requirements asks for a comparison with official NAVs before anything is published. Until `EQ-1` is released, estimates from real data are calculated and stored but answered with `NOT_RELEASED`. Estimates that contain invented data are shown, always marked as demo data. [OPERATIONS.md](OPERATIONS.md#estimates) says how to release and how to hide.
+
+## 8. Worked examples
+
+The first four are also tests in `EquityMethodTest`, and the last one is in `IndicativeNavIntegrationTest`.
+
+| Case | Calculation | Result |
+|---|---|---|
+| 50% up 1%, 40% down 0.5%, 5% without a price, 5% cash | Contributions 0.50% - 0.20% = 0.30%. Coverage 90 / 95. 0.30% × 95 / 90 | **+0.3167%**, of which 0.0167 is assumed. Coverage 94.7368%, partial |
+| The requirements' example: 40% up 1%, 30% down 0.5%, 20% without a price, 10% cash | Coverage 70 / 90 | 77.7777%, **withheld** |
+| 50% that rose from 100 to 120 since the portfolio and is up 5% today, 40% that fell from 200 to 180 and is down 5%, 10% cash | Weights 60, 36 and 10, in all 106. (60 × 5% - 36 × 5%) / 106 | **+1.1321%** |
+| 98% up 2%, 4% cash, -3% payables | The lines add up to 99%. 98 / 99 × 2% | **+1.9798%** |
+| Official NAV 50.1234 and the movement of the first case | 50.1234 × 1.0031666667 | **50.2821** est. |
+
+## 9. Limits
+
+- Purchases and sales since the portfolio's day are unknown. This is probably the largest error, and it grows with the age of the portfolio.
+- Expenses, accrued income, flows of money in and out, foreign shares, derivatives, REITs and the fund's own valuation rules are not part of it.
+- Weights that could not be updated are wrong by as much as the shares moved apart since the portfolio's day.
+- The official NAV uses closing prices from the closing auction. An intraday estimate can differ from it even when nothing else is wrong. A separate estimate from official closes belongs to the reconciliation module.
+- No error figure exists yet. Nothing may claim that the estimate is accurate.
+
 # Change of a stock price
 
 `(last price - previous close) / previous close × 100`, rounded half to even to 4 decimals.
 
 - The previous close is the one that the provider sends with the price. Otherwise it is the official close of the trading day before, from the end-of-day file.
 - If that day has no close for the stock, there is no change. An older close is never used, because the result would cover several days.
-- The end-of-day close is not adjusted for corporate actions. If the price is more than 20% away from it, no change is given, because 20% is the widest daily price band and a split or bonus issue would look the same. **Smaller corporate actions, such as a dividend or a 1:10 bonus issue, are not recognised**, so the change is wrong on that day. The estimate must not use this figure before corporate actions are available.
+- The end-of-day close is not adjusted for corporate actions. If the price is more than 20% away from it, no change is given, because 20% is the widest daily price band and a split or bonus issue would look the same. **Smaller corporate actions, such as a dividend or a 1:10 bonus issue, are not recognised**, so the change is wrong on that day. The estimate uses its own rules for this, in section 5 of `EQ-1`.
 - Shares with futures and options have no fixed band. A real move of over 20% is then also shown without a change.

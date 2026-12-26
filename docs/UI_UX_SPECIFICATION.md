@@ -300,6 +300,14 @@ TrackerPage
 - **Rows do not move under the reader.** While the pointer or keyboard focus is inside the table, the order is held and "New order available. Update" is offered. "Pause updates" stops all automatic changes. Screen readers hear only "Estimates updated, prices to 11:10 IST".
 - **Price delay** is on the page header and site header. Oldest and newest price times are on the fund's tab.
 
+**As built on 2026-12-26, different from the plan above:**
+
+- The tracker is sorted by fund name, not by movement. The list comes in pages, and sorting one page by movement would look like a ranking of all funds. With a fixed order, rows do not move either.
+- Search by name, the status filter, the counts by status and the bars are left out. Filters are category, AMC and plan.
+- The column is called "Official NAV used", because it is the NAV of the previous trading day that the estimate starts from, and not always the latest one.
+- The fund's section has no sector ring, because no sector classification is licensed.
+- "Pause updates" is on the tracker and on the fund's section.
+
 ### 5.5 Historical Performance
 
 **Across funds, `/performance`:** `FilterBar`, then a table of 1W, 1M, 3M, 6M, 1Y, 3Y, 5Y, 10Y and since inception. The common end date is stated above it. One category is selected by default to avoid mixing unlike funds.
