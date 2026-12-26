@@ -169,6 +169,10 @@ A portfolio is refused when its scheme or date is unclear, its weights add up to
 
 No source is approved, as of 2026-12-26. The estimate needs the ex-dates of splits, bonus issues, rights issues, demergers and dividends, and a statement for which days the list is complete. Without them, estimates from real prices are withheld. An operator can enter them from a source that permits it, see [OPERATIONS.md](OPERATIONS.md#estimates). Ask for this data together with the price feed.
 
+## New ISINs, mergers and delistings
+
+No source is approved, as of 2026-12-26. A face value split gives a share a new ISIN, for example [Tata Investment Corporation in October 2025](https://rhnvrm.github.io/stock-market-circulars/circulars/nse/2025/nse-2025-10-06-91ce377ca605c739-change-in-isin-tata-investment-corporation-limited-tatainvest) (a copy of an NSE circular on another site). NSE and the depositories publish such changes, but no terms that allow storing and deriving from them were confirmed. Until then `security_event` stays empty, and overlap and portfolio changes treat two ISINs as two securities. Ask for this data together with the price feed.
+
 ## Payouts and benchmarks
 
 No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).

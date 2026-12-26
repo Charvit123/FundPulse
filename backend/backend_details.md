@@ -366,3 +366,36 @@ The packaged application was also run on a temporary database with five invented
 - Swagger names response types by their short class name, so two older types called `PlanView` still share one entry there. The answers are not affected.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Stock overlap and portfolio changes (Module 14)
+
+**Functional**
+
+- `GET /api/v1/funds/overlap` gives, for two to five funds, the overlap of each pair with all common shares and their weights, the weight in common in each fund, sector overlap, concentration, and every share that at least two funds hold.
+- `GET /api/v1/funds/{schemeCode}/holdings/changes` gives what differs between two dated portfolios: securities, asset types and sectors. It is never described as trades.
+- An operator can record a new ISIN, a merger or a delisting. Both answers then follow the security. **No source is approved, so the table is empty.**
+
+**Technical**
+
+- `overlap`: `OverlapCalculator` calculates, `OverlapService` collects, and `PortfolioOverlaps` is the interface that the comparison uses, so both pages show one figure. The module may now use `marketdata` and `sourcing`.
+- `holdings`: `PortfolioChanges` calculates without a database. `PortfolioFigures` moved here from `comparison`, because overlap needs it too.
+- `marketdata`: `SecurityHistory` reads events of sources with display and calculation rights. `SecurityEvents` follows an ISIN up to a day and stops at a loop.
+- Migration `V9__security_events.sql`: one new table. Method version `PORT-2` instead of `PORT-1`, also in the answer of the comparison, whose figures are unchanged without recorded events.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B verify` ran 532 tests, and all passed. 39 are new, with hand-calculated cases. In the first run one new test failed, because it expected another order of two shares with equal weight. The test was corrected.
+
+The packaged application was run on a temporary database with three invented funds and up to 34 lines each. Overlap and comparison gave the same 33.9433%. The first answers took 0.23 and 0.07 seconds. This is not a load test.
+
+**Decisions**
+
+- Events are applied for each pair up to the later of its two portfolio dates. A third fund therefore never changes the figure of a pair.
+- Two ISINs with the same company code are only named as possibly the same. Joining them would be a guess.
+- Demergers are not followed, because one weight would have to be divided in a way that no file states.
+- A difference below 0.01 points counts as the same weight, because files round to two decimals.
+
+**Limits and follow-up**
+
+- Quantities are not adjusted for splits and bonus issues.
+- Splits have to be entered twice, here and in `corporate_action`, because the estimate needs other fields.
+
+**Credentials:** none needed.

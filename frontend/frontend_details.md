@@ -344,3 +344,38 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Stock Overlap and portfolio changes (Module 14)
+
+**Functional behaviour**
+
+- `/overlap` shows the pairs of two to five funds with the highest overlap first, the chosen pair as a chart with a band for each shared stock, its sector overlap, a heatmap of all shared stocks, concentration, and sectors. Funds and pair are in the address. The comparison links to it, and back.
+- The Holdings section of a fund has a new view, "Changes between dates" (`?view=changes&from=&to=`), with both dates as column headings, counts that filter the table, sectors, asset types, and lines that cannot be followed.
+- Both say which days the portfolios are from. The changes say that they are not trades. The overlap says that it is not about what anybody has invested.
+- Missing weights, funds without a portfolio, one portfolio only, dates without a portfolio and unknown codes have their own text. Nothing missing is shown as zero.
+- **Fixed:** on a slow computer, adding two funds in quick succession on the comparison page could lose the first one.
+
+**Technical**
+
+- New folder `src/features/overlap`, and `changes-data.ts`, `PortfolioChangesView`, `ChangesTable`, `GroupChangesCard` and `weight-columns.tsx` in `src/features/holdings`. `FundSetPage` holds the picker and the states that comparison and overlap share.
+- The fix changes the address at once (`flushSync`). That needs `RouterProvider` from `react-router/dom`, now used in `App.tsx`.
+- `src/lib/security-event.ts` and `formatPointChange`. Five band colours and a heat scale in the styles, from the design.
+
+**API contract:** uses `GET /api/v1/funds/overlap` and `/api/v1/funds/{schemeCode}/holdings/changes`.
+
+**Responsive and accessibility:** tables become cards on phones. The band chart is a list with all weights as text. Shades and bars always have their number. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, 227 of 227 unit tests and 117 of 117 browser tests passed, production build succeeded. 28 unit and 16 browser tests are new.
+- On the way, some new unit tests failed because of mistakes in the tests, which were corrected. One existing browser test failed once. Repeated under load it failed in 3 of 20 runs, which led to the fix above, and then passed 24 of 24.
+- Opened with the real backend on three invented funds.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, sections 5.6 and 5.8.
+
+**Limits and follow-up**
+
+- The build still warns that the main script is larger than 500 kB before compression.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

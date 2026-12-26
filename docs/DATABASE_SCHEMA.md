@@ -21,6 +21,7 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `price_feed_state` | marketdata | How far each provider's prices reach |
 | `corporate_action` | marketdata | Splits, bonus issues, dividends and similar events. Entered by an operator. Empty |
 | `corporate_action_coverage` | marketdata | The days for which a source's list of them is complete. Empty |
+| `security_event` | marketdata | New ISINs, mergers and delistings, with the evidence. Entered by an operator. Empty |
 | `estimate_method` | inav | Versions of the estimate method, and whether they are released |
 | `estimate_category` | inav | Fund categories approved for a method. Empty |
 | `estimate_run` | inav | History of the estimate job. A partial unique index allows one running row |
@@ -55,6 +56,8 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 - `stock_daily_price` is not adjusted for corporate actions. A figure that the provider gives as zero is `NULL`. Reading a day again replaces changed values, and the earlier ones are not kept.
 - Each end-of-day file is one row in `ingested_file`, named `END_OF_DAY` and the date.
 - **Freshness is not stored.** It is worked out on each request from the times and the trading calendar.
+
+**What happened to a security** (`V9__security_events.sql`): `security_event` has one row for each source, ISIN and kind. `effective_on` is the first day on which the old ISIN is not valid. A partial unique index allows one successor per ISIN over all sources, so that a security never splits in two. Overlap and portfolio changes read it. The estimate does not.
 
 **Growth of `stock_daily_price`:** one row for each stock and trading day. 2,000 stocks would add about 500,000 rows a year.
 

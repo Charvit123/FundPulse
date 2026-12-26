@@ -91,6 +91,17 @@ EXAMPLE,EQ,INE000X01014
 
 Its source needs a row in `data_provider` with a confirmed `can_store`, like every other source. ISINs are shown and used only while that source also has `can_display`. Stocks that are not in the file keep their ISIN. When a stock gets a new symbol, it loses its ISIN until the new symbol is uploaded, because the provider's number could also have gone to another company. The run then names both symbols.
 
+## New ISINs, mergers and delistings
+
+Overlap and portfolio changes follow a security to another ISIN only when an operator has entered the event. The source needs a row in `data_provider` with confirmed `can_display` and `can_derive`. `evidence` is the address or number of the circular.
+
+```sql
+INSERT INTO security_event (source_code, isin, kind, effective_on, successor_isin, evidence)
+VALUES ('SOURCE', 'INE000X01006', 'ISIN_CHANGED', '2026-11-12', 'INE000X01014', 'ADDRESS_OF_THE_CIRCULAR');
+```
+
+`kind` is `ISIN_CHANGED`, `MERGED` or `DELISTED`. A delisting has no `successor_isin`. Do not enter demergers. These rows do not replace `corporate_action`, which the estimate needs for the same split.
+
 ## Holidays
 
 Add each year when the exchange publishes its list, normally in December. The last line confirms that the year is complete:

@@ -515,3 +515,36 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Risk metrics: not built, they belong to the risk module
 
 **Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 14, Stock Overlap and Historical Portfolio Changes
+
+**Status:** Complete on invented data. No real portfolio is loaded, so there is nothing real to compare yet.
+
+**Goal and scope:** What the disclosed portfolios of two to five public funds have in common, and what differs between two dated portfolios of one fund. Not included: anybody's own investments, trades, ratings of overlap, the page `/holdings` over all funds, and sector analysis.
+
+**Dependencies:** Modules 6, 9 and 13.
+
+**Files:** migration `V9__security_events.sql`; the `overlap` module; `PortfolioChanges`, `PortfolioChangeService` and `PortfolioChangesController` in `holdings`; `SecurityHistory` and `SecurityEvents` in `marketdata`; `PortfolioFigures` moved from `comparison` to `holdings`; `frontend/src/features/overlap`, `PortfolioChangesView` and its parts in `frontend/src/features/holdings`, `FundSetPage` shared with the comparison; tests and the documents.
+
+**Commands run:** `mvn -B verify`, `mvn -B test -Dtest=...` for single classes, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`, `npx vitest run`, `npx playwright test --trace off`, and the packaged application with the built frontend on a temporary database with invented funds.
+
+**Results:** all 532 backend tests, 227 frontend tests and 117 browser tests have passed. What failed on the way, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=OverlapIntegrationTest,OverlapCalculatorTest,PortfolioChangesTest,SecurityEventsTest"` runs the calculations and the path to the API. `cd frontend`, then `npx vitest run overlap changes` and `npx playwright test overlap` run the pages with invented data. A normal start shows "No fund data is available yet" at http://localhost:5173/overlap.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Common holdings with the weight in each fund, for all pairs
+- [x] Defined overlap formula, the same figure as in the comparison
+- [x] Sector overlap and concentration
+- [x] Heatmap, tables and a chart of the shared weights
+- [x] New, no longer listed, higher, lower and unchanged weights, sectors and asset types between two dates
+- [x] Dates on every view, and no wording of trades
+- [x] Renamed, merged and delisted securities by recorded events, unmapped ones listed apart
+- [x] Calculation, API and UI tests, formulas and limits
+- [ ] Real ISIN changes, mergers and delistings: blocked, no approved source
+- [ ] A common sector classification: blocked, none with confirmed usage terms
+
+**Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.

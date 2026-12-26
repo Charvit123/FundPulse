@@ -204,9 +204,32 @@ Each holding has:
 
 The days with a portfolio, newest first, as `disclosure` objects. `page` and `size` (1 to 100, default 25).
 
+### `GET /api/v1/funds/{schemeCode}/holdings/changes?from=2026-10-31&to=2026-11-30`
+
+What differs between two disclosed portfolios. **These are differences between two dated files, not trades.** Method: `PORT-2`, section 3. Cached for 60 seconds.
+
+`to` is the latest portfolio when left out, and `from` the one before `to`. 400 when `from` is not before `to`, 404 for an unknown code or a day without a portfolio.
+
+| Field of `data` | Meaning |
+|---|---|
+| `methodologyVersion`, `schemeCode` | |
+| `earlier`, `later` | The two `disclosure` objects, with `asOfDate`. `earlier` is `null` together with a reason |
+| `unavailableReason` | As in [disclosed holdings](#disclosed-holdings), or `NO_EARLIER_PORTFOLIO`. `NOT_PERMITTED` also when the source does not allow calculations |
+| `daysBetween` | Days between the two |
+| `counts` | `change` and `holdings`, for all six kinds |
+| `holdings` | One for each security, the largest changes first |
+| `earlierUnmatched`, `laterUnmatched` | Lines without a valid ISIN: `name`, `statedIsin`, `assetClass`, `weightPercent` |
+| `assetClasses`, `industries` | `change`, `name`, `earlierWeightPercent`, `laterWeightPercent`, `differencePoints` |
+
+Each holding has the same five fields and `isin`, `earlierName` (only when clearly different), `assetClass`, `industry`, `earlierQuantity`, `laterQuantity`, `quantityChange` (`MORE`, `FEWER`, `SAME` or `null`, not adjusted for splits), `events` and `possiblySameAsIsin` (same company code, not confirmed by any source).
+
+`change` is `NEW`, `REMOVED`, `INCREASED`, `DECREASED`, `UNCHANGED` (below 0.01 points) or `UNKNOWN` (a weight is not known). `differencePoints` is in percentage points, and `null` unless both weights are known.
+
+`events` have `isin`, `kind` (`ISIN_CHANGED`, `MERGED`, `DELISTED`), `effectiveOn` and `successorIsin`. They are empty until a source is approved.
+
 ## Fund comparison
 
-Two to five plans side by side, on the same dates. Methods: `PERF-1` and `PORT-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). There is no score, order or best value, and the answer says nothing about what suits a person. Cached for 60 seconds.
+Two to five plans side by side, on the same dates. Methods: `PERF-1` and `PORT-2` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). There is no score, order or best value, and the answer says nothing about what suits a person. Cached for 60 seconds.
 
 ### `GET /api/v1/funds/compare?schemeCodes=100001,100002`
 
@@ -255,6 +278,29 @@ Each overlap has `firstSchemeCode`, `secondSchemeCode`, `overlapPercent`, `unava
 ### `GET /api/v1/funds/compare/growth?schemeCodes=100001,100002&period=MAX`
 
 `schemeCodes` as above. `period` is `1Y`, `3Y`, `5Y` or `MAX` (default, the longest period that all share). Returns `methodologyVersion`, `period`, `startDate`, `endDate`, and `plans` with `schemeCode`, `unavailableReason`, `includesLargeNavChange` and `points`. Each point has `navDate` and `value`, oldest first, starting at `100.0000`. Unknown codes are left out.
+
+## Stock overlap
+
+### `GET /api/v1/funds/overlap?schemeCodes=100001,100002`
+
+What the latest disclosed portfolios of two to five funds have in common. Public funds are compared with each other, never with anybody's own investments. Method: `PORT-2`. The figures equal those of the comparison. `schemeCodes`, errors and unknown codes as [above](#fund-comparison). Cached for 60 seconds.
+
+| Field of `data` | Meaning |
+|---|---|
+| `methodologyVersion`, `unknownSchemeCodes` | |
+| `warnings` | `DIFFERENT_PORTFOLIO_DATES`, `DIFFERENT_INDUSTRY_NAMES`, `SAME_FUND`. They must be shown |
+| `funds` | In the order of the request: `schemeCode`, `name`, `amcName`, `categoryName`, `plan`, `option`, `planText`, `optionText`, `ended`, and `portfolio` as in the comparison, with `topFivePercent` and without `topHoldings` |
+| `pairs` | One for each pair, see below |
+| `sharedStocks` | Every Indian share in at least two portfolios: `isin`, `name`, `heldBy`, `events`, and `holdings` with `held` and `weightPercent` in the order of `funds`. A share that is held without a known weight has `held: true` and `null` |
+
+| Field of a pair | Meaning |
+|---|---|
+| `firstSchemeCode`, `secondSchemeCode`, `sameFund` | |
+| `overlapPercent`, `unavailableReason` | The sum, or `NO_PORTFOLIO` or `NO_SHARES` |
+| `firstInCommonPercent`, `secondInCommonPercent` | Weight of the counted common shares in each fund |
+| `commonStocks` | All of them, the largest shared weight first: `isin`, `name`, `firstWeightPercent`, `secondWeightPercent`, `sharedPercent` |
+| `commonStocksWithoutWeight` | Common shares that are not in the sum, because a weight is not known |
+| `sectorOverlapPercent`, `commonSectors` | The same over industry names. `null` when a portfolio names none |
 
 ## Indicative NAV
 

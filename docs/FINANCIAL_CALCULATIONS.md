@@ -6,7 +6,7 @@ How each published figure is calculated. Code must follow this page, and a chang
 |---|---|---|
 | Change of a stock price | | Built. See the end of this page |
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
-| Concentration, industries and overlap | `PORT-1` | Built on 2026-12-26. Not reviewed by a finance professional |
+| Concentration, industries, overlap and portfolio changes | `PORT-2` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured, not released for real data |
 | Risk metrics | | Not defined |
 
@@ -122,23 +122,35 @@ All values are invented. Each example is a unit test in `ReturnMathTest`, `Perio
 - A changed face value or unit split is not adjusted, only marked by the 20% rule. Smaller ones are not noticed.
 - Whether publishing returns needs a registration, or a certain format, is not settled. SEBI's [circular of 15 March 2017](https://www.sebi.gov.in/sebi_data/attachdocs/1489580582241.pdf) has rules for performance advertisements by mutual funds. It needs qualified review before launch.
 
-# Portfolio figures, `PORT-1`
+# Portfolio figures, `PORT-2`
 
-Used by the fund comparison, on the latest disclosed portfolio of each fund. Weights are percent of net assets on the portfolio's own day, as disclosed. They are never adjusted to 100% or moved to today's prices.
+Used by the fund comparison and Stock Overlap, on the latest disclosed portfolio of each fund, and by the changes between two portfolios of one fund. They compare public funds and say nothing about what a person has invested.
+
+`PORT-2` replaced `PORT-1` on 2026-12-26. It follows recorded ISIN changes and mergers, and adds sector overlap, the 5 largest and portfolio changes. Without recorded events, every figure of `PORT-1` is the same.
+
+## 1. Rules
+
+Weights are percent of net assets on the portfolio's own day, as disclosed. They are never adjusted to 100% or moved to today's prices.
 
 | Figure | Rule |
 |---|---|
 | Position | Lines with the same ISIN added up. Lines without an ISIN are never joined by name. Cash and derivatives are not positions, and neither is a total of zero or less |
 | Largest holding | The largest position |
-| 10 largest together | The sum of the ten largest positions, or of all when there are fewer |
+| 5 and 10 largest together | The sum of the five or ten largest positions, or of all when there are fewer |
 | Industry | Sum of the weights of Indian and foreign shares with the same industry name in the file, apart from letter case and spaces. Between funds, rows are joined by the same rule only |
-| Overlap of two funds | For each ISIN of an Indian share that both hold, the smaller of its two weights, added up |
+| Overlap of two funds | For each ISIN of an Indian share that both hold, the smaller of its two weights, added up: Σ min(weight in A, weight in B) |
+| In common, per fund | The weight in that fund of the shares that count in the overlap |
+| Sector overlap | The same sum over industry names, for Indian and foreign shares. Lines without an industry are never matched |
 
 - **A missing weight is never zero.** Lines without one are left out and counted. A common share with a missing weight is counted beside the overlap.
 - Overlap needs an ISIN. The weight of Indian shares without a valid one is shown, because the true overlap can be higher by up to that much.
 - Two equal portfolios overlap by the weight of their shares, not by 100%, because cash and debt do not count.
 - If one of the portfolios has no Indian shares with an ISIN, there is no percentage. It is not 0%.
 - Portfolios of different days are compared with a warning.
+- Sector overlap has no percentage when a portfolio names no industries. Between fund houses it can be too low, because the same business can have two names.
+- Overlap has no "good" or "too high" value here.
+
+## 2. Worked examples
 
 | Case | By hand | Result |
 |---|---|---|
@@ -146,9 +158,50 @@ Used by the fund comparison, on the latest disclosed portfolio of each fund. Wei
 | The same portfolio twice, 60% and 30% in shares, 10% cash | 60 + 30 | **90%** |
 | One share in two lines of 3% and 4%, against 10% | min(3 + 4, 10) | **7%** |
 
-These are tests in `PairOverlapTest`. Concentration and industries are tested in `PortfolioFiguresTest`.
+These are tests in `OverlapCalculatorTest`. Concentration and industries are tested in `PortfolioFiguresTest`.
 
 **Decided here:** cash and derivatives are left out of the largest holdings, because "TREPS" as the largest holding says nothing about concentration. The Herfindahl index is not calculated, because it needs all weights and says little to most readers. Industries are the fund houses' own words, because no sector classification with confirmed usage terms was found.
+
+## 3. Changes between two portfolios
+
+Two disclosed portfolios of one fund, by default the latest and the one before it. Lines with the same ISIN are added up and followed by ISIN, and a line with a weight of zero still counts as listed. **These are differences between two dated files, not trades.** A weight also changes when prices move, or when money enters or leaves the fund.
+
+| Change | Rule |
+|---|---|
+| New, no longer listed | A position is only in the later, or only in the earlier file. Also when its weight is not known |
+| Higher, lower weight | Later weight minus earlier weight, in percentage points of net assets |
+| Same weight | The difference is below 0.01 points |
+| Weight not given | It is in both files, and at least one weight is not known. There is no difference |
+
+- A new position has no earlier weight. It is not shown as 0%, and there is no difference.
+- The quantity is compared separately (more, fewer, same) and is **not adjusted for splits or bonus issues**. It is not compared when an event of section 4 applies.
+- Cash and derivatives are only in the changes by asset type. Lines without a valid ISIN are listed apart, because joining them by name would be a guess.
+- Sectors are the fund house's own words. A renamed sector looks like one that left and one that is new.
+
+| Case | By hand | Result |
+|---|---|---|
+| 8% on 31 October, 9.5% on 30 November | 9.5 − 8 | **+1.50 points** |
+| 5% and 5.005% | 0.005 is below 0.01 | **Same weight** |
+| Not listed, then 4.2% | No earlier weight | **New**, without a difference |
+
+These are tests in `PortfolioChangesTest`.
+
+## 4. Renamed, merged, delisted and unmapped securities
+
+| Situation | Treatment |
+|---|---|
+| New name, same ISIN | Followed by ISIN. The earlier name is shown when it is clearly different |
+| New ISIN, for example after a split | Followed only with an `ISIN_CHANGED` row in `security_event` |
+| Merged into another company | With a `MERGED` row, the weight counts for the other company's share |
+| Delisted | With a `DELISTED` row, the position stays and gets a note |
+| Demerger | Not followed. The new company is a new position |
+| No valid ISIN | Never matched. The weight or the lines are shown |
+
+- **No source of these events is approved, so the table is empty** and two ISINs are two securities. See [DATA_SOURCES.md](DATA_SOURCES.md#new-isins-mergers-and-delistings).
+- An event counts from its day. For an overlap, that is the later day of the pair's two portfolios, so a third fund never changes the figure of a pair.
+- When exactly one new and one no longer listed Indian share have the same company code (the first nine characters of the ISIN), a note says that they are possibly the same company. They are not joined, and no source confirms it.
+
+**Limits:** a split without a recorded event looks like one share that left and one that is new, and lowers the overlap of two funds whose portfolios are from before and after it. Portfolios are weeks old, and changes between the two days are not visible.
 
 # Indicative NAV, `EQ-1`
 

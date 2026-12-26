@@ -352,6 +352,8 @@ HoldingsTab
 - **Changes** says at the top: "Differences between two disclosures. They do not show when, or at what price, anything was traded." Quantity change and weight change are separate columns. Quantities not adjusted for splits or bonuses are marked "Not adjusted".
 - The view and date are in the URL: `?view=changes&from=2026-10-31&to=2026-11-30`.
 
+**Changes, as built in Module 14:** the switch has "Holdings" and "Changes between dates". Sectors stay below the holdings and have their own table in the changes. The number of each kind of change is a button that filters the table. New and no longer listed securities have no difference instead of one from zero. The bars use the first two series colours, not those of gains and losses, because a higher weight is neither. One sentence says that quantities are not adjusted, instead of a mark in each row.
+
 ### 5.7 Fund Comparison `/compare?schemes=`
 
 ```
@@ -376,7 +378,7 @@ ComparePage
 **As built in Module 13, different from the plan above:**
 
 - The row group "Risk" is missing, because risk figures are not built. "Estimate today" is left out, because Module 13 did not ask for it. A note on the page says what is not compared and why.
-- Overlap is shown on the page itself, for each pair with the shares they have in common. The link to Stock Overlap follows when that page exists.
+- Overlap is shown on the page itself, for each pair with the shares they have in common. "See every shared stock" opens the same funds in Stock Overlap.
 - The largest holdings are lists side by side, and industries are a table with one row for each name. Names of different fund houses are joined only when they are equal, with a notice.
 - An empty place in the address (`?schemes=A,,C`) keeps the colour and position of the others after a fund is removed.
 - Colours follow the fund, also in the bars of holdings and industries. The figures beside them are always given as text.
@@ -402,6 +404,13 @@ OverlapPage
 - When more than 12 stocks are shared, the smallest are combined as "8 more shared stocks".
 - No Venn diagram is used. It would show the number of shared stocks, while the metric is shared weight **[UX-7]**.
 - High overlap is described, never judged. The page does not say "too much".
+
+**As built in Module 14, different from the plan above:**
+
+- Sector overlap of the selected pair, a table of concentration with the date of each portfolio, and the sectors of all funds were added, because Module 14 asked for them.
+- The stock table is also the heatmap. A stronger shade is a larger weight, on one scale for all funds, and every cell has its number. "Not held" and "Held, weight not given" are words, never 0%.
+- The band chart is a list with one row for each stock, so that screen readers read the weights and long names wrap on phones.
+- Bands and fund names keep their own colours. The page can hold five fund colours and five band colours, so every band has its name beside it.
 
 ### 5.9 Sector Analysis
 
