@@ -8,7 +8,8 @@ How each published figure is calculated. Code must follow this page, and a chang
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Concentration, industries, overlap and portfolio changes | `PORT-2` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Indicative NAV | `EQ-1` | Built on 2026-12-26. Not reviewed by a finance professional, accuracy not measured, not released for real data |
-| Risk metrics | | Not defined |
+| Risk metrics | `RISK-1` | Built on 2026-12-26. Not reviewed by a finance professional. Metrics that need a benchmark or a risk-free rate have no approved data |
+| Sector analytics | `SECT-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 
 No earlier approved methodology for returns existed. `PERF-1` follows requirements PF-1 to PF-7. Rules those leave open were decided here, and section 9 lists them.
 
@@ -91,6 +92,8 @@ The across-funds list gives a warning when results are not like-for-like: differ
 The comparison of two to five funds uses the same returns with one end date, the latest day that every up-to-date fund has reached. An unknown category, benchmark, plan or option never counts as "different". It gives a warning of its own, that it could not be checked.
 
 **Growth of 100:** each NAV `N` as `N / S × 100`, where `S` is the fund's NAV at the common start, found with the rule of section 3. It is rounded once, half to even to 4 decimals. "Longest shared" starts on the first day on which every up-to-date fund had a NAV. A fund that started on the end date itself does not shorten it. NAVs of 3 and 10 give 100.0000 and 333.3333 (`GrowthOf100Test`). A gap in the NAVs is a gap in the line, and nothing is filled in.
+
+The comparison also shows standard deviation and maximum drawdown, as defined in [`RISK-1`](#risk-metrics-risk-1). They count whole weeks, so they can end up to six days before the returns.
 
 ## 8. Precision and worked examples
 
@@ -352,6 +355,140 @@ These are tests in `ContributionsTest`, together with 500 generated portfolios o
 - The weights are those of a dated portfolio. A contribution says what a share would have done to that portfolio. It does not show that the fund still holds the share, or that the manager bought or sold anything.
 - Everything in section 9 applies here too.
 - One company can have several lines in a portfolio. They stay separate.
+
+Contributions added up by sector are defined in [`SECT-1`](#sector-analytics-sect-1).
+
+# Risk metrics, `RISK-1`
+
+Built on 2026-12-26. No approved method for risk metrics existed, so everything not prescribed by requirements RI-1 to RI-4 was **decided here**. Not reviewed by a finance professional. The code is `RiskCalculator`, `RiskMath` and `Falls`.
+
+**What can be shown today:** standard deviation and maximum drawdown need only official NAVs. No source is approved for index levels or for a risk-free rate, so **Sharpe, Sortino, alpha, beta and tracking error are built and tested, but have no value for any fund**. Nothing is assumed in their place.
+
+## 1. Input of each metric
+
+| Metric | Series | Benchmark | Risk-free rate | Shortest period |
+|---|---|---|---|---|
+| Standard deviation | Weekly NAV returns | No | No | 1 year |
+| Maximum drawdown | Every NAV in the period | No | No | 1 year |
+| Sharpe ratio | Weekly NAV returns | No | Yes | 3 years |
+| Sortino ratio | Weekly NAV returns | No | Yes | 3 years |
+| Beta | Weekly NAV and benchmark returns | Yes | No | 1 year |
+| Alpha | Weekly NAV and benchmark returns | Yes | Yes | 3 years |
+| Tracking error | Weekly NAV and benchmark returns | Yes | No | 1 year |
+
+- **NAV:** as in `PERF-1`: official, as published, current values, from a source with the right to display and derive.
+- **Options:** only Growth. An IDCW NAV falls by each payout, which would look like a loss, and there is no payout data.
+- **Benchmark:** the Total Return Index of the scheme's stated benchmark, on exactly the dates of the NAVs used. A price index leaves out dividends and would make every fund look better.
+- **Risk-free rate:** one series for all funds, as a simple yearly rate `y`. For a week of `d` days, `rf = y × d / 365`. The latest rate on or before the start of the week is used, if it is at most 10 days old.
+
+## 2. Weeks and periods
+
+- The value of a week is its last NAV from Monday to Friday. Weekend NAVs, which liquid funds publish, belong to no week.
+- Only whole weeks count. Every period ends on the last Friday on or before the end date, and the same end applies to all funds in one answer.
+
+| Period | Weekly returns | Days |
+|---|---|---|
+| 1 year | 52 | 364 |
+| 3 years | 156 | 1,092 |
+| 5 years | 260 | 1,820 |
+
+**Why weekly:** daily returns need to know which past days were trading days, and the calendar starts on 7 December 2026. Monthly returns give only 12 values for one year. Fund houses differ here. [HSBC's method](https://www.assetmanagement.hsbc.co.in/assets/documents/mutual-funds/en/cdfe1b08-9bd4-4a8d-91a9-651ff4a089a2/mathematical-parameters-calculation-methodology.pdf), for example, takes monthly returns over three years, and daily differences for tracking error. FundPulse's figures therefore **need not equal those in factsheets**.
+
+## 3. Missing data
+
+- Nothing is filled in. A week without a NAV removes two returns: the one into it and the one out of it.
+- At least 90% of the weekly returns of the period must exist, together with every other series that the metric needs.
+- The first NAV must be on or before the Friday on which the period starts.
+- Otherwise there is no value, and one reason:
+
+| Reason | Meaning |
+|---|---|
+| `BENCHMARK_UNKNOWN` | No source states the scheme's benchmark |
+| `BENCHMARK_DATA_MISSING` | There are no Total Return Index levels for it |
+| `RISK_FREE_RATE_MISSING` | No series is in use |
+| `PERIOD_TOO_SHORT` | Sharpe, Sortino and alpha for one year |
+| `NOT_ENOUGH_HISTORY` | The NAVs start later than the period |
+| `TOO_MANY_GAPS` | Less than 90% of the weekly returns |
+| `NOT_DEFINED` | It would divide by zero |
+
+## 4. Formulas
+
+`r` is the weekly return of the fund, `b` of the benchmark, `rf` the rate for that week, `n` the number of weeks. `sd` is the standard deviation of a sample, which divides by `n - 1`, and `cov` and `var` do the same.
+
+| Metric | Formula | Unit |
+|---|---|---|
+| Standard deviation | `sd(r) × √52` | % per year |
+| Sharpe ratio | `mean(r - rf) × 52 / (sd(r - rf) × √52)` | Ratio |
+| Sortino ratio | `mean(r - rf) × 52 / (√(Σ min(r - rf, 0)² / n) × √52)` | Ratio |
+| Beta | `cov(r, b) / var(b)` | Ratio |
+| Alpha (Jensen) | `(mean(r - rf) - beta × mean(b - rf)) × 52` | Points per year |
+| Tracking error | `sd(r - b) × √52` | % per year |
+| Maximum drawdown | Smallest `N / highest N so far - 1` | %, zero or below |
+
+- **Annualised** with 52 weeks: averages × 52, deviations × √52. This assumes that one week says nothing about the next, which is only roughly true. Maximum drawdown and beta are not annualised.
+- Sortino divides by all weeks, not only by the weeks below the rate.
+- **Maximum drawdown** runs from the last day at the peak to the first day at the low. Recovery is the first day back at the peak, within the period. A peak from before the period does not count.
+- `BigDecimal` with 16 digits throughout. The result is rounded once, half to even, to 4 decimals.
+
+**Three years for Sharpe, Sortino and alpha:** they contain an average return, and over one year that is mostly chance.
+
+## 5. Worked examples
+
+| Case | By hand | Result |
+|---|---|---|
+| Weekly returns 1, -1, 3, 1% | Average 1. `√(8 / 3)` = 1.6330, × 7.2111 | Standard deviation **11.7757%** |
+| The same, rate 0 | 52 / 11.7757 | Sharpe **4.4159** |
+| The same, rate 0.5% a week | 26 / 11.7757 | Sharpe **2.2079** |
+| The same, rate 0 | `√(1 / 4)` = 0.5, × 7.2111 = 3.6056. 52 / 3.6056 | Sortino **14.4222** |
+| Fund 2, -2, 4, -4% against 1, -1, 2, -2%, rate 0 | Always twice the benchmark | Beta **2**, alpha **0** |
+| The same | The differences are 1, -1, 2, -2. `√(10 / 3)` = 1.8257, × 7.2111 | Tracking error **13.1656%** |
+| The same, rate 0.1% a week | (0 - 0.1) - 2 × (0 - 0.1) = 0.1, × 52 | Alpha **5.2 points** |
+| Fund always 1 point above the benchmark, rate 0 | 1 × 52 | Beta **1**, alpha **52 points**, tracking error **0** |
+| NAVs 100, 90, 120, 102, 90, 108, 120, 125 | 90 / 120 - 1 | Maximum drawdown **-25%**, back at the peak on the seventh day |
+
+The examples have four weeks to be checkable by hand. The product never shows a figure from so few. They are tests in `RiskMathTest` and `FallsTest`. `RiskCalculatorTest` covers weeks, gaps, periods and reasons.
+
+## 6. Limits
+
+- These figures describe the past. They do not limit what can be lost, and they are no rating or recommendation.
+- With 52 weeks, a standard deviation is uncertain by about a tenth of its own value (`1 / √(2 × 51)`). Small differences between funds mean nothing.
+- Days after the last Friday are not included yet.
+- The stated benchmark is the current one. The scheme may have had another one in earlier years.
+- Sharpe says little for liquid funds, whose NAV hardly varies.
+- Figures with a NAV more than 20% away from the one before it are marked, not removed.
+- Funds of different categories, plans or benchmarks appear together only with a warning. Lists are sorted by name, never by a metric.
+
+# Sector analytics, `SECT-1`
+
+Built on 2026-12-26, **decided here** and not reviewed by a finance professional. Weights and changes are those of `PORT-2`, so all pages show the same figures. The code is `SectorProfile` and `IndustryContributions`.
+
+**A sector is the industry name in the fund house's own file.** No common classification with confirmed usage terms was found. Two houses can use two names for one business, or one narrow and one broad name.
+
+| Figure | Rule | Shown only when |
+|---|---|---|
+| Sector weight | Sum of the Indian and foreign shares with the same name, apart from case and spaces, in % of net assets | A portfolio is disclosed |
+| Shares without a sector | Their weight, as a row of its own | |
+| Change | Later minus earlier weight, in points. A name in only one of the portfolios is "new" or "no longer listed", without a difference | There is an earlier portfolio |
+| Concentration | Number of named sectors, the largest, and the three largest together | At least 95% of the shares by weight have a sector (`INDUSTRIES_INCOMPLETE`, or `NO_SHARES`) |
+| Spread between funds | Largest minus smallest weight of a sector | Every disclosed portfolio in the comparison names it, and there are at least two |
+| Estimated contribution | Sum of the contributions of its priced shares, section 10 of `EQ-1` | The estimate is shown, and at least 95% of its shares by weight have a sector |
+| Average price change of a sector | Contribution / weight of its priced shares | At least 85% of the sector's weight has a usable price |
+
+- A sector that a fund does not name is **never 0%**. The same shares may be under another name.
+- **Reconciliation of the contribution:** all sectors + shares without a sector + the assumed part = the estimated movement. The assumed part of the shares without a price is given to no sector. A sector without any price has no contribution, which is not zero.
+- The estimate covers only Indian shares, while sector weights include foreign ones.
+
+| Case | By hand | Result |
+|---|---|---|
+| Banks 20 and 10%, Software 25% and 5% foreign, Steel 15%, Power 10%, cash 15% | 30 + 30 + 15 | 4 sectors, largest **30%**, three largest **75%** |
+| Banks 76%, 4% without a sector | 76 / 80 = 95% | Concentration is shown |
+| Banks 75%, 5% without a sector | 75 / 80 = 93.75% | **No concentration** |
+| Banks 30% of the fund adding 0.30 and 20% adding -0.10 points | 0.20 / 50% | Contribution **+0.20 points**, average change **+0.40%** |
+| Steel 16% of the fund, only 8% has a price | 50% priced | Contribution of the priced half, **no average** |
+
+These are tests in `SectorProfileTest` and `IndustryContributionsTest`.
+
+**Limits:** a house with narrow names looks less concentrated than one with broad names. A renamed sector looks like one that left and one that is new. Weights change with prices, so a change does not show a trade.
 
 # Change of a stock price
 

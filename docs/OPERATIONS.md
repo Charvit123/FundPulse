@@ -102,6 +102,22 @@ VALUES ('SOURCE', 'INE000X01006', 'ISIN_CHANGED', '2026-11-12', 'INE000X01014', 
 
 `kind` is `ISIN_CHANGED`, `MERGED` or `DELISTED`. A delisting has no `successor_isin`. Do not enter demergers. These rows do not replace `corporate_action`, which the estimate needs for the same split.
 
+## Benchmark levels and the risk-free rate
+
+Alpha, beta, tracking error, Sharpe and Sortino appear once these rows exist, without a release or restart. The source needs a row in `data_provider` with confirmed `can_display` and `can_derive`. There is no importer, because no source and file format is chosen.
+
+```sql
+-- Total Return Index only, never the price index
+INSERT INTO benchmark_total_return_level (benchmark_id, level_date, level, provider_code)
+VALUES (1, '2026-12-24', 12345.670000, 'SOURCE');
+
+-- 0.0525 is 5.25% a year
+INSERT INTO risk_free_series (code, name, provider_code, in_use) VALUES ('CODE', 'Name shown to readers', 'SOURCE', TRUE);
+INSERT INTO risk_free_rate (series_code, rate_date, annual_rate) VALUES ('CODE', '2026-12-24', 0.0525);
+```
+
+The levels and rates above are invented. Levels are needed on every day with a NAV that ends a week, and a rate at least every 10 days. Setting `in_use` to `FALSE` hides Sharpe, Sortino and alpha again. Only one series can be in use.
+
 ## Holidays
 
 Add each year when the exchange publishes its list, normally in December. The last line confirms that the year is complete:

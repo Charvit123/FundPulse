@@ -177,6 +177,20 @@ No source is approved, as of 2026-12-26. A face value split gives a share a new 
 
 No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payouts and no benchmark. Without them there are no returns for IDCW options and no benchmark comparison. Index levels need a licence (Gate D in `PRODUCT_REQUIREMENTS.md`).
 
+Alpha, beta and tracking error need the daily closing levels of the **Total Return Index** of each stated benchmark, for at least one year, with the right to store them and to show figures derived from them. Until then `benchmark_total_return_level` stays empty and these metrics have no value.
+
+## Risk-free rate
+
+No source is approved, as of 2026-12-26, so there are no Sharpe ratio, Sortino ratio and alpha. Requirement question Q-9 stays open.
+
+| Found | Source |
+|---|---|
+| HSBC's published method calls TREPS the more fitting rate. Another line in it names the overnight MIBOR | [HSBC AMC](https://www.assetmanagement.hsbc.co.in/assets/documents/mutual-funds/en/cdfe1b08-9bd4-4a8d-91a9-651ff4a089a2/mathematical-parameters-calculation-methodology.pdf) |
+| Axis uses the weighted average TREP rate of the last working day | [Axis MF](https://www.axismf.com/1/5/1423/1484/4575/Calculation_Methodology_aef9927378.pdf) |
+| Overnight MIBOR is administered by FBIL and calculated by CCIL. The page read gives no usage terms | [Arthapedia](https://ies.gov.in/arthapedia/concept/fbil-overnight-mibor) |
+
+**Not confirmed for any of them:** the right to store the rate, and to show figures derived from it. RBI's terms for its published rates were not established either. **Recommended:** ask CCIL or FBIL about one of these series, with daily history of at least three years. One series must serve all funds, or their ratios cannot be compared.
+
 ## Fund size and expense ratio
 
 No source is approved for either, as of 2026-12-26, and no table holds them. AMFI's NAV file has neither. Fund houses publish both, under the same terms as their portfolio files, so the same written permission would have to cover them. Until then, the comparison lists them as not compared.

@@ -94,9 +94,9 @@ The base package is `com.fundpulse` **[TA-1]**. Each direct subpackage is a modu
 | `inav` | Eligibility, estimates, contribution, method versions | `fund`, `officialnav`, `holdings`, `marketdata`, `calendar`, `sourcing` |
 | `reconciliation` | Estimate versus official NAV, accuracy statistics | `inav`, `officialnav`, `marketdata`, `calendar` |
 | `performance` | Returns, rolling returns, benchmark comparison | `fund`, `officialnav`, `marketdata`, `calendar`, `sourcing` |
-| `risk` | Risk metrics and concentration | `performance`, `officialnav`, `holdings`, `marketdata` |
+| `risk` | Risk metrics from official NAVs. Concentration stays in `holdings` and `sector` | `fund`, `officialnav`, `performance`, `marketdata`, `sourcing` |
 | `overlap` | Stock overlap between funds | `fund`, `holdings`, `marketdata`, `sourcing` |
-| `sector` | Sector weights, changes, estimated contribution | `holdings`, `marketdata`, `inav` |
+| `sector` | Sector weights, changes, concentration, and funds side by side. The estimated contribution by sector is in `inav`, where it is checked against the estimate | `fund`, `holdings`, `sourcing` |
 | `comparison` | Aligned view of two to five funds | `fund`, `officialnav`, `performance`, `risk`, `holdings`, `overlap`, `sourcing` |
 | `marketoverview` | Dashboard and category summaries | `fund`, `performance`, `inav`, `sector`, `calendar`, `sourcing` |
 | `ingestion` | Jobs, raw files, validation, quarantine, adapters | `fund`, `officialnav`, `marketdata`, `holdings`, `calendar`, `sourcing` |
@@ -260,7 +260,7 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | iNAV | Looks for new prices every minute, and calculates once for each new price time. Changed on 2026-12-26: a separate job needs no link between the two modules, and is at most a minute later | The estimate |
 | Final estimate | Not built. After the official close is received; first attempt 16:15 | The estimate used for accuracy |
 | Reconciliation | After each NAV publish, plus 11:00 next day | Match estimates and official NAV |
-| Risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results. Returns are calculated on request instead, since Module 8 |
+| Risk, summaries | After NAV publish, plus 02:00 sweep | Precompute public results. Returns are calculated on request instead, since Module 8, and risk metrics since Module 15 |
 | Backup | Daily 03:00 | Recovery |
 
 **Session times are data, not code.** Market hours are stored with effective dates. The closing auction was introduced in August 2026 and its timings changed again on 7 December 2026, so hard-coded times would already have been wrong twice.
@@ -395,7 +395,8 @@ A feature may use `components` and `lib`, but not another feature's internal fil
 | `/funds` | Explore Mutual Funds | B for disclosed schemes, A for the full list |
 | `/funds/:schemeCode` | Fund detail: overview | B, A for official NAV |
 | `/funds/:schemeCode/performance` | Performance tab | A |
-| `/funds/:schemeCode/holdings` | Holdings, sectors and changes tab | B |
+| `/funds/:schemeCode/holdings` | Holdings and changes tab | B |
+| `/funds/:schemeCode/sectors` | Sectors tab | B, C for the contribution |
 | `/funds/:schemeCode/estimate` | Indicative NAV and contribution tab | B and C, A for rupee values |
 | `/funds/:schemeCode/risk` | Risk tab | A, D for benchmark metrics |
 | `/amcs`, `/amcs/:amcId` | AMC list and detail | A |
@@ -404,7 +405,7 @@ A feature may use `components` and `lib`, but not another feature's internal fil
 | `/holdings` | Fund Holdings | B |
 | `/compare?schemes=` | Fund Comparison, two to five | A and B |
 | `/overlap?schemes=` | Stock Overlap, two to five | B |
-| `/sectors`, `/sectors/:sectorId` | Sector Analysis | B |
+| `/sectors?schemes=` | Sector Analysis, two to five | B |
 | `/market` | Market Overview | A, C for movers |
 | `/risk` | Risk & Analytics | A |
 | `/accuracy` | iNAV Accuracy | A, B and C |

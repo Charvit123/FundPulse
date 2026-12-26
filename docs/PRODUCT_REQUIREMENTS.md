@@ -415,7 +415,7 @@ M1 is built first, but its **public** release also needs the accuracy check in s
 | Q-6 | What does each AMC allow for its portfolio files, and how varied are the formats? | AMC terms and sample files | Gate B |
 | Q-7 | Which source of sector classification and corporate actions can be licensed? | Exchange or vendor | Gates B and C |
 | Q-8 | Which CERT-In and DPDP duties apply to the operator? | Counsel | Gate E |
-| Q-9 | Which risk-free rate series and rights should be used? | Data-source research | RI-2 |
+| Q-9 | Which risk-free rate series and rights should be used? Fund houses use TREPS or MIBOR. No usage rights are confirmed, see `DATA_SOURCES.md` | Data-source research | RI-2 |
 | Q-10 | Which benchmark TRI licence is affordable? | NSE Indices, BSE index provider | Gate D |
 
 **Recommended first step on these:** ask NSE about Q-1 first, because the core estimate depends on it. Q-5 to AMFI comes second. Neither blocks coding.

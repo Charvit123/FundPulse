@@ -379,3 +379,38 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Not tested in Firefox or Safari, or with a real screen reader.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Sector Analysis and Risk & Analytics (Module 15)
+
+**Functional behaviour**
+
+- `/sectors` compares the sectors of two to five funds, with concentration, shades by weight and the spread. Funds are in the address, and the comparison links to it.
+- `/risk` lists standard deviation and maximum drawdown for a page of funds and one period, sorted by name, with warnings when funds are not like-for-like.
+- A fund has two new tabs. **Sectors:** a ring with its list, concentration, estimated contribution by sector, and both dates. **Risk:** a card for each metric with its meaning and number of observations, a chart of the fall from the previous peak, and the assumptions.
+- A metric without data is not shown. One line says why. Nothing missing is shown as zero.
+- The comparison has the row group "Risk".
+- On phones, the open tab of a fund scrolls into view.
+
+**Technical**
+
+- New folders `src/features/sectors` and `src/features/risk`, and the pages `FundSectors` and `FundRisk`. `Heat` and `PortfolioDates` moved out of the overlap feature, because two features use them now.
+- The drawdown chart uses the existing chart component. The ring is SVG, without a new dependency.
+
+**API contract:** uses the endpoints for sectors and risk metrics, `industries` in the contributions and `risk` in the comparison.
+
+**Responsive and accessibility:** the ring and the chart have a list or table with every number. Automated WCAG 2.2 AA checks run in both themes, on phone and desktop widths.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- Formatting, lint and types clean, 254 of 254 unit tests and 148 of 148 browser tests passed, production build succeeded.
+- On the way, some new tests failed because of mistakes in the tests, and two existing tests still expected both pages to be missing. They were corrected.
+- Looked at in screenshots with invented data. The five changed pages were also opened with the real backend on a temporary database with two invented funds, without errors. The estimated contribution by sector was seen only with test fixtures.
+
+**Differences from the design:** listed in `docs/UI_UX_SPECIFICATION.md`, sections 5.7, 5.9 and 5.10.
+
+**Limits and follow-up**
+
+- The build still warns that the main script is larger than 500 kB before compression.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

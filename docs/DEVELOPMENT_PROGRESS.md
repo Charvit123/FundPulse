@@ -548,3 +548,38 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] A common sector classification: blocked, none with confirmed usage terms
 
 **Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.
+
+## 2026-12-26: Module 15, Sector and Risk Analytics
+
+**Status:** Complete on invented data. No real NAV or portfolio is loaded. Five of the seven risk metrics wait for index levels or a risk-free rate from an approved source.
+
+**Goal and scope:** Sector weights, changes, concentration, comparison and estimated contribution, and seven risk metrics, each only when its data is sufficient. Not included: a common sector classification, averages over all funds, scores, rankings, recommendations, and anything personal.
+
+**Dependencies:** Modules 7 to 9 and 11 to 14.
+
+**Files:** migration `V10__sector_and_risk_inputs.sql`; the `risk` and `sector` modules; `IndustryContributions` in `inav`; `ReferenceSeries` in `marketdata`; additions to `performance`, `officialnav`, `fund`, `holdings` and `comparison`; `frontend/src/features/sectors` and `frontend/src/features/risk`, the pages `FundSectors` and `FundRisk`; tests and the documents.
+
+**Commands run:** `mvn -B test`, `mvn -B test -Dtest=...` for single classes, `npx tsc -b`, `npx eslint . --max-warnings 0`, `npx prettier --check .`, `npx vitest run`, `npx vite build`, `npx playwright test --trace off`, `mvn -B package -DskipTests`, and the packaged application with the frontend on a temporary database with invented funds.
+
+**Results:** all 579 backend tests, 254 frontend tests and 148 browser tests have passed. What failed on the way, decisions and limits are in both change logs.
+
+**Manual check:** `cd backend`, then `./mvnw test "-Dtest=RiskMathTest,FallsTest,RiskCalculatorTest,RiskIntegrationTest,SectorProfileTest,SectorIntegrationTest,IndustryContributionsTest"` runs the calculations and the path to the API. `cd frontend`, then `npx vitest run sectors risk` and `npx playwright test analytics` run the pages with invented data. A normal start shows no funds at http://localhost:5173/sectors and http://localhost:5173/risk.
+
+**Credentials:** None needed.
+
+**Completion**
+
+- [x] Disclosed sector weights, changes and concentration
+- [x] Sectors of two to five funds side by side
+- [x] Estimated contribution by sector, equal to the estimate in total
+- [x] Standard deviation and maximum drawdown
+- [x] Sharpe, Sortino, alpha, beta and tracking error, calculated and tested with invented series
+- [x] Series, frequency, benchmark, risk-free rate, annualisation, period and missing-data rules for each metric
+- [x] No value without enough data, with the reason instead
+- [x] Hand-checked calculation tests, API tests and UI tests
+- [x] Documents
+- [ ] Values for alpha, beta and tracking error: blocked, no index licence
+- [ ] Values for Sharpe, Sortino and alpha: blocked, no approved risk-free rate
+- [ ] A common sector classification: blocked, none with confirmed usage terms
+
+**Next module:** iNAV reconciliation and accuracy, or the next prompt that Charvit submits. Not started.

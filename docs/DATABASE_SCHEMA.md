@@ -22,6 +22,9 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `corporate_action` | marketdata | Splits, bonus issues, dividends and similar events. Entered by an operator. Empty |
 | `corporate_action_coverage` | marketdata | The days for which a source's list of them is complete. Empty |
 | `security_event` | marketdata | New ISINs, mergers and delistings, with the evidence. Entered by an operator. Empty |
+| `benchmark_total_return_level` | marketdata | Closing levels of the Total Return Index of a benchmark. Empty |
+| `risk_free_series` | marketdata | Risk-free rate series. At most one is in use. Empty |
+| `risk_free_rate` | marketdata | The yearly rate of a series on each day. Empty |
 | `estimate_method` | inav | Versions of the estimate method, and whether they are released |
 | `estimate_category` | inav | Fund categories approved for a method. Empty |
 | `estimate_run` | inav | History of the estimate job. A partial unique index allows one running row |
@@ -58,6 +61,8 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 - **Freshness is not stored.** It is worked out on each request from the times and the trading calendar.
 
 **What happened to a security** (`V9__security_events.sql`): `security_event` has one row for each source, ISIN and kind. `effective_on` is the first day on which the old ISIN is not valid. A partial unique index allows one successor per ISIN over all sources, so that a security never splits in two. Overlap and portfolio changes read it. The estimate does not.
+
+**Inputs of risk metrics** (`V10__sector_and_risk_inputs.sql`): levels and rates are read only when their source has display and calculation rights. A price index does not belong in `benchmark_total_return_level`. `annual_rate` is a fraction, and a check refuses 1 or more, which catches 5.25 entered for 5.25%. The same migration adds `estimate_holding.industry`, the sector of each share from the portfolio behind an estimate. It is `NULL` for earlier estimates.
 
 **Growth of `stock_daily_price`:** one row for each stock and trading day. 2,000 stocks would add about 500,000 rows a year.
 

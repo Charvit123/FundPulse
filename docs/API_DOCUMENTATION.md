@@ -229,14 +229,14 @@ Each holding has the same five fields and `isin`, `earlierName` (only when clear
 
 ## Fund comparison
 
-Two to five plans side by side, on the same dates. Methods: `PERF-1` and `PORT-2` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). There is no score, order or best value, and the answer says nothing about what suits a person. Cached for 60 seconds.
+Two to five plans side by side, on the same dates. Methods: `PERF-1`, `RISK-1` and `PORT-2` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). There is no score, order or best value, and the answer says nothing about what suits a person. Cached for 60 seconds.
 
 ### `GET /api/v1/funds/compare?schemeCodes=100001,100002`
 
 | Parameter | Meaning |
 |---|---|
 | `schemeCodes` | 2 to 5 different scheme codes, comma-separated |
-| `fields` | `OFFICIAL_NAV`, `RETURNS`, `PORTFOLIO`, `OVERLAP`, comma-separated. All when left out. A part that was not asked for is `null` |
+| `fields` | `OFFICIAL_NAV`, `RETURNS`, `RISK`, `PORTFOLIO`, `OVERLAP`, comma-separated. All when left out. A part that was not asked for is `null` |
 
 | Situation | Answer |
 |---|---|
@@ -247,12 +247,12 @@ Two to five plans side by side, on the same dates. Methods: `PERF-1` and `PORT-2
 
 | Field of `data` | Meaning |
 |---|---|
-| `fields`, `returnsMethodologyVersion`, `portfolioMethodologyVersion` | What was compared, and how |
+| `fields`, `returnsMethodologyVersion`, `riskMethodologyVersion`, `portfolioMethodologyVersion` | What was compared, and how |
 | `returnsEndDate` | The end of all returns. `null` without any |
 | `warnings` | See below. They must be shown |
 | `funds` | In the order of the request |
 | `overlaps` | One for each pair |
-| `unsupportedFields` | `AUM` and `EXPENSE_RATIO` (`NO_APPROVED_SOURCE`), `BENCHMARK_RETURNS` (`INDEX_DATA_NOT_LICENSED`), `RISK_METRICS` (`NOT_BUILT`) |
+| `unsupportedFields` | `AUM` and `EXPENSE_RATIO` (`NO_APPROVED_SOURCE`), `BENCHMARK_RETURNS` and `BENCHMARK_RISK` (`INDEX_DATA_NOT_LICENSED`), `RISK_ADJUSTED_RETURN` (`NO_APPROVED_SOURCE`) |
 
 Each fund has `schemeCode`, `name`, `amc`, `category`, `benchmark` (the stated name), `plan`, `option`, `planText`, `optionText`, `ended` (closed or merged), and:
 
@@ -260,6 +260,7 @@ Each fund has `schemeCode`, `name`, `amc`, `category`, `benchmark` (the stated n
 |---|---|
 | `officialNav` | `navDate` and `value` in rupees, exactly as published. `null` when there is none |
 | `returns` | `firstNavDate`, `unavailableReason`, and `periods` from `1W` to `10Y` with `startDate`, `endDate`, `returnPercent`, `annualisedReturnPercent`, `includesLargeNavChange` and `unavailableReason`, as in [historical performance](#historical-performance) |
+| `risk` | `unavailableReason`, and `periods` with `period`, `startDate`, `endDate`, `standardDeviationPercent`, `maximumDrawdownPercent`, `includesLargeNavChange` and `unavailableReason`, as in [risk metrics](#risk-metrics) |
 | `portfolio` | `asOfDate`, `ageDays`, `overdue`, `holdings` (lines), `holdingsWithoutWeight`, `securities`, `largestPercent`, `topTenPercent`, `equityWithoutIsinPercent`, `topHoldings` (up to 10) and `industries`. Without a portfolio, `unavailableReason` as in [disclosed holdings](#disclosed-holdings) |
 
 Each overlap has `firstSchemeCode`, `secondSchemeCode`, `overlapPercent`, `unavailableReason` (`NO_PORTFOLIO` or `NO_SHARES`), `sameFund`, `commonStocks`, `commonStocksWithoutWeight`, and `largestCommonStocks` (up to 10) with `name`, `isin`, `firstWeightPercent` and `secondWeightPercent`.
@@ -301,6 +302,67 @@ What the latest disclosed portfolios of two to five funds have in common. Public
 | `commonStocks` | All of them, the largest shared weight first: `isin`, `name`, `firstWeightPercent`, `secondWeightPercent`, `sharedPercent` |
 | `commonStocksWithoutWeight` | Common shares that are not in the sum, because a weight is not known |
 | `sectorOverlapPercent`, `commonSectors` | The same over industry names. `null` when a portfolio names none |
+
+## Sectors
+
+Method: `SECT-1`, with the weights of `PORT-2`. Percentages are of net assets, on the day of each portfolio. A sector is the fund house's own industry name. Cached for 60 seconds.
+
+### `GET /api/v1/funds/{schemeCode}/sectors`
+
+404 for an unknown code.
+
+| Field of `data` | Meaning |
+|---|---|
+| `methodologyVersion` | `SECT-1` |
+| `portfolio` | The latest one: `asOfDate`, `ageDays`, `overdue`, `unavailableReason`, `sharesPercent`, `unnamedPercent` (shares without a sector), `sharesWithoutWeight`, `concentration` and `concentrationUnavailableReason` (`INDUSTRIES_INCOMPLETE` or `NO_SHARES`) |
+| `portfolio.concentration` | `sectors` (how many have a name), `largestName`, `largestPercent`, `topThreePercent` |
+| `earlierAsOfDate` | The portfolio before, or `null`. Then there are no changes |
+| `sectors` | The largest first: `name` (`null` for shares without a sector), `weightPercent`, `earlierWeightPercent`, `change`, `differencePoints` |
+
+For two dates of your choice, use [the changes](#get-apiv1fundsschemecodeholdingschangesfrom2026-10-31to2026-11-30). For the estimated contribution of each sector, use `industries` in [the contributions](#get-apiv1fundsschemecodeindicative-navcontributions).
+
+### `GET /api/v1/funds/sectors?schemeCodes=100001,100002`
+
+Two to five funds. Codes, errors and unknown codes as in the [comparison](#fund-comparison).
+
+| Field of `data` | Meaning |
+|---|---|
+| `warnings` | `DIFFERENT_PORTFOLIO_DATES`, `DIFFERENT_INDUSTRY_NAMES`, `SAME_FUND`. They must be shown |
+| `unknownSchemeCodes`, `funds` | In the order of the request |
+| `sectors` | `name`, `weightPercents` in the order of `funds`, and `spreadPoints` |
+
+`null` in `weightPercents` means that the portfolio does not name the sector. It must not be shown as 0%. `spreadPoints` is `null` unless every disclosed portfolio names it.
+
+## Risk metrics
+
+Method: `RISK-1`. Weekly returns of official NAVs, whole weeks only. The disclaimer about past performance must be shown. Cached for 60 seconds.
+
+**No benchmark levels and no risk-free rate are loaded, because no source is approved.** Sharpe, Sortino, alpha, beta and tracking error therefore always have `value: null` and a reason.
+
+### `GET /api/v1/funds/{schemeCode}/risk-metrics`
+
+| Field of `data` | Meaning |
+|---|---|
+| `assumptions` | `methodologyVersion`, `returnFrequency` (`WEEKLY`), `periodsPerYear` (52), `riskFreeRateName` (`null` when none is in use) |
+| `plan` | `schemeCode`, `firstNavDate`, `benchmark` (the stated name), `benchmarkAvailable`, `unavailableReason` (why there are no metrics at all) and `periods` |
+
+Each of `periods` (`1Y`, `3Y`, `5Y`) has `period`, `startDate`, `endDate`, `expectedReturns`, `includesLargeNavChange`, `metrics` and `maximumDrawdown` (`percent`, `peakDate`, `lowDate`, and `recoveredDate`, which is `null` while the NAV is below the peak).
+
+| Field of a metric | Meaning |
+|---|---|
+| `metric` | `STANDARD_DEVIATION`, `MAXIMUM_DRAWDOWN`, `SHARPE_RATIO`, `SORTINO_RATIO`, `ALPHA`, `BETA`, `TRACKING_ERROR` |
+| `unit` | `PERCENT` or `RATIO` |
+| `value` | 4 decimals, or `null` |
+| `observations` | Weekly returns used, or NAVs for the maximum drawdown |
+| `unavailableReason` | `BENCHMARK_UNKNOWN`, `BENCHMARK_DATA_MISSING`, `RISK_FREE_RATE_MISSING`, `PERIOD_TOO_SHORT`, `NOT_ENOUGH_HISTORY`, `TOO_MANY_GAPS`, `NOT_DEFINED` |
+
+### `GET /api/v1/funds/risk-metrics?schemeCodes=100001,100002&period=3Y`
+
+The same for 1 to 100 codes and one period (`1Y`, `3Y` or `5Y`), all with the same end date. `warnings` can have `DIFFERENT_CATEGORIES`, `DIFFERENT_PLANS`, `DIFFERENT_BENCHMARKS` and `LARGE_NAV_CHANGE`, and must be shown.
+
+### `GET /api/v1/funds/{schemeCode}/risk-metrics/drawdown?period=3Y`
+
+How far each NAV was below the highest one so far in the period. `available`, `maximumDrawdown` as above, and `falls` with `navDate` and `percent`, oldest first, zero or below.
 
 ## Indicative NAV
 
@@ -362,6 +424,8 @@ These are estimates from the portfolio of `estimate.basis.portfolioDate` and the
 | `others` | `holdings` and `contributionPercent` of the priced shares in neither list |
 | `contributions` | Every share with a usable price, from the largest rise to the largest fall |
 | `missing` | Every share without one, the largest weight first |
+| `industriesComplete` | Whether at least 95% of the shares by weight have a sector. If not, `industries` is empty |
+| `industries` | By sector (`SECT-1`): `name`, `pricedHoldings`, `unpricedHoldings`, `weightPercent`, `pricedWeightPercent`, `contributionPercent` (`null` without any price) and `changePercent` (`null` when less than 85% of the weight has a price). Together with `assumedPercent` they add up to `totalPercent` |
 
 | Field of `totals` | Meaning |
 |---|---|

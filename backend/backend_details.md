@@ -399,3 +399,39 @@ The packaged application was run on a temporary database with three invented fun
 - Splits have to be entered twice, here and in `corporate_action`, because the estimate needs other fields.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Sector and risk analytics (Module 15)
+
+**Functional**
+
+- `GET /api/v1/funds/{schemeCode}/sectors` gives sector weights, concentration and the change since the portfolio before. `GET /api/v1/funds/sectors` puts two to five funds side by side.
+- `GET /api/v1/funds/{schemeCode}/risk-metrics`, `/risk-metrics/drawdown` and `GET /api/v1/funds/risk-metrics` give the seven metrics for 1, 3 and 5 years, or the reason why there is no value.
+- The contributions of an estimate are also added up by sector (`industries`).
+- The comparison has standard deviation and maximum drawdown.
+- **Sharpe, Sortino, alpha, beta and tracking error have no value for any fund,** because no source for index levels or a risk-free rate is approved.
+
+**Technical**
+
+- `risk`: `RiskMath` and `Falls` hold the formulas, `RiskCalculator` picks weeks, checks gaps and gives reasons, all without a database. `RiskService` collects the series. `RiskWarning` names what is not like-for-like.
+- `sector`: `SectorProfile` and `SectorService`. Weights and changes come from `holdings`, so they equal the other pages.
+- `inav`: `IndustryContributions`. It stays here because it must add up to the estimate.
+- `marketdata`: `ReferenceSeries` reads index levels and rates only from sources with display and calculation rights.
+- Migration `V10__sector_and_risk_inputs.sql`: `estimate_holding.industry` and three empty tables.
+
+**Contract changes:** the comparison has the new field `RISK`, `riskMethodologyVersion` and `funds[].risk`. In `unsupportedFields`, `RISK_METRICS` (`NOT_BUILT`) was replaced by `BENCHMARK_RISK` and `RISK_ADJUSTED_RETURN`. The contributions have `industriesComplete` and `industries`.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn -B test` ran 579 tests, and all passed, 47 more than in Module 14. Expected values were calculated by hand, or with a separate Python script for the long series. That script showed one wrong expected value for Sortino in a test, which was corrected.
+
+The packaged application was run on a temporary database with two invented funds and 3.5 years of NAVs. A separate Python script gave the same standard deviations (9.6169% and 9.6136%) and maximum drawdown (-7.1762%). The first answers took 0.04 to 0.15 seconds. This is not a load test.
+
+**Decisions**
+
+- Weekly returns, 90% of them required, and three years for Sharpe, Sortino and alpha. Reasons are in `docs/FINANCIAL_CALCULATIONS.md`, `RISK-1`.
+- Metrics are calculated on request and not stored, like returns.
+
+**Limits and follow-up**
+
+- No importer for index levels and rates, because no source or format is chosen.
+- The method has not been reviewed by a finance professional, and has run on invented data only.
+
+**Credentials:** none needed.

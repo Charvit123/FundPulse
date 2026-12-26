@@ -377,7 +377,7 @@ ComparePage
 
 **As built in Module 13, different from the plan above:**
 
-- The row group "Risk" is missing, because risk figures are not built. "Estimate today" is left out, because Module 13 did not ask for it. A note on the page says what is not compared and why.
+- The row group "Risk" was added in Module 15, with standard deviation and maximum drawdown. "Estimate today" is left out, because Module 13 did not ask for it. A note on the page says what is not compared and why.
 - Overlap is shown on the page itself, for each pair with the shares they have in common. "See every shared stock" opens the same funds in Stock Overlap.
 - The largest holdings are lists side by side, and industries are a table with one row for each name. Names of different fund houses are joined only when they are equal, with a notice.
 - An empty place in the address (`?schemes=A,,C`) keeps the colour and position of the others after a fund is removed.
@@ -428,6 +428,13 @@ SectorsPage  /sectors                     SectorPage  /sectors/:sectorId
 - Sector weights are bars sorted by size, with "Others" last. A ring is used only inside one fund, with at most 6 parts, and every part has its name and number beside it.
 - Change compares two disclosures and shows both dates.
 
+**As built in Module 15, different from the plan above:**
+
+- `/sectors` compares two to five chosen funds, like the comparison. There are no averages over all funds and no `/sectors/:sectorId`, because without a common classification the names of different houses cannot be added up.
+- The page says that names are the fund houses' own, instead of naming a classification. "Shares without a sector" takes the place of "Unclassified".
+- Each fund has a Sectors tab: a ring with its list, concentration, the estimated contribution by sector on the green field used for estimates, and a table of both dates. The ring draws itself once, and not with reduced motion.
+- "Not named" and "Not listed" are words, never 0%. The spread appears only when every fund names the sector.
+
 ### 5.10 Risk & Analytics
 
 **Across funds, `/risk`:** one category and one period at a time. Columns are volatility, maximum fall, and, when permitted, Sharpe, Sortino, beta, alpha and tracking error.
@@ -447,6 +454,14 @@ RiskTab
 - Metrics that need a benchmark or risk-free rate are hidden until approved, with one line saying why.
 - Too few observations gives "Needs at least 1 year of NAV history", not a number.
 - No risk score, risk colour scale or suitability wording is used.
+
+**As built in Module 15, different from the plan above:**
+
+- Concentration is on the Sectors tab and the largest holdings in the comparison, not on the Risk tab.
+- Metrics without data are not empty cards. One list under the cards, "Not shown for this period", gives the reason for each.
+- Missing history says "NAV history too short" in tables.
+- The table over all funds is sorted by name and cannot be sorted by a metric, so that it does not read as a ranking.
+- On phones the open tab scrolls into view.
 
 ### 5.11 iNAV Accuracy `/accuracy`
 
