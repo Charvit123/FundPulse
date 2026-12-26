@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fundpulse.ingestion.domain.PriceIngestion;
 import com.fundpulse.ingestion.api.StockPriceJobs.Result;
 import java.time.Clock;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,8 +42,13 @@ class SyntheticPricesIntegrationTest {
     MockMvc mvc;
 
     @BeforeEach
-    void reset() {
+    void start() {
         clock.set(ELEVEN_AM);
+        clean();
+    }
+
+    @AfterEach
+    void clean() {
         jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state CASCADE").update();
     }
 

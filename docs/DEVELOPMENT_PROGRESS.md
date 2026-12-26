@@ -745,13 +745,13 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 
 **Design:** one server with Docker Compose, as proposed in Module 1. Nginx serves the pages and forwards the API. PostgreSQL in a container, or a managed service with other settings. Scripts instead of more tools, so that one person can run it.
 
-**Files:** new are `deploy/`, `backend/Dockerfile`, both `.dockerignore`, `.github/workflows/ci.yml`, `.gitleaksignore`, `frontend/src/features/reference/`, `docs/DEPLOYMENT_GUIDE.md`, `docs/LAUNCH_CHECKLIST.md` and `docs/REGULATORY_AND_COMPLIANCE.md`. Changed are the footer, routes, `lib/env.ts` and `vite.config.ts` of the frontend, `.gitignore`, tests and the other documents. No Java code and no migration changed.
+**Files:** new are `deploy/`, `backend/Dockerfile`, both `.dockerignore`, `.github/workflows/ci.yml`, `.gitleaksignore`, `frontend/src/features/reference/`, `docs/DEPLOYMENT_GUIDE.md`, `docs/LAUNCH_CHECKLIST.md` and `docs/REGULATORY_AND_COMPLIANCE.md`. Changed are the footer, routes, `lib/env.ts` and `vite.config.ts` of the frontend, `.gitignore`, tests and the other documents. Two backend test classes changed. No Java code of the application and no migration changed.
 
 **Results**
 
 - Rehearsal of the hosted setup: `docs/DEPLOYMENT_GUIDE.md`, "What was rehearsed". It found and fixed four faults in the new files: the first certificate took longer than the smoke test waited, the web server looked for the application too early, a private key given by the input was swallowed by another command, and an outage answered 504 with a text that said 503.
 - Frontend: formatting, lint, types, 328 unit tests and build passed. Browser tests: 244 of 245 passed. The one failure, in `accuracy.spec.ts`, came from a test that was some milliseconds faster than the page. It is corrected and passed 60 times in a row. The other tests were not run again after that.
-- Backend: not run again, because no Java code changed since the 708 tests of Module 19.
+- Backend: the first run on GitHub had 1 failure in 708 tests. The test classes ran in another order there, and one class counted a row that another class had left. The application was not at fault. Both classes now clean up before and after each test. The failure was repeated on purpose before the change and was gone after it, and all 708 tests then passed twice in shuffled order.
 - Known vulnerabilities: none in the Java and JavaScript libraries. Findings in the base images are in the launch checklist.
 
 **Manual check:** `docs/DEPLOYMENT_GUIDE.md`, "First setup", on a server. Without one: `npm run dev` in `frontend`, then open `/disclaimer`, `/privacy`, `/methodology` and `/data-sources`.

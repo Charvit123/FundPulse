@@ -595,7 +595,7 @@ The packaged application was run on a temporary database, with accounts made by 
 - Nginx stands in front of the application: limits for each visitor, the allow-list for admin addresses, and one answer for 10 seconds for the search and the lists over several funds. It answers 429 and 503 in the format of the application.
 - No Java code, migration or dependency changed.
 
-**Checks run:** the package was built in the image and used with PostgreSQL 17 in a container and in an encrypted, separate one. The applications of Modules 17 and 18 started on the schema `V14`. The Java libraries have no known vulnerability (112 packages, Trivy and OSV). The 708 tests were not repeated, because the code is the same.
+**Checks run:** the package was built in the image and used with PostgreSQL 17 in a container and in an encrypted, separate one. The applications of Modules 17 and 18 started on the schema `V14`. The Java libraries have no known vulnerability (112 packages, Trivy and OSV). The first run on GitHub had 1 failure in 708 tests: `StockPriceOperationsIntegrationTest` counted a row that `SyntheticPricesIntegrationTest` had left, because the classes ran in another order there. Both now clean up before and after each test, and all 708 tests passed twice in shuffled order.
 
 **Limits:** the application still owns its tables, and one instance is assumed.
 

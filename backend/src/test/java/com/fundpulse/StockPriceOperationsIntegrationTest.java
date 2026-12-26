@@ -110,6 +110,7 @@ class StockPriceOperationsIntegrationTest {
 
     @BeforeEach
     void start() throws Exception {
+        clean(); // Another test class can have left rows behind. The order of the classes differs between computers.
         clock.set(ELEVEN_AM);
         server.removeFiles();
         securities("December232026", security(1, "ABC", "EQ", "ABC LTD"), security(2, "XYZ", "EQ", "XYZ LTD"));
