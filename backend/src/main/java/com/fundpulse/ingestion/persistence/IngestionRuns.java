@@ -1,10 +1,17 @@
 package com.fundpulse.ingestion.persistence;
 
+import com.fundpulse.ingestion.api.StockPriceControl.Pause;
+import com.fundpulse.ingestion.api.StockPriceControl.RunEntry;
+import com.fundpulse.ingestion.api.StockPriceControl.RunList;
 import com.fundpulse.ingestion.api.Trigger;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -97,12 +104,16 @@ public class IngestionRuns {
                 .set();
     }
 
+    /** A file that is read again replaces its earlier record. */
     public void recordFile(long runId, String provider, LocalDate tradeDate, String fileName, String sha256,
             int accepted, int rejected) {
         jdbc.sql("""
                         INSERT INTO ingested_file (provider_code, trade_date, file_name, sha256, records_accepted,
                                                    records_rejected, ingestion_run_id)
                         VALUES (:provider, :date, :file, :sha256, :accepted, :rejected, :run)
+                        ON CONFLICT (provider_code, trade_date, file_name) DO UPDATE
+                        SET sha256 = excluded.sha256, records_accepted = excluded.records_accepted,
+                            records_rejected = excluded.records_rejected, ingestion_run_id = excluded.ingestion_run_id
                         """)
                 .param("provider", provider)
                 .param("date", tradeDate)
@@ -112,6 +123,74 @@ public class IngestionRuns {
                 .param("rejected", rejected)
                 .param("run", runId)
                 .update();
+    }
+
+    /** The latest runs of a job for one provider. A run in progress does not count as a failure. */
+    public History history(String job, String provider) {
+        return jdbc.sql("""
+                        WITH runs AS (SELECT * FROM ingestion_run WHERE job = :job AND provider_code = :provider)
+                        SELECT max(started_at) AS last_started,
+                               max(finished_at) FILTER (WHERE status IN ('SUCCEEDED', 'PARTIAL')) AS last_success,
+                               max(finished_at) FILTER (WHERE status = 'FAILED') AS last_failure,
+                               count(*) FILTER (WHERE status = 'FAILED' AND id > COALESCE(
+                                   (SELECT max(id) FROM runs WHERE status IN ('SUCCEEDED', 'PARTIAL')), 0)) AS failures
+                        FROM runs
+                        """)
+                .param("job", job)
+                .param("provider", provider)
+                .query((rs, row) -> new History(instant(rs, "last_started"), instant(rs, "last_success"),
+                        instant(rs, "last_failure"), rs.getInt("failures")))
+                .single();
+    }
+
+    public RunList list(List<String> jobs, int size, long offset) {
+        List<RunEntry> runs = jdbc.sql("""
+                        SELECT * FROM ingestion_run WHERE job = ANY (:jobs) ORDER BY id DESC LIMIT :size OFFSET :offset
+                        """)
+                .param("jobs", jobs.toArray(String[]::new))
+                .param("size", size)
+                .param("offset", offset)
+                .query((rs, row) -> new RunEntry(rs.getLong("id"), rs.getString("job"), rs.getString("provider_code"),
+                        rs.getString("started_by"), rs.getString("status"), instant(rs, "started_at"),
+                        instant(rs, "finished_at"), rs.getInt("files_stored"), rs.getInt("files_failed"),
+                        rs.getInt("records_accepted"), rs.getInt("records_rejected"), rs.getString("message")))
+                .list();
+        long total = jdbc.sql("SELECT count(*) FROM ingestion_run WHERE job = ANY (:jobs)")
+                .param("jobs", jobs.toArray(String[]::new))
+                .query(Long.class)
+                .single();
+        return new RunList(runs, total);
+    }
+
+    public Optional<Pause> pause(String job) {
+        return jdbc.sql("SELECT reason, paused_at FROM ingestion_pause WHERE job = :job")
+                .param("job", job)
+                .query((rs, row) -> new Pause(rs.getString("reason"), instant(rs, "paused_at")))
+                .optional();
+    }
+
+    public void setPause(String job, String reason, Instant now) {
+        jdbc.sql("""
+                        INSERT INTO ingestion_pause (job, reason, paused_at) VALUES (:job, :reason, :now)
+                        ON CONFLICT (job) DO UPDATE SET reason = excluded.reason
+                        """)
+                .param("job", job)
+                .param("reason", reason)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void clearPause(String job) {
+        jdbc.sql("DELETE FROM ingestion_pause WHERE job = :job").param("job", job).update();
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+
+    /** @param failuresInARow failed runs since the last one that worked */
+    public record History(Instant lastStartedAt, Instant lastSuccessAt, Instant lastFailureAt, int failuresInARow) {
     }
 
     public enum Status {

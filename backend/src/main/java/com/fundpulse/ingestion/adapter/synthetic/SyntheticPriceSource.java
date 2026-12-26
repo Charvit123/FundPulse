@@ -2,6 +2,7 @@ package com.fundpulse.ingestion.adapter.synthetic;
 
 import com.fundpulse.ingestion.source.PriceSession;
 import com.fundpulse.ingestion.source.PriceSource;
+import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.SecurityRecord;
 import com.fundpulse.shared.api.MarketTime;
@@ -11,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -65,6 +67,15 @@ class SyntheticPriceSource implements PriceSource {
         public PriceFile read(LocalDate tradeDate, String fileName) {
             Instant time = Instant.parse(fileName);
             return new PriceFile(null, COMPANIES.stream().map(company -> price(company, time)).toList());
+        }
+
+        /** Every invented day ends at the price from which the next one starts. */
+        @Override
+        public Optional<DailyFile> dailyPrices(LocalDate tradeDate) {
+            return Optional.of(new DailyFile("DAILY", null, COMPANIES.stream().map(company -> {
+                BigDecimal close = new BigDecimal(company.previousClose());
+                return new DailyPriceRecord(company.symbol(), "EQ", null, null, null, close, close, null);
+            }).toList()));
         }
 
         @Override

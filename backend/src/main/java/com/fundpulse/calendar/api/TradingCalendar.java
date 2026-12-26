@@ -10,4 +10,7 @@ public interface TradingCalendar {
 
     /** The latest session on a day before the given date. */
     Optional<TradingSession> sessionBefore(LocalDate date);
+
+    /** The last day for which all holidays are known. After it, a holiday looks like a trading day. */
+    LocalDate holidaysKnownUntil();
 }

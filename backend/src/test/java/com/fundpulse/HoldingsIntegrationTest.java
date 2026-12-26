@@ -222,11 +222,12 @@ class HoldingsIntegrationTest {
 
     @Test
     void readsAStoredFileAgainOnceItsSchemeIsKnown() {
-        SheetContent sheet = portfolio("New", "Alpha New Fund", "30 Nov 2026");
-        assertThat(upload(sheet).result()).isEqualTo(Result.PARTIAL);
+        // Built once, because a spreadsheet contains the time at which it was made.
+        byte[] file = xlsx(portfolio("New", "Alpha New Fund", "30 Nov 2026"));
+        assertThat(upload(file).result()).isEqualTo(Result.PARTIAL);
         jdbc.sql("UPDATE scheme SET name = 'Alpha New Fund' WHERE name = :name").param("name", FUND).update();
 
-        assertThat(upload(sheet).result()).isEqualTo(Result.SUCCEEDED);
+        assertThat(upload(file).result()).isEqualTo(Result.SUCCEEDED);
         assertThat(count("disclosure_issue")).isZero();
         assertThat(count("disclosure_file")).isEqualTo(1);
     }
@@ -322,7 +323,11 @@ class HoldingsIntegrationTest {
     }
 
     private Run upload(SheetContent... sheets) {
-        return uploads.store(new Upload("ALPHA_PORTFOLIOS", "portfolio.xlsx", xlsx(sheets),
+        return upload(xlsx(sheets));
+    }
+
+    private Run upload(byte[] file) {
+        return uploads.store(new Upload("ALPHA_PORTFOLIOS", "portfolio.xlsx", file,
                 "https://alpha.example/portfolio", LocalDate.of(2026, 12, 8)));
     }
 

@@ -1,5 +1,6 @@
 package com.fundpulse.ingestion.adapter.nse;
 
+import static com.fundpulse.ingestion.adapter.nse.NseFiles.daily;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.file;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.gzip;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.price;
@@ -8,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fundpulse.ingestion.source.PriceSourceException;
+import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.SecurityRecord;
 import java.math.BigDecimal;
@@ -44,6 +46,34 @@ class NseSnapshotFormatTest {
 
         assertThat(NseSnapshotFormat.prices(gzip(content), 4)).extracting(PriceRecord::token).containsExactly("1", "2");
         assertThatThrownBy(() -> NseSnapshotFormat.prices(gzip(content), 0)).isInstanceOf(PriceSourceException.class);
+    }
+
+    @Test
+    void readsEndOfDayPricesFromFixedColumns() {
+        byte[] content = file(daily("ABC", "EQ", "105.50", "99.10", "100.00", "104.25", "99.95", 1234),
+                daily("M&M-X", "BE", "0.00", "0.00", "0.00", "7.05", "0.00", 0),
+                daily("001NSETEST", "EQ", "1.00", "1.00", "1.00", "1.00", "1.00", 1));
+
+        assertThat(NseSnapshotFormat.dailyPrices(content)).containsExactly(
+                new DailyPriceRecord("ABC", "EQ", new BigDecimal("100.00"), new BigDecimal("105.50"),
+                        new BigDecimal("99.10"), new BigDecimal("104.25"), new BigDecimal("99.95"), 1234L),
+                new DailyPriceRecord("M&M-X", "BE", null, null, null, new BigDecimal("7.05"), null, 0L));
+    }
+
+    @Test
+    void refusesEndOfDayFilesThatAreIncompleteOrUnclear() {
+        byte[] line = daily("ABC", "EQ", "105.50", "99.10", "100.00", "104.25", "99.95", 1234);
+        byte[] shifted = file(line, line);
+        shifted[100] = 'X';
+
+        assertThatThrownBy(() -> NseSnapshotFormat.dailyPrices(new byte[0])).hasMessageContaining("0 bytes");
+        assertThatThrownBy(() -> NseSnapshotFormat.dailyPrices(Arrays.copyOf(line, 60)))
+                .hasMessageContaining("multiple of 101");
+        assertThatThrownBy(() -> NseSnapshotFormat.dailyPrices(shifted)).hasMessageContaining("line break");
+        // Paise would look like this. Taking them for rupees would make every price 100 times too high.
+        assertThatThrownBy(() -> NseSnapshotFormat.dailyPrices(
+                daily("ABC", "EQ", "10550", "9910", "10000", "10425", "9995", 1234)))
+                .isInstanceOf(PriceSourceException.class).hasMessageContaining("unit is not clear");
     }
 
     @Test

@@ -50,6 +50,11 @@ class JdbcTradingCalendar implements TradingCalendar {
                 .findFirst();
     }
 
+    @Override
+    public LocalDate holidaysKnownUntil() {
+        return LocalDate.of(jdbc.sql("SELECT max(year) FROM market_calendar_year").query(Integer.class).single(), 12, 31);
+    }
+
     private Optional<Times> times(String sql, LocalDate date) {
         return jdbc.sql(sql)
                 .param("date", date)

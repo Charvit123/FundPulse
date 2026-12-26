@@ -4,6 +4,8 @@ Checked on 2026-12-24. This is not legal advice.
 
 ## Stock prices
 
+**No price provider has been chosen or paid for**, as of 2026-12-26. NSE's delayed feed is the candidate that the code supports, because Charvit asked for NSE prices and accepts a delay. FundPulse runs on simulated prices until then.
+
 | Source | Age of the prices | May FundPulse use it automatically? | Status |
 |---|---|---|---|
 | NSE website, including its quote pages and downloads | Varies | **No.** NSE's [terms of use](https://www.nseindia.in/static/nse-terms-of-use), clause 9, prohibit "any systematic or automated data collection activities (including scraping, data mining, data extraction and data harvesting)". Clause 8 restricts copying and storing without written permission | Not used |
@@ -39,10 +41,33 @@ The adapter was written from the document and tested on invented files. Check th
 |---|---|
 | The sample code reads a "trailer" after each record, but no size is given | Assumes none. `FUNDPULSE_NSE_RECORD_TRAILER_BYTES` changes it. A wrong size makes the file fail |
 | The time zone and exact meaning of record times | Reads them as IST. Refuses a file whose times are newer than the 15-minute delay allows |
-| Whether "Close Price" means today's or the previous close | Not used, so NSE prices have no previous close or percentage change yet |
-| ISIN is not in the files | Left empty. Another source is needed to match fund holdings |
+| Whether "Close Price" in the minute files means today's or the previous close | Not used. The previous close comes from the end-of-day file of the session before |
+| Whether the end-of-day file is in rupees or paise | Refuses prices without a decimal point |
+| Whether the previous close is adjusted on the day of a split, bonus issue or dividend | Assumes that it is not, see [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md) |
+| When the end-of-day file is ready, and how long old folders stay | Several attempts each evening and one in the morning, for the last 7 trading days |
+| Limits on connections and requests | None stated. One connection for each job, and at least 0.2 seconds between requests |
+| ISIN is not in the files | Uploaded by an operator from another source |
 
 Each file holds only the stocks that traded in that minute, so every missed file is read, not just the newest.
+
+### End-of-day prices
+
+Checked on 2026-12-26. The same subscription document describes a daily file, `/CM30/BHAVCOPY/<MonthDDYYYY>/CMBhavcopy_DDMMYYYY.txt`: one line of 101 bytes for each stock that traded, without a header.
+
+| Field | Bytes | Stored as |
+|---|---|---|
+| Symbol, series | 10, 2 | Finds the stock |
+| High, low, open | 10 each | `high_price`, `low_price`, `open_price`. Empty when zero |
+| Close | 10 | `close_price` |
+| Previous close | 10 | `previous_close` |
+| Quantity | 12 | `volume` |
+| Value | 25 | Not stored |
+
+This gives official closes and price history without another purchase, from the day the subscription starts. **History from before that needs NSE's historical data product and its own rights.** The fee table for the delayed snapshot does not mention storage or derived data, so ask about both, and whether the end-of-day file is part of the price. NSE lists separate end-of-day data for the cash market at [₹1,00,000 a year](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_End_of_the_Day_Data_Tariff_20260424120810.pdf).
+
+### ISINs
+
+NSE's price files identify stocks by a number, symbol and series. Fund holdings use ISINs. The link is a list that an operator uploads, see [OPERATIONS.md](OPERATIONS.md#isins). **No source for it is approved yet.** Ask NSE to include a list of symbols and ISINs in the contract. NSE's website has files with ISINs, but its terms, quoted above, restrict copying and storing them.
 
 ## Funds, AMCs and categories
 
@@ -138,7 +163,7 @@ A portfolio is refused when its scheme or date is unclear, its weights add up to
 5. Download the file by hand and upload it as described in `API_DOCUMENTATION.md`. Nothing is downloaded automatically.
 6. Compare the first file with the page, and look at its issues.
 
-**Matching with stocks** needs `security.isin`. NSE's price files have no ISIN, so with that feed every share is unmatched until ISINs come from another permitted source.
+**Matching with stocks** needs `security.isin`. NSE's price files have no ISIN, so with that feed every share is unmatched until an operator uploads ISINs from a permitted source.
 
 ## Payouts and benchmarks
 
@@ -146,4 +171,4 @@ No source is approved for either, as of 2026-12-26. AMFI's NAV file has no payou
 
 ## Trading calendar
 
-Session times apply from 7 December 2026. Holidays for 2027 are from [NSE's circular](https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf). Muhurat trading on 29 October 2027 must be added once NSE announces its times. The 2028 list must be added in December 2027.
+Session times apply from 7 December 2026. Holidays for 2027 are from [NSE's circular](https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf). Muhurat trading on 29 October 2027 must be added once NSE announces its times. The 2028 list must be added in December 2027, and [OPERATIONS.md](OPERATIONS.md#holidays) says how. The operator's health page warns 45 days before the known holidays end. Dates before 7 December 2026 are not covered, so prices from before that day cannot be fetched.

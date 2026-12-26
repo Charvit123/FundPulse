@@ -7,7 +7,14 @@ import java.util.List;
 /** How ingestion stores securities and prices. */
 public interface MarketDataWriter {
 
-    void saveSecurities(String providerCode, List<SecurityRecord> securities);
+    /**
+     * Adds and updates securities. A list that is older than the stored one changes nothing. A mapped ISIN follows the
+     * symbol, so a security with a new symbol loses its ISIN until the new symbol is mapped.
+     *
+     * @param listedOn date of the provider's list
+     * @return securities whose symbol changed
+     */
+    List<SymbolChange> saveSecurities(String providerCode, LocalDate listedOn, List<SecurityRecord> securities);
 
     /**
      * Stores the usable prices and returns the others. Saving the same batch again changes nothing.
@@ -16,4 +23,20 @@ public interface MarketDataWriter {
      */
     List<RejectedPrice> savePrices(
             String providerCode, LocalDate tradeDate, List<PriceRecord> prices, long ingestionRunId, Instant receivedAt);
+
+    /** Stores the usable end-of-day prices and returns the others. A changed value replaces the earlier one. */
+    List<RejectedPrice> saveDailyPrices(String providerCode, LocalDate tradeDate, List<DailyPriceRecord> prices,
+            long ingestionRunId, Instant receivedAt);
+
+    /**
+     * Adds and updates ISINs for the stocks of a price provider. Stocks that are not in the list keep theirs. An ISIN
+     * that belonged to another symbol moves to the new one.
+     *
+     * @param isins each symbol and series at most once
+     * @return how many listed stocks have an ISIN now
+     */
+    int saveIsins(String priceProvider, String sourceCode, List<IsinRecord> isins, long ingestionRunId, Instant now);
+
+    record SymbolChange(String token, String from, String to) {
+    }
 }

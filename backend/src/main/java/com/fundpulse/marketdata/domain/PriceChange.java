@@ -8,6 +8,9 @@ public final class PriceChange {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
+    /** Exchanges' widest daily price band. A larger move from an unadjusted close is often a split or bonus issue. */
+    private static final BigDecimal LARGE_MOVE = BigDecimal.valueOf(20);
+
     private PriceChange() {
     }
 
@@ -20,5 +23,10 @@ public final class PriceChange {
                 .multiply(HUNDRED)
                 .divide(previousClose, MathContext.DECIMAL64)
                 .setScale(4, RoundingMode.HALF_EVEN);
+    }
+
+    /** Whether a percent change is so large that a corporate action may explain it. */
+    public static boolean isLarge(BigDecimal percent) {
+        return percent.abs().compareTo(LARGE_MOVE) > 0;
     }
 }

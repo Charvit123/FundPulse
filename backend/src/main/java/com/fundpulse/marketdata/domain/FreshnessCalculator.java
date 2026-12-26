@@ -1,6 +1,7 @@
 package com.fundpulse.marketdata.domain;
 
 import com.fundpulse.calendar.api.TradingSession;
+import com.fundpulse.marketdata.api.FreshnessStatus;
 import java.time.Duration;
 import java.time.Instant;
 

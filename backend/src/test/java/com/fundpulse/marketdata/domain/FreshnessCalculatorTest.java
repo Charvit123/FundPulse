@@ -1,12 +1,13 @@
 package com.fundpulse.marketdata.domain;
 
-import static com.fundpulse.marketdata.domain.FreshnessStatus.CURRENT;
-import static com.fundpulse.marketdata.domain.FreshnessStatus.DELAYED;
-import static com.fundpulse.marketdata.domain.FreshnessStatus.STALE;
-import static com.fundpulse.marketdata.domain.FreshnessStatus.UNAVAILABLE;
+import static com.fundpulse.marketdata.api.FreshnessStatus.CURRENT;
+import static com.fundpulse.marketdata.api.FreshnessStatus.DELAYED;
+import static com.fundpulse.marketdata.api.FreshnessStatus.STALE;
+import static com.fundpulse.marketdata.api.FreshnessStatus.UNAVAILABLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fundpulse.calendar.api.TradingSession;
+import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.shared.api.MarketTime;
 import java.time.Duration;
 import java.time.Instant;

@@ -187,7 +187,7 @@ Each adapter fetches, parses and maps source fields. It does not write to the da
 | Schemes and NAV | Synthetic fixture | AMFI `NAVAll.txt` | NAV adapter built, never connected ([details](DATA_SOURCES.md)). No scheme importer. Rights open: Gate A |
 | NAV history | Synthetic fixture | AMFI [NAV history](https://www.amfiindia.com/net-asset-value/nav-history) | At most 90 days at a time. No address is documented, so not built |
 | Disclosures | Synthetic spreadsheet | AMC files; operator upload first, one parser per AMC format | Upload, one spreadsheet adapter, storage and API built, only used with invented files ([details](DATA_SOURCES.md)). No fund house has given permission: Gate B |
-| Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C. Adapter for NSE's 15-minute delayed feed built, not connected ([details](DATA_SOURCES.md)) |
+| Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C. Adapter for NSE's 15-minute delayed feed and its end-of-day file built, not connected ([details](DATA_SOURCES.md)) |
 | Benchmarks | Synthetic series | NSE Indices or BSE index provider | Rights open: Gate D |
 | Holidays | Hand-written fixture | Exchange circulars, entered by operator | Low volume, so manual first |
 
@@ -237,7 +237,8 @@ flowchart LR
 | NAV | Header changed, or row count falls over 20% from the last good run | Code unknown, NAV not above zero, date invalid or in the future |
 | NAV | | None for large moves. A move above 20% is stored and marked `large_change`. Changed on 2026-12-26: holding it would hide an official value, and every later one until someone released it |
 | Disclosure | Scheme or date cannot be identified; total weight outside 98% to 102% | ISIN invalid or not mapped. The holding is kept and labelled unmapped |
-| Prices | Batch time is older than the previous batch | Price not above zero, or move beyond the limit without a corporate action |
+| Prices | A price is newer than the provider's delay allows, or the file has another format | Price not above zero, stock unknown, or time on another day |
+| Prices | | None for large moves. The price is stored, and the change in percent is left out. Changed on 2026-12-26, for the same reason as for NAVs |
 
 The thresholds are starting values **[TA-4]** and are configurable. "N.A." from a source is stored as missing with a reason, never as zero.
 
@@ -251,7 +252,9 @@ All times are IST and all jobs check the trading calendar first **[TA-5]**.
 | NAV, catch-up | 07:30 and 10:30 next day, then 23:30 | Late and next-day schemes |
 | Scheme master | With each NAV file | New, renamed or missing schemes |
 | Disclosure check | Daily 06:00, days 1 to 15; weekly otherwise | New monthly files |
-| Security master and corporate actions | Trading days, 07:00 | Before estimates start |
+| Stock list | With each price run | New, renamed or missing stocks |
+| End-of-day prices | 17:15, 19:15, 21:15 and 07:45 next day | Official closes, and the previous close for the next day |
+| Corporate actions | Not built, no source | Before estimates start |
 | iNAV readiness check | Trading days, 08:45 | Disclosure, mapping and previous closes ready for each scheme; base NAV checked for rupee values |
 | Prices, then iNAV | Every 5 min while the market is open, plus the feed's delay after it closes | One chain, in that order |
 | Final estimate | After the official close is received; first attempt 16:15 | The estimate used for accuracy |
@@ -293,6 +296,7 @@ The `sourcing` module calculates one status for each data domain and item:
 | Official NAV | The scheme's expected publication time has passed. Next-morning schemes have their own rule |
 | Disclosure | Older than 45 days, which also stops the iNAV (A-1) |
 | Price, delayed feed | Source time is older than the declared delay plus 10 minutes, in market hours |
+| Price of one stock | More than 30 minutes older than the newest price of the feed, or from an earlier day |
 | iNAV | No successful calculation for 15 minutes in market hours |
 
 A stale price is treated as unusable, so it lowers coverage. It is not quietly reused.

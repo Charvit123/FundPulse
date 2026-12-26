@@ -1,10 +1,10 @@
-package com.fundpulse.holdings.domain;
+package com.fundpulse.shared.api;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** International Securities Identification Numbers, ISO 6166. */
-final class Isin {
+public final class Isin {
 
     private static final Pattern FORM = Pattern.compile("[A-Z]{2}[A-Z0-9]{9}[0-9]");
 
@@ -12,7 +12,7 @@ final class Isin {
     }
 
     /** The ISIN without spaces and in capitals, or null when its form or check digit is wrong. */
-    static String valid(String text) {
+    public static String valid(String text) {
         if (text == null) {
             return null;
         }

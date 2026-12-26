@@ -4,6 +4,7 @@ How each published figure is calculated. Code must follow this page, and a chang
 
 | Method | Version | Status |
 |---|---|---|
+| Change of a stock price | | Built. See the end of this page |
 | Historical performance | `PERF-1` | Built on 2026-12-26. Not reviewed by a finance professional |
 | Indicative NAV | `EQ-1` | Proposed in [PRODUCT_REQUIREMENTS.md](PRODUCT_REQUIREMENTS.md) section 6.2. Not built |
 | Risk metrics | | Not defined |
@@ -115,3 +116,12 @@ All values are invented. Each example is a unit test in `ReturnMathTest`, `Perio
 - "1D" means the change from the previous published NAV. If a trading day's NAV is missing, it covers more than one trading day. The dates show it.
 - A changed face value or unit split is not adjusted, only marked by the 20% rule. Smaller ones are not noticed.
 - Whether publishing returns needs a registration, or a certain format, is not settled. SEBI's [circular of 15 March 2017](https://www.sebi.gov.in/sebi_data/attachdocs/1489580582241.pdf) has rules for performance advertisements by mutual funds. It needs qualified review before launch.
+
+# Change of a stock price
+
+`(last price - previous close) / previous close × 100`, rounded half to even to 4 decimals.
+
+- The previous close is the one that the provider sends with the price. Otherwise it is the official close of the trading day before, from the end-of-day file.
+- If that day has no close for the stock, there is no change. An older close is never used, because the result would cover several days.
+- The end-of-day close is not adjusted for corporate actions. If the price is more than 20% away from it, no change is given, because 20% is the widest daily price band and a split or bonus issue would look the same. **Smaller corporate actions, such as a dividend or a 1:10 bonus issue, are not recognised**, so the change is wrong on that day. The estimate must not use this figure before corporate actions are available.
+- Shares with futures and options have no fixed band. A real move of over 20% is then also shown without a change.

@@ -381,3 +381,37 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Standard sectors: blocked, no classification with confirmed terms. The fund house's own industry names are shown
 
 **Next module:** the iNAV estimate, which uses these holdings and the stock prices. Not started.
+
+## 2026-12-26: Module 10, Market data ingestion
+
+**Status:** Complete with simulated prices. Real prices are blocked until a provider is chosen and paid for.
+
+**Goal and scope:** End-of-day prices and history, stock and ISIN mapping, stale prices for single stocks, waiting and reconnecting after failures, health, job history and operator controls. The adapter, 5-minute prices and session times existed since 2026-12-24. Not included: estimates, corporate actions, pages, and anything personal.
+
+**Dependencies:** Modules 5 and 9. The prompt refers to an approved licensed provider decision. **None exists.** Charvit asked for NSE prices and accepts a delay, so NSE's paid delayed feed stays the candidate, and no subscription was bought.
+
+**Files:** migration `V6__market_data_operations.sql`, the `marketdata`, `ingestion`, `calendar`, `admin`, `shared` and `holdings` modules, tests, the new `docs/OPERATIONS.md`, and the other documents.
+
+**Commands run:** `mvn -B verify`, single test classes with `mvn test -Dtest=...`, `mvn package -DskipTests`, and the packaged application on a temporary database.
+
+**Results:** all 383 backend tests have passed, 3 of them only after a correction of the tests. Details, decisions and limits are in `backend/backend_details.md`. The frontend did not change, and its tests were not run.
+
+**Manual check:** set `FUNDPULSE_ADMIN_TOKEN` to 32 or more characters, start the backend as in the README, and follow "Daily check" and "Controls" in `docs/OPERATIONS.md`. `cd backend`, then `./mvnw test "-Dtest=StockPriceOperationsIntegrationTest,NseSnapshotFormatTest,QuotedPriceTest"` runs the main cases.
+
+**Credentials:** None new.
+
+**Completion**
+
+- [x] Provider adapter for prices and end-of-day prices, tested on invented files
+- [x] Mapping of symbols, series and ISINs
+- [x] Latest and historical prices, with times and source
+- [x] Trading calendar with a check that holidays are known
+- [x] Stale prices, for the feed and for each stock
+- [x] Timeouts, retries, waiting and a gap between requests
+- [x] Health, job history and rejected prices
+- [x] Operator controls behind the token
+- [x] Tests and documentation
+- [ ] Real prices: blocked, no provider contract
+- [ ] ISINs of real stocks: blocked, no approved source
+
+**Next module:** the iNAV estimate. Not started.

@@ -22,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
  * @param recordTrailerBytes bytes after each record. NSE's sample code reads a trailer but its document gives no
  *                           size, so this must be checked against the first real file
  * @param series             only these series are kept
+ * @param requestGap         shortest time between two requests. NSE's document states no limit, so this is a courtesy
  */
 @Validated
 @ConditionalOnProperty(name = "fundpulse.market-data.provider", havingValue = "NSE_SNAPSHOT15")
@@ -37,7 +38,8 @@ record NseSnapshotSettings(
         @Min(0) @Max(64) int recordTrailerBytes,
         @NotEmpty Set<@NotBlank String> series,
         @NotNull Duration timeout,
-        @NotNull Duration retryDelay) {
+        @NotNull Duration retryDelay,
+        @NotNull Duration requestGap) {
 
     /** Keeps the passphrase out of logs and error messages. */
     @Override

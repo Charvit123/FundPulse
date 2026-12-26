@@ -1,9 +1,12 @@
 package com.fundpulse.marketdata.persistence;
 
+import com.fundpulse.marketdata.api.DailyPriceRecord;
+import com.fundpulse.marketdata.api.IsinRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.SecurityRecord;
 import com.fundpulse.marketdata.domain.FeedState;
 import com.fundpulse.marketdata.domain.StockPrice;
+import com.fundpulse.marketdata.domain.StockPrice.DailyClose;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -35,16 +38,23 @@ public class PriceRepository {
         this.jdbc = jdbc;
     }
 
-    public void upsertSecurities(String provider, Collection<SecurityRecord> securities) {
+    /** An ISIN from the provider itself always wins. A mapped one is set by {@link #applyIsins}. */
+    public void upsertSecurities(String provider, LocalDate listedOn, Collection<SecurityRecord> securities) {
         template.batchUpdate("""
-                INSERT INTO security (provider_code, provider_token, symbol, series, name, isin)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO security (provider_code, provider_token, symbol, series, name, isin, listed_on)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (provider_code, provider_token) DO UPDATE
                 SET symbol = excluded.symbol, series = excluded.series, name = excluded.name,
-                    isin = COALESCE(excluded.isin, security.isin), updated_at = now()
-                WHERE (security.symbol, security.series, security.name, security.isin)
-                    IS DISTINCT FROM
-                    (excluded.symbol, excluded.series, excluded.name, COALESCE(excluded.isin, security.isin))
+                    isin = CASE WHEN excluded.isin IS NOT NULL THEN excluded.isin
+                                WHEN security.symbol = excluded.symbol THEN security.isin END,
+                    isin_source_code = CASE WHEN excluded.isin IS NULL AND security.symbol = excluded.symbol
+                                            THEN security.isin_source_code END,
+                    listed_on = excluded.listed_on, updated_at = now()
+                WHERE security.listed_on IS NULL OR security.listed_on < excluded.listed_on
+                   OR (security.listed_on = excluded.listed_on
+                       AND (security.symbol, security.series, security.name, security.isin)
+                           IS DISTINCT FROM (excluded.symbol, excluded.series, excluded.name,
+                                             COALESCE(excluded.isin, security.isin)))
                 """, securities, BATCH_SIZE, (statement, security) -> {
             statement.setString(1, provider);
             statement.setString(2, security.token());
@@ -52,7 +62,72 @@ public class PriceRepository {
             statement.setString(4, security.series());
             statement.setString(5, security.name());
             statement.setString(6, security.isin());
+            statement.setObject(7, listedOn);
         });
+    }
+
+    public void upsertIsins(String provider, String source, Collection<IsinRecord> isins, long runId, Instant now) {
+        jdbc.sql("DELETE FROM security_isin WHERE price_provider_code = :provider AND isin = ANY (:isins)")
+                .param("provider", provider)
+                .param("isins", isins.stream().map(IsinRecord::isin).toArray(String[]::new))
+                .update();
+        template.batchUpdate("""
+                INSERT INTO security_isin (price_provider_code, symbol, series, isin, source_code, updated_at,
+                                           ingestion_run_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (price_provider_code, symbol, series) DO UPDATE
+                SET isin = excluded.isin, source_code = excluded.source_code, updated_at = excluded.updated_at,
+                    ingestion_run_id = excluded.ingestion_run_id
+                """, isins, BATCH_SIZE, (statement, record) -> {
+            statement.setString(1, provider);
+            statement.setString(2, record.symbol());
+            statement.setString(3, record.series());
+            statement.setString(4, record.isin());
+            statement.setString(5, source);
+            statement.setTimestamp(6, Timestamp.from(now));
+            statement.setLong(7, runId);
+        });
+    }
+
+    /** Gives every security the mapped ISIN of its symbol and series, unless the provider supplied one. */
+    public void applyIsins(String provider) {
+        jdbc.sql("""
+                        UPDATE security s SET isin = mapped.isin, isin_source_code = mapped.source_code, updated_at = now()
+                        FROM (SELECT c.id, m.isin, m.source_code
+                              FROM security c
+                              LEFT JOIN security_isin m ON m.price_provider_code = c.provider_code
+                                  AND m.symbol = c.symbol AND m.series = c.series
+                              WHERE c.provider_code = :provider
+                                AND (c.isin IS NULL OR c.isin_source_code IS NOT NULL)) mapped
+                        WHERE s.id = mapped.id
+                          AND (s.isin, s.isin_source_code) IS DISTINCT FROM (mapped.isin, mapped.source_code)
+                        """)
+                .param("provider", provider)
+                .update();
+    }
+
+    public Map<String, String> symbolsByToken(String provider) {
+        Map<String, String> symbols = new HashMap<>();
+        jdbc.sql("SELECT provider_token, symbol FROM security WHERE provider_code = :provider")
+                .param("provider", provider)
+                .query(rs -> {
+                    symbols.put(rs.getString("provider_token"), rs.getString("symbol"));
+                });
+        return symbols;
+    }
+
+    /** By symbol/series. When two securities had the same symbol, the one that was listed last counts. */
+    public Map<String, Long> securityIdsBySymbol(String provider) {
+        Map<String, Long> ids = new HashMap<>();
+        jdbc.sql("""
+                        SELECT symbol || '/' || series AS key, id FROM security WHERE provider_code = :provider
+                        ORDER BY listed_on NULLS FIRST, id
+                        """)
+                .param("provider", provider)
+                .query(rs -> {
+                    ids.put(rs.getString("key"), rs.getLong("id"));
+                });
+        return ids;
     }
 
     public Map<String, Long> securityIdsByToken(String provider) {
@@ -65,11 +140,23 @@ public class PriceRepository {
         return ids;
     }
 
-    /** The symbols of each ISIN that the provider has. Two series of one stock share a symbol. */
-    public Map<String, Set<String>> symbolsByIsin(String provider, Collection<String> isins) {
+    /**
+     * The symbols of each ISIN among the stocks that are still listed. Two series of one stock share a symbol.
+     *
+     * @param isinSources sources whose ISINs may be used, besides the price provider itself
+     */
+    public Map<String, Set<String>> symbolsByIsin(
+            String provider, Collection<String> isins, Collection<String> isinSources) {
         Map<String, Set<String>> symbols = new HashMap<>();
-        jdbc.sql("SELECT isin, symbol FROM security WHERE provider_code = :provider AND isin = ANY (:isins)")
+        jdbc.sql("""
+                        SELECT isin, symbol FROM security
+                        WHERE provider_code = :provider AND isin = ANY (:isins)
+                          AND (isin_source_code IS NULL OR isin_source_code = ANY (:sources))
+                          AND listed_on IS NOT DISTINCT FROM
+                              (SELECT max(listed_on) FROM security WHERE provider_code = :provider)
+                        """)
                 .param("provider", provider)
+                .param("sources", isinSources.toArray(String[]::new))
                 .param("isins", isins.toArray(String[]::new))
                 .query(rs -> {
                     symbols.computeIfAbsent(rs.getString("isin"), isin -> new TreeSet<>()).add(rs.getString("symbol"));
@@ -102,6 +189,62 @@ public class PriceRepository {
         });
     }
 
+    public void upsertDailyPrices(
+            Map<Long, DailyPriceRecord> prices, LocalDate tradeDate, long runId, Instant receivedAt) {
+        template.batchUpdate("""
+                INSERT INTO stock_daily_price (security_id, trade_date, open_price, high_price, low_price, close_price,
+                                               previous_close, volume, received_at, ingestion_run_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (security_id, trade_date) DO UPDATE
+                SET open_price = excluded.open_price, high_price = excluded.high_price,
+                    low_price = excluded.low_price, close_price = excluded.close_price,
+                    previous_close = excluded.previous_close, volume = excluded.volume,
+                    received_at = excluded.received_at, ingestion_run_id = excluded.ingestion_run_id
+                WHERE (stock_daily_price.open_price, stock_daily_price.high_price, stock_daily_price.low_price,
+                       stock_daily_price.close_price, stock_daily_price.previous_close, stock_daily_price.volume)
+                    IS DISTINCT FROM (excluded.open_price, excluded.high_price, excluded.low_price,
+                                      excluded.close_price, excluded.previous_close, excluded.volume)
+                """, prices.entrySet(), BATCH_SIZE, (statement, entry) -> {
+            DailyPriceRecord price = entry.getValue();
+            statement.setLong(1, entry.getKey());
+            statement.setObject(2, tradeDate);
+            statement.setBigDecimal(3, price.open());
+            statement.setBigDecimal(4, price.high());
+            statement.setBigDecimal(5, price.low());
+            statement.setBigDecimal(6, price.close());
+            statement.setBigDecimal(7, price.previousClose());
+            statement.setObject(8, price.volume(), Types.BIGINT);
+            statement.setTimestamp(9, Timestamp.from(receivedAt));
+            statement.setLong(10, runId);
+        });
+    }
+
+    /** @param staleBefore a stock whose latest price is older than this counts as stale. Null when there is no feed */
+    public Counts counts(String provider, Instant staleBefore) {
+        return jdbc.sql("""
+                        SELECT max(s.listed_on) AS listed_on,
+                               count(*) AS listed,
+                               count(*) FILTER (WHERE s.isin IS NULL) AS without_isin,
+                               count(*) FILTER (WHERE p.source_time IS NULL) AS never_priced,
+                               count(*) FILTER (WHERE p.source_time < :staleBefore) AS stale,
+                               (SELECT max(d.trade_date) FROM stock_daily_price d JOIN security x ON x.id = d.security_id
+                                WHERE x.provider_code = :provider) AS latest_daily
+                        FROM security s
+                        LEFT JOIN LATERAL (
+                            SELECT source_time FROM stock_price WHERE security_id = s.id
+                            ORDER BY interval_start DESC LIMIT 1
+                        ) p ON TRUE
+                        WHERE s.provider_code = :provider AND s.listed_on IS NOT DISTINCT FROM
+                              (SELECT max(listed_on) FROM security WHERE provider_code = :provider)
+                        """)
+                .param("provider", provider)
+                .param("staleBefore", staleBefore == null ? null : Timestamp.from(staleBefore), Types.TIMESTAMP)
+                .query((rs, row) -> new Counts(rs.getObject("listed_on", LocalDate.class), rs.getLong("listed"),
+                        rs.getLong("without_isin"), rs.getLong("never_priced"), rs.getLong("stale"),
+                        rs.getObject("latest_daily", LocalDate.class)))
+                .single();
+    }
+
     public void advanceFeed(String provider, FeedState state) {
         jdbc.sql("""
                         INSERT INTO price_feed_state (provider_code, trade_date, prices_as_of, received_at)
@@ -131,21 +274,33 @@ public class PriceRepository {
                 .optional();
     }
 
-    /** @param symbols an empty list means all securities */
-    public List<StockPrice> latest(String provider, List<String> symbols, int limit, long offset) {
+    /**
+     * @param symbols     an empty list means all securities
+     * @param isinSources sources whose ISINs may be shown, besides the price provider itself
+     */
+    public List<StockPrice> latest(
+            String provider, List<String> symbols, Collection<String> isinSources, int limit, long offset) {
         return jdbc.sql("""
-                        SELECT s.symbol, s.series, s.name, s.isin, p.trade_date, p.source_time, p.last_price,
-                               p.previous_close, p.volume
+                        SELECT s.symbol, s.series, s.name, p.trade_date, p.source_time, p.last_price, p.previous_close,
+                               p.volume, d.trade_date AS close_date, d.close_price,
+                               CASE WHEN s.isin_source_code IS NULL OR s.isin_source_code = ANY (:sources)
+                                    THEN s.isin END AS isin
                         FROM security s
                         CROSS JOIN LATERAL (
                             SELECT * FROM stock_price WHERE security_id = s.id
                             ORDER BY interval_start DESC LIMIT 1
                         ) p
+                        LEFT JOIN LATERAL (
+                            SELECT trade_date, close_price FROM stock_daily_price
+                            WHERE security_id = s.id AND trade_date < p.trade_date
+                            ORDER BY trade_date DESC LIMIT 1
+                        ) d ON TRUE
                         WHERE s.provider_code = :provider AND (:all OR s.symbol = ANY (:symbols))
                         ORDER BY s.symbol, s.series, s.id
                         LIMIT :limit OFFSET :offset
                         """)
                 .param("provider", provider)
+                .param("sources", isinSources.toArray(String[]::new))
                 .param("all", symbols.isEmpty())
                 .param("symbols", symbols.toArray(String[]::new))
                 .param("limit", limit)
@@ -168,6 +323,7 @@ public class PriceRepository {
     }
 
     private static StockPrice map(ResultSet rs) throws SQLException {
+        LocalDate closeDate = rs.getObject("close_date", LocalDate.class);
         return new StockPrice(
                 rs.getString("symbol"),
                 rs.getString("series"),
@@ -177,7 +333,12 @@ public class PriceRepository {
                 rs.getTimestamp("source_time").toInstant(),
                 rs.getBigDecimal("last_price"),
                 rs.getBigDecimal("previous_close"),
+                closeDate == null ? null : new DailyClose(closeDate, rs.getBigDecimal("close_price")),
                 rs.getObject("volume", Long.class));
+    }
+
+    public record Counts(LocalDate listedOn, long listed, long withoutIsin, long neverPriced, long stale,
+                         LocalDate latestDaily) {
     }
 
     public record IdentifiedPrice(long securityId, Instant intervalStart, PriceRecord record) {

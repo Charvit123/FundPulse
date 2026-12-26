@@ -13,6 +13,7 @@ import org.apache.sshd.common.file.virtualfs.VirtualFileSystemFactory;
 import org.apache.sshd.common.keyprovider.KeyPairProvider;
 import org.apache.sshd.server.SshServer;
 import org.apache.sshd.sftp.server.SftpSubsystemFactory;
+import org.springframework.util.FileSystemUtils;
 
 /** A local SFTP server that stands in for NSE's. Keys are made for each test run. */
 public final class NseServer implements AutoCloseable {
@@ -60,6 +61,16 @@ public final class NseServer implements AutoCloseable {
         Path file = root().resolve(path);
         Files.createDirectories(file.getParent());
         Files.write(file, content);
+    }
+
+    public void removeFiles() throws IOException {
+        FileSystemUtils.deleteRecursively(root());
+        Files.createDirectories(root());
+    }
+
+    /** Cuts every connection, as a network failure would. New ones are accepted. */
+    public void dropConnections() {
+        server.getActiveSessions().forEach(session -> session.close(true));
     }
 
     private Path root() {

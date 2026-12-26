@@ -217,3 +217,46 @@ The packaged application was also run on a temporary database with an invented f
 - The newest upload wins, so an old file of the same day, uploaded later, replaces a newer one. Both revisions are kept.
 
 **Credentials:** none new.
+
+### 2026-12-26: Market data ingestion (Module 10)
+
+This completes the stock price work of 2026-12-24. The adapter, 5-minute prices, session times and delay check existed already.
+
+**Functional**
+
+- Official end-of-day prices are fetched, stored as history, and used as the previous close. NSE prices can therefore show a change in percent. The change is left out when a split or bonus issue could explain it.
+- A stock that has not traded for more than 30 minutes is marked as stale, even while the feed works.
+- Operators can see the health and all runs, fetch missed days, load history, pause and resume, and upload ISINs. See `docs/OPERATIONS.md`.
+- Uploaded ISINs connect NSE's stocks with fund holdings, which was not possible before.
+- **No real price has been fetched.** No provider is chosen or paid for.
+
+**Technical**
+
+- Migration `V6__market_data_operations.sql`: end-of-day prices, uploaded ISINs, rejected prices, the pause and calendar years. `security` gets `listed_on` and `isin_source_code`.
+- `ingestion`: `PriceJobRunner` has what both price jobs share, `DailyPriceIngestion` and `IsinIngestion` are new. After a lost connection a run goes on over a new one. After 3 failed runs the schedule waits. Requests to NSE have a minimum gap.
+- NSE adapter: reads `CMBhavcopy_DDMMYYYY.txt`, which is described in the same document as the price files.
+- `marketdata`: `QuotedPrice` decides on the previous close, and `PriceMonitor` gives operators numbers. `FreshnessStatus` moved to `marketdata.api`, and `Isin` from `holdings` to `shared.api`.
+- API: prices have the new fields `previousCloseSource` and `changeUnavailableReason`. Nothing was removed. New operator endpoints under `/api/v1/admin/stock-prices`, behind the existing token.
+- New settings in `application.yml`: `failures-before-wait`, `wait-after-failures`, `stock-stale-after` and `request-gap`. The scheduler has 3 threads.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `mvn verify` ran 383 tests, and 380 passed. The other 3 were in `HoldingsIntegrationTest` and had causes in the tests: two met stocks that other tests had left in the shared database, and one built its spreadsheet twice, which gives different files when the second changes. That one also failed on the earlier code. They were corrected and the class passed, 24 of 24. The full set was not run again, because only that class and its fixture had changed. 45 tests are new. They use a local SFTP server with invented files, and cover file formats, missed days, lost connections, repeated failures, pause, rejected prices, ISINs, changed symbols, delisted stocks, health and access. One of them found a real fault, a query for the health page that failed, and it is fixed.
+
+The packaged application was also run on an empty temporary database with simulated prices. All six migrations, health, history for 14 trading days, pause and the run list worked. The token did not appear in the log.
+
+**Decisions**
+
+- The end-of-day file of the same NSE product, instead of another source, because it needs no second contract as far as the document shows.
+- ISINs are uploaded in a small CSV format of our own, because no source for them is approved.
+- A new symbol loses its uploaded ISIN. A missing match is visible, and a wrong one is not.
+- Large moves are stored and shown without a change, instead of being held back as first planned.
+- No public price history endpoint, because no page needs one.
+
+**Limits and follow-up**
+
+- The NSE adapter has never read a real file. `docs/DATA_SOURCES.md` lists what to check first.
+- No corporate actions. Smaller ones, such as dividends, give a wrong change on that day. The estimate needs them.
+- Corrected end-of-day prices replace the earlier ones without a history.
+- Suspended stocks are not marked as such, because NSE's document contradicts itself about that field. They become stale.
+- No alerts apart from the health page and the log.
+
+**Credentials:** none new. The operator endpoints use the optional `FUNDPULSE_ADMIN_TOKEN`.

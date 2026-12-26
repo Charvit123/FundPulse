@@ -1,5 +1,7 @@
 package com.fundpulse.marketdata.domain;
 
+import com.fundpulse.marketdata.api.DailyPriceRecord;
+import com.fundpulse.marketdata.api.IsinRecord;
 import com.fundpulse.marketdata.api.MarketDataWriter;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.RejectedPrice;
@@ -11,7 +13,9 @@ import com.fundpulse.shared.api.MarketTime;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
@@ -31,8 +35,59 @@ class PriceWriter implements MarketDataWriter {
 
     @Override
     @Transactional
-    public void saveSecurities(String providerCode, List<SecurityRecord> securities) {
-        repository.upsertSecurities(providerCode, securities);
+    public List<SymbolChange> saveSecurities(
+            String providerCode, LocalDate listedOn, List<SecurityRecord> securities) {
+        Map<String, String> before = repository.symbolsByToken(providerCode);
+        repository.upsertSecurities(providerCode, listedOn, securities);
+        repository.applyIsins(providerCode);
+        Map<String, String> after = repository.symbolsByToken(providerCode);
+        return before.entrySet().stream()
+                .filter(entry -> !entry.getValue().equals(after.get(entry.getKey())))
+                .map(entry -> new SymbolChange(entry.getKey(), entry.getValue(), after.get(entry.getKey())))
+                .sorted(Comparator.comparing(SymbolChange::from))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public int saveIsins(
+            String priceProvider, String sourceCode, List<IsinRecord> isins, long ingestionRunId, Instant now) {
+        repository.upsertIsins(priceProvider, sourceCode, isins, ingestionRunId, now);
+        repository.applyIsins(priceProvider);
+        PriceRepository.Counts counts = repository.counts(priceProvider, null);
+        return Math.toIntExact(counts.listed() - counts.withoutIsin());
+    }
+
+    @Override
+    @Transactional
+    public List<RejectedPrice> saveDailyPrices(String providerCode, LocalDate tradeDate,
+            List<DailyPriceRecord> prices, long ingestionRunId, Instant receivedAt) {
+        Map<String, Long> ids = repository.securityIdsBySymbol(providerCode);
+        List<RejectedPrice> rejected = new ArrayList<>();
+        Map<Long, DailyPriceRecord> accepted = new LinkedHashMap<>();
+        for (DailyPriceRecord price : prices) {
+            Long securityId = ids.get(price.key());
+            Reason problem = problemWith(price, securityId);
+            if (problem == null && accepted.putIfAbsent(securityId, price) != null) {
+                problem = Reason.DUPLICATE;
+            }
+            if (problem != null) {
+                rejected.add(new RejectedPrice(price.key(), problem));
+            }
+        }
+        repository.upsertDailyPrices(accepted, tradeDate, ingestionRunId, receivedAt);
+        return rejected;
+    }
+
+    private static Reason problemWith(DailyPriceRecord price, Long securityId) {
+        if (securityId == null) {
+            return Reason.UNKNOWN_SECURITY;
+        }
+        if (price.close().signum() <= 0) {
+            return Reason.PRICE_NOT_POSITIVE;
+        }
+        return price.low() != null && price.high() != null && price.low().compareTo(price.high()) > 0
+                ? Reason.INCONSISTENT_RANGE : null;
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.fundpulse.holdings.domain;
 
 import com.fundpulse.holdings.api.HoldingRecord;
 import com.fundpulse.holdings.api.PortfolioRecord;
+import com.fundpulse.shared.api.Isin;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

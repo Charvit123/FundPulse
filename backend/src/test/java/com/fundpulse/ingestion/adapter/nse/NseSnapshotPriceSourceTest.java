@@ -1,5 +1,6 @@
 package com.fundpulse.ingestion.adapter.nse;
 
+import static com.fundpulse.ingestion.adapter.nse.NseFiles.daily;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.file;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.gzip;
 import static com.fundpulse.ingestion.adapter.nse.NseFiles.price;
@@ -7,8 +8,10 @@ import static com.fundpulse.ingestion.adapter.nse.NseFiles.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fundpulse.ingestion.source.PriceConnectionException;
 import com.fundpulse.ingestion.source.PriceSession;
 import com.fundpulse.ingestion.source.PriceSourceException;
+import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import java.net.ServerSocket;
 import java.nio.file.Files;
@@ -59,6 +62,41 @@ class NseSnapshotPriceSourceTest {
     }
 
     @Test
+    void readsTheEndOfDayFileOfADay() throws Exception {
+        server.put("CM30/BHAVCOPY/December242026/CMBhavcopy_24122026.txt",
+                file(daily("ABC", "EQ", "2.00", "1.00", "1.00", "2.00", "1.00", 5),
+                        daily("BOND", "GB", "2.00", "1.00", "1.00", "2.00", "1.00", 5)));
+
+        try (PriceSession session = source(server.knownHosts(), server.port()).open()) {
+            var file = session.dailyPrices(TODAY).orElseThrow();
+            assertThat(file.name()).isEqualTo("CMBhavcopy_24122026.txt");
+            assertThat(file.sha256()).hasSize(64);
+            assertThat(file.prices()).extracting(DailyPriceRecord::symbol).containsExactly("ABC");
+            assertThat(session.dailyPrices(TODAY.minusDays(1))).isEmpty();
+        }
+    }
+
+    @Test
+    void saysWhenTheConnectionWasLost() throws Exception {
+        try (PriceSession session = source(server.knownHosts(), server.port()).open()) {
+            server.dropConnections();
+            assertThatThrownBy(() -> session.priceFiles(TODAY, Instant.now()))
+                    .isInstanceOf(PriceConnectionException.class);
+        }
+    }
+
+    @Test
+    void waitsBetweenRequests() throws Exception {
+        try (PriceSession session = source(server.knownHosts(), server.port(), Duration.ofMillis(100)).open()) {
+            long start = System.nanoTime();
+            for (int request = 0; request < 4; request++) {
+                session.priceFiles(TODAY, Instant.now());
+            }
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(300));
+        }
+    }
+
+    @Test
     void refusesAServerThatIsNotInKnownHosts() throws Exception {
         Path empty = Files.createFile(directory.resolve("empty"));
 
@@ -77,8 +115,12 @@ class NseSnapshotPriceSourceTest {
     }
 
     private NseSnapshotPriceSource source(Path knownHosts, int port) {
+        return source(knownHosts, port, Duration.ZERO);
+    }
+
+    private NseSnapshotPriceSource source(Path knownHosts, int port, Duration requestGap) {
         return new NseSnapshotPriceSource(new NseSnapshotSettings(List.of("127.0.0.1"), port, "subscriber",
                 server.privateKey(), "", knownHosts, "/CM30", 0, Set.of("EQ"), Duration.ofSeconds(5),
-                Duration.ofMillis(1)));
+                Duration.ofMillis(1), requestGap));
     }
 }

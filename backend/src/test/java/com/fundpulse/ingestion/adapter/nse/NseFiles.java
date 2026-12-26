@@ -48,6 +48,17 @@ public final class NseFiles {
         return complete(record);
     }
 
+    /** One line of the end-of-day file: high, low, open, close and previous close as text. */
+    public static byte[] daily(String symbol, String series, String high, String low, String open, String close,
+            String previousClose, long volume) {
+        String line = "%-10s%-2s%10s%10s%10s%10s%10s%12d%25s\r\n".formatted(
+                symbol, series, high, low, open, close, previousClose, volume, "1.00");
+        if (line.length() != 101) {
+            throw new IllegalStateException(line.length() + " bytes");
+        }
+        return line.getBytes(StandardCharsets.US_ASCII);
+    }
+
     public static byte[] file(byte[]... records) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         List.of(records).forEach(out::writeBytes);

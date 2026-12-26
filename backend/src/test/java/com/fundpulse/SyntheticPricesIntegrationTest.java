@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fundpulse.ingestion.domain.PriceIngestion;
-import com.fundpulse.ingestion.domain.PriceIngestion.Result;
+import com.fundpulse.ingestion.api.StockPriceJobs.Result;
 import java.time.Clock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,6 +56,7 @@ class SyntheticPricesIntegrationTest {
                 .andExpect(jsonPath("$.data[0].symbol").value("DEMOBANK"))
                 .andExpect(jsonPath("$.data[0].lastPrice").isString())
                 .andExpect(jsonPath("$.data[0].previousClose").value("1650.0000"))
+                .andExpect(jsonPath("$.data[0].previousCloseSource").value("WITH_PRICE"))
                 .andExpect(jsonPath("$.data[0].priceAt").value("2026-12-24T05:15:00Z"))
                 .andExpect(jsonPath("$.data[0].status").value("DELAYED"))
                 .andExpect(jsonPath("$.feed.demo").value(true))
@@ -134,6 +135,25 @@ class SyntheticPricesIntegrationTest {
                 .andExpect(jsonPath("$.data").isEmpty())
                 .andExpect(jsonPath("$.feed.status").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.feed.unavailableReason").value("NO_PRICES_RECEIVED"));
+    }
+
+    @Test
+    void marksAStockThatStoppedTradingAsStaleWhileTheFeedWorks() throws Exception {
+        ingestion.run();
+        jdbc.sql("""
+                UPDATE stock_price SET source_time = source_time - INTERVAL '31 minutes'
+                WHERE security_id = (SELECT id FROM security WHERE symbol = 'DEMOBANK')
+                """).update();
+        jdbc.sql("""
+                UPDATE stock_price SET source_time = source_time - INTERVAL '30 minutes'
+                WHERE security_id = (SELECT id FROM security WHERE symbol = 'DEMOAUTO')
+                """).update();
+
+        mvc.perform(get("/api/v1/market-data/prices").param("symbols", "DEMOBANK,DEMOAUTO"))
+                .andExpect(jsonPath("$.feed.status").value("DELAYED"))
+                .andExpect(jsonPath("$.data[0].symbol").value("DEMOAUTO"))
+                .andExpect(jsonPath("$.data[0].status").value("DELAYED"))
+                .andExpect(jsonPath("$.data[1].status").value("STALE"));
     }
 
     @Test

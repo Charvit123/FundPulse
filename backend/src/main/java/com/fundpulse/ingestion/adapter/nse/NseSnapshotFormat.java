@@ -1,6 +1,7 @@
 package com.fundpulse.ingestion.adapter.nse;
 
 import com.fundpulse.ingestion.source.PriceSourceException;
+import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.SecurityRecord;
 import com.fundpulse.shared.api.MarketTime;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -31,6 +33,9 @@ final class NseSnapshotFormat {
 
     /** Far above a full market file, and low enough to stop a damaged file from filling memory. */
     static final int MAX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
+
+    static final int DAILY_RECORD_BYTES = 101;
+    private static final Pattern DAILY_PRICE = Pattern.compile("\\d{1,8}\\.\\d{1,4}");
 
     private static final LocalDateTime EPOCH = LocalDateTime.of(1980, 1, 1, 0, 0);
     private static final int PAISE_SCALE = 2;
@@ -61,6 +66,53 @@ final class NseSnapshotFormat {
             }
         });
         return securities;
+    }
+
+    /**
+     * End-of-day prices from "CMBhavcopy_DDMMYYYY.txt": fixed-width text, 101 bytes for each stock. The document does
+     * not say whether these prices are in rupees or paise, so a price without a decimal point is refused.
+     */
+    static List<DailyPriceRecord> dailyPrices(byte[] file) {
+        if (file.length == 0 || file.length % DAILY_RECORD_BYTES != 0) {
+            throw new PriceSourceException("NSE end-of-day file has " + file.length
+                    + " bytes, which is not a multiple of " + DAILY_RECORD_BYTES + ". It is incomplete, or its format has changed.");
+        }
+        String text = new String(file, StandardCharsets.US_ASCII);
+        List<DailyPriceRecord> prices = new ArrayList<>();
+        for (int start = 0; start < text.length(); start += DAILY_RECORD_BYTES) {
+            String row = text.substring(start, start + DAILY_RECORD_BYTES);
+            if (!row.endsWith("\r\n")) {
+                throw new PriceSourceException("NSE end-of-day record at byte " + start
+                        + " does not end with a line break. The format has changed.");
+            }
+            String symbol = row.substring(0, 10).strip();
+            if (!symbol.endsWith(TEST_SYMBOL_SUFFIX)) {
+                prices.add(new DailyPriceRecord(symbol, row.substring(10, 12).strip(),
+                        positive(dailyPrice(row, 32)), positive(dailyPrice(row, 12)), positive(dailyPrice(row, 22)),
+                        dailyPrice(row, 42), positive(dailyPrice(row, 52)), quantity(row.substring(62, 74).strip())));
+            }
+        }
+        return prices;
+    }
+
+    private static BigDecimal dailyPrice(String row, int offset) {
+        String text = row.substring(offset, offset + 10).strip();
+        if (!DAILY_PRICE.matcher(text).matches()) {
+            throw new PriceSourceException("NSE end-of-day price \"" + text
+                    + "\" is not a number with a decimal point, so its unit is not clear.");
+        }
+        return new BigDecimal(text);
+    }
+
+    private static BigDecimal positive(BigDecimal price) {
+        return price.signum() > 0 ? price : null;
+    }
+
+    private static Long quantity(String text) {
+        if (!text.matches("\\d{1,12}")) {
+            throw new PriceSourceException("NSE end-of-day quantity \"" + text + "\" is not a whole number.");
+        }
+        return Long.valueOf(text);
     }
 
     /** Refuses the whole file if any record has the wrong length, because every later price would be garbage. */

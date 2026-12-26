@@ -7,6 +7,7 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `data_provider` | sourcing | Each source, its delay and confirmed usage rights. A real source cannot have a right without evidence, a reviewer and a date |
 | `market_timetable` | calendar | Session times in IST, by the date they start to apply |
 | `market_calendar_exception` | calendar | Holidays and special sessions |
+| `market_calendar_year` | calendar | Years whose holidays are complete, with the source |
 | `amc` | fund | Fund houses |
 | `fund_category` | fund | Categories, with the dates they apply. Rows, because SEBI changes them |
 | `benchmark` | fund | Benchmark names |
@@ -15,6 +16,8 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `official_nav` | officialnav | Published NAVs, with every correction. Never estimates |
 | `security` | marketdata | Stocks as each provider names them |
 | `stock_price` | marketdata | The last price of each stock in each 5-minute interval |
+| `stock_daily_price` | marketdata | Official open, high, low, close and volume of each stock and trading day |
+| `security_isin` | marketdata | ISINs that an operator uploaded for a provider without ISINs |
 | `price_feed_state` | marketdata | How far each provider's prices reach |
 | `ingestion_run` | ingestion | Job history. A partial unique index allows one running row per job |
 | `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
@@ -23,9 +26,30 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `disclosure_source` | holdings | Fund houses whose files can be read, and the file format of each. Empty |
 | `disclosure_file` | ingestion | Uploaded portfolio files, exactly as received |
 | `disclosure_issue` | ingestion | Problems found in each portfolio file |
+| `rejected_price` | ingestion | Stock prices that could not be used, with the reason |
+| `ingestion_pause` | ingestion | Jobs that an operator has paused |
 | `rejected_nav` | ingestion | NAV rows that could not be used, with the reason and the original row |
 
 **Growth:** at most about 75 price rows per stock per day. 2,000 stocks would add up to 150,000 rows a day. No old prices are deleted yet, because the retention limit depends on the licence.
+
+## Market data
+
+`V6__market_data_operations.sql` adds end-of-day prices, uploaded ISINs, rejected prices, the pause and the calendar years.
+
+**Stocks**
+
+- `security` has one row for each number that a provider uses. `listed_on` is the date of the newest list with the stock. A row with an older date than the others is no longer listed, and is not matched with holdings.
+- `isin` comes from the provider, or from `security_isin` by symbol and series. `isin_source_code` names the source in the second case.
+- A new symbol under the same number clears an uploaded ISIN. An older list never overwrites a newer one.
+
+**Prices**
+
+- `stock_price.source_time` is the provider's time of the price, and `received_at` is when FundPulse got it. Times are UTC, and `trade_date` is the date in IST.
+- `stock_daily_price` is not adjusted for corporate actions. A figure that the provider gives as zero is `NULL`. Reading a day again replaces changed values, and the earlier ones are not kept.
+- Each end-of-day file is one row in `ingested_file`, named `END_OF_DAY` and the date.
+- **Freshness is not stored.** It is worked out on each request from the times and the trading calendar.
+
+**Growth of `stock_daily_price`:** one row for each stock and trading day. 2,000 stocks would add about 500,000 rows a year.
 
 ## Fund master
 

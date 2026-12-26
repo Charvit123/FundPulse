@@ -9,6 +9,7 @@ import com.fundpulse.holdings.api.DisclosureIssue.Reason;
 import com.fundpulse.holdings.api.HoldingRecord;
 import com.fundpulse.holdings.api.PortfolioRecord;
 import com.fundpulse.holdings.domain.PortfolioChecks.Checked;
+import com.fundpulse.shared.api.Isin;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;

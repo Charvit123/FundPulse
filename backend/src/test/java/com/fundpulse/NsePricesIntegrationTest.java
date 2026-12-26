@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fundpulse.ingestion.adapter.nse.NseServer;
 import com.fundpulse.ingestion.domain.PriceIngestion;
-import com.fundpulse.ingestion.domain.PriceIngestion.Result;
+import com.fundpulse.ingestion.api.StockPriceJobs.Result;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;

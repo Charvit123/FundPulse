@@ -8,7 +8,7 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. Disclosed holdings have their file reader, history, API and a section on the fund page, but **no portfolio is loaded and no fund house is covered**, because the fund houses checked need to give written permission. The other pages are not built yet. There is no iNAV calculation.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. It also stores end-of-day prices, and operators can watch and control it as described in [operations](docs/OPERATIONS.md). See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. Historical performance is calculated from official NAVs, so it is also empty for now. Disclosed holdings have their file reader, history, API and a section on the fund page, but **no portfolio is loaded and no fund house is covered**, because the fund houses checked need to give written permission. The other pages are not built yet. There is no iNAV calculation.
 
 ## Run the backend
 
@@ -60,7 +60,7 @@ Settings are optional. To change one, copy `frontend/.env.example` to `frontend/
 |---|---|
 | `backend/` | Spring Boot backend, and its [change log](backend/backend_details.md) |
 | `frontend/` | React and TypeScript frontend, and its [change log](frontend/frontend_details.md) |
-| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [financial calculations](docs/FINANCIAL_CALCULATIONS.md), [API](docs/API_DOCUMENTATION.md) and [database schema](docs/DATABASE_SCHEMA.md) |
+| `docs/` | [Product requirements](docs/PRODUCT_REQUIREMENTS.md), [system architecture](docs/SYSTEM_ARCHITECTURE.md), [interface design](docs/UI_UX_SPECIFICATION.md), and the [progress log](docs/DEVELOPMENT_PROGRESS.md). Also [data sources](docs/DATA_SOURCES.md), [financial calculations](docs/FINANCIAL_CALCULATIONS.md), [API](docs/API_DOCUMENTATION.md) [database schema](docs/DATABASE_SCHEMA.md) and [operations](docs/OPERATIONS.md) |
 | `INSTRUCTIONS.md` | Permanent product scope and development rules |
 
 ## Proposed development baseline

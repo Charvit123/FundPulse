@@ -36,8 +36,8 @@ spring:
   task:
     scheduling:
       pool:
-        # One thread for prices and one for NAVs, so that a slow NAV source does not hold up prices.
-        size: 2
+        # One thread each for prices, end-of-day prices and NAVs, so that a slow source does not hold up the others.
+        size: 3
 
 server:
   port: ${FUNDPULSE_PORT:8080}
@@ -61,6 +61,12 @@ fundpulse:
     enabled: true
     interval: PT5M
     market-hours-only: true
+    # After this many failed runs in a row, scheduled runs wait this long after each further failure.
+    failures-before-wait: 3
+    wait-after-failures: PT30M
+  price-freshness:
+    # A stock whose price is this much older than the newest price of the feed is marked as stale.
+    stock-stale-after: PT30M
   official-nav:
     # NONE or AMFI
     provider: ${FUNDPULSE_NAV_PROVIDER:NONE}
@@ -90,6 +96,7 @@ fundpulse:
     series: EQ,BE,BZ
     timeout: PT20S
     retry-delay: PT2S
+    request-gap: PT0.2S
 
 management:
   endpoints:

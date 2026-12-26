@@ -1,4 +1,4 @@
-package com.fundpulse.marketdata.domain;
+package com.fundpulse.marketdata.api;
 
 public enum FreshnessStatus {
     /** As recent as a feed without a delay allows. */

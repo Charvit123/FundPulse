@@ -25,7 +25,13 @@ class AdminSecurityConfiguration {
                 .securityMatcher("/api/v1/admin/**")
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/official-nav-runs",
-                                "/api/v1/admin/portfolio-disclosures")
+                                "/api/v1/admin/portfolio-disclosures", StockPriceController.PATH + "/runs",
+                                StockPriceController.PATH + "/daily-runs", StockPriceController.PATH + "/isins")
+                        .hasAuthority(AdminTokenFilter.OPERATOR)
+                        .requestMatchers(HttpMethod.GET, StockPriceController.PATH + "/health",
+                                StockPriceController.PATH + "/runs")
+                        .hasAuthority(AdminTokenFilter.OPERATOR)
+                        .requestMatchers(HttpMethod.PUT, StockPriceController.PATH + "/schedule")
                         .hasAuthority(AdminTokenFilter.OPERATOR)
                         .anyRequest().denyAll())
                 .addFilterBefore(new AdminTokenFilter(settings.token()), AuthorizationFilter.class)

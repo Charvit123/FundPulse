@@ -1,5 +1,6 @@
 package com.fundpulse.ingestion.adapter.nse;
 
+import com.fundpulse.ingestion.source.PriceConnectionException;
 import com.fundpulse.ingestion.source.PriceSession;
 import com.fundpulse.ingestion.source.PriceSource;
 import com.fundpulse.ingestion.source.PriceSourceException;
@@ -23,6 +24,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
@@ -42,6 +44,7 @@ class NseSnapshotPriceSource implements PriceSource {
 
     private static final Logger log = LoggerFactory.getLogger(NseSnapshotPriceSource.class);
     private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("MMMMddyyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DAILY_FILE_DATE = DateTimeFormatter.ofPattern("ddMMyyyy");
     private static final Pattern PRICE_FILE = Pattern.compile("(\\d{1,5})\\.mkt(\\.gz)?");
     private static final int CONNECTION_ATTEMPTS = 3;
     private static final int SECURITY_LOOK_BACK_DAYS = 15;
@@ -101,11 +104,15 @@ class NseSnapshotPriceSource implements PriceSource {
     }
 
     private static void pause(Duration delay) {
+        sleep(delay.plusMillis(ThreadLocalRandom.current().nextLong(delay.toMillis() / 2 + 1)));
+    }
+
+    private static void sleep(Duration time) {
         try {
-            Thread.sleep(delay.toMillis() + ThreadLocalRandom.current().nextLong(delay.toMillis() / 2 + 1));
+            Thread.sleep(time);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new PriceSourceException("Interrupted while waiting to reconnect.", e);
+            throw new PriceSourceException("Interrupted while waiting for NSE.", e);
         }
     }
 
@@ -114,6 +121,7 @@ class NseSnapshotPriceSource implements PriceSource {
         private final Session session;
         private final ChannelSftp channel;
         private final Set<String> keptTokens = new HashSet<>();
+        private long nextRequestAt = System.nanoTime();
 
         SftpSession(Session session, ChannelSftp channel) {
             this.session = session;
@@ -141,6 +149,7 @@ class NseSnapshotPriceSource implements PriceSource {
 
         @Override
         public List<String> priceFiles(LocalDate tradeDate, Instant now) {
+            waitForTurn();
             try {
                 return channel.ls(folder("DATA", tradeDate)).stream()
                         .map(ChannelSftp.LsEntry::getFilename)
@@ -151,7 +160,7 @@ class NseSnapshotPriceSource implements PriceSource {
                 if (e.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) {
                     return List.of();
                 }
-                throw new PriceSourceException("Could not list NSE price files: " + e.getMessage(), e);
+                throw failure("Could not list NSE price files", e);
             }
         }
 
@@ -169,12 +178,25 @@ class NseSnapshotPriceSource implements PriceSource {
         }
 
         @Override
+        public Optional<DailyFile> dailyPrices(LocalDate tradeDate) {
+            String name = "CMBhavcopy_" + DAILY_FILE_DATE.format(tradeDate) + ".txt";
+            byte[] file = download(folder("BHAVCOPY", tradeDate) + "/" + name);
+            if (file == null) {
+                return Optional.empty();
+            }
+            return Optional.of(new DailyFile(name, sha256(file), NseSnapshotFormat.dailyPrices(file).stream()
+                    .filter(price -> settings.series().contains(price.series()))
+                    .toList()));
+        }
+
+        @Override
         public void close() {
             channel.disconnect();
             session.disconnect();
         }
 
         private byte[] download(String path) {
+            waitForTurn();
             try (InputStream in = channel.get(path)) {
                 byte[] content = in.readNBytes(NseSnapshotFormat.MAX_UNCOMPRESSED_BYTES + 1);
                 if (content.length > NseSnapshotFormat.MAX_UNCOMPRESSED_BYTES) {
@@ -185,10 +207,26 @@ class NseSnapshotPriceSource implements PriceSource {
                 if (e.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) {
                     return null;
                 }
-                throw new PriceSourceException("Could not download " + path + ": " + e.getMessage(), e);
+                throw failure("Could not download " + path, e);
             } catch (IOException e) {
-                throw new PriceSourceException("Could not download " + path + ".", e);
+                throw new PriceConnectionException("The connection was lost while downloading " + path + ".", e);
             }
+        }
+
+        /** After a timeout or a lost connection the channel is in an unknown state and must not be used again. */
+        private PriceSourceException failure(String action, SftpException e) {
+            boolean lost = !channel.isConnected() || !session.isConnected() || e.getCause() instanceof IOException
+                    || e.getCause() instanceof JSchException;
+            String message = action + ": " + e.getMessage();
+            return lost ? new PriceConnectionException(message, e) : new PriceSourceException(message, e);
+        }
+
+        private void waitForTurn() {
+            long nanos = nextRequestAt - System.nanoTime();
+            if (nanos > 0) {
+                sleep(Duration.ofNanos(nanos));
+            }
+            nextRequestAt = System.nanoTime() + settings.requestGap().toNanos();
         }
 
         private String folder(String kind, LocalDate date) {

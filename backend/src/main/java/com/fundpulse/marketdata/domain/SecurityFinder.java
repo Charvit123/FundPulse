@@ -3,6 +3,7 @@ package com.fundpulse.marketdata.domain;
 import com.fundpulse.marketdata.api.SecurityLookup;
 import com.fundpulse.marketdata.persistence.PriceRepository;
 import com.fundpulse.shared.api.MarketTime;
+import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
 import com.fundpulse.sourcing.api.UsageRight;
 import java.time.Clock;
@@ -27,6 +28,7 @@ class SecurityFinder implements SecurityLookup {
     public Optional<Matches> byIsin(Collection<String> isins) {
         return providers.activePriceProvider()
                 .filter(provider -> provider.allows(UsageRight.DISPLAY, MarketTime.dateOf(clock.instant())))
-                .map(provider -> new Matches(provider, repository.symbolsByIsin(provider.code(), isins)));
+                .map(provider -> new Matches(provider, repository.symbolsByIsin(provider.code(), isins,
+                        providers.displayable().stream().map(DataProvider::code).toList())));
     }
 }

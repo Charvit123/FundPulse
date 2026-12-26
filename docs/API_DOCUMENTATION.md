@@ -1,6 +1,6 @@
 # FundPulse: API
 
-Public endpoints accept `GET` only and need no account. One [operator endpoint](#operator-endpoint) needs a token. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
+Public endpoints accept `GET` only and need no account. The [operator endpoints](#operator-endpoints) need a token. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
 
 - Prices are in INR, as decimal strings. Percentages are in percent, as decimal strings with 4 decimals.
 - Times are UTC instants. `tradeDate` is the date in IST.
@@ -242,9 +242,18 @@ Returns the source of stock prices and their age:
 | `page` | 0 | 0 to 100000 |
 | `size` | 50 | 1 to 100 |
 
-Returns `data`, `page` and `feed`. `feed` is the status object above. Each price has `symbol`, `series`, `name`, `isin`, `currency`, `lastPrice`, `previousClose`, `changePercent`, `volume`, `tradeDate`, `priceAt` and its own `status`. `isin`, `previousClose`, `changePercent` and `volume` can be `null`.
+Returns `data`, `page` and `feed`. `feed` is the status object above. Each price has:
 
-A stock that did not trade on the feed's latest day is `STALE`. If a stock stops trading during the day, its status still follows the feed, so `priceAt` shows when it last traded.
+| Field | Meaning |
+|---|---|
+| `symbol`, `series`, `name`, `isin` | `isin` can be `null` |
+| `currency`, `lastPrice`, `volume` | `volume` can be `null` |
+| `tradeDate`, `priceAt` | The day in IST, and the provider's time of the price |
+| `previousClose` | `null` when it is not known |
+| `previousCloseSource` | `WITH_PRICE`: sent by the provider with the price. `END_OF_DAY`: the official close of the trading day before, not adjusted for corporate actions. Or `null` |
+| `changePercent` | Change from `previousClose`, or `null` |
+| `changeUnavailableReason` | `NO_PREVIOUS_CLOSE`, `POSSIBLE_CORPORATE_ACTION` (more than 20% away from an `END_OF_DAY` close, which a split or bonus issue would also cause) or `null` |
+| `status` | As for the feed. `STALE` when the stock did not trade on the feed's latest day, or its price is more than 30 minutes older than the feed's newest one |
 
 ## Operator endpoints
 
@@ -285,3 +294,18 @@ curl -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" -F provider=EXAMPLE_PORTF
 ```
 
 `result` is `SUCCEEDED`, `PARTIAL` (a portfolio was refused, or none was found), `FAILED`, `ALREADY_RUNNING`, `NOT_PERMITTED` (the right to store is not recorded) or `NOT_SUPPORTED` (the source has no format). `portfolios` lists what was stored, with `change` as `ADDED`, `REVISED` or `UNCHANGED`. `issues` lists the problems with `sheet`, `row`, `reason` and `source`. The file is kept even when it cannot be read. When two uploads differ for the same day, the newer upload is shown.
+
+### Stock prices: `/api/v1/admin/stock-prices`
+
+They need the same token. [OPERATIONS.md](OPERATIONS.md) has examples and says what to do about each problem.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | `problems`, the provider and `rightsEndOn`, `pause`, `prices` (status, times and numbers of stocks), `priceJob`, `dailyPriceJob` and `holidaysKnownUntil` |
+| `GET /runs` | Runs of the three jobs, newest first. `page` (from 0) and `size` (1 to 100, default 25) |
+| `POST /runs` | Fetches prices now. `tradeDate` is optional and must be a past or current trading day |
+| `POST /daily-runs` | Fetches end-of-day prices from `from` to `to`, at most 366 days apart |
+| `PUT /schedule` | JSON with `paused`, and `reason` (up to 200 characters) for a pause. Returns the health |
+| `POST /isins` | Form with `provider` (the source of the ISINs) and `file` (CSV with `symbol,series,isin`) |
+
+A valid `POST` request always gets the status 200. `result` is `SUCCEEDED`, `PARTIAL` (some files or rows could not be used), `FAILED`, `ALREADY_RUNNING`, `NOT_PERMITTED` or `NO_PROVIDER`. Price runs also have `runId`, `files`, `accepted`, `rejected` and `message`. An ISIN upload has `runId`, `accepted`, `withIsin` (listed stocks with an ISIN), `rejected`, `rejections` (the first 100, with `line` and `reason`) and `message`.

@@ -1,11 +1,13 @@
 package com.fundpulse.marketdata.web;
 
-import com.fundpulse.marketdata.domain.FreshnessStatus;
+import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.marketdata.domain.MarketDataService;
 import com.fundpulse.marketdata.domain.MarketDataService.Feed;
 import com.fundpulse.marketdata.domain.MarketDataService.PricePage;
 import com.fundpulse.marketdata.domain.MarketDataService.UnavailableReason;
-import com.fundpulse.marketdata.domain.PriceChange;
+import com.fundpulse.marketdata.domain.QuotedPrice;
+import com.fundpulse.marketdata.domain.QuotedPrice.ChangeUnavailable;
+import com.fundpulse.marketdata.domain.QuotedPrice.PreviousCloseSource;
 import com.fundpulse.marketdata.domain.StockPrice;
 import com.fundpulse.shared.api.PageInfo;
 import io.swagger.v3.oas.annotations.Operation;
@@ -75,16 +77,19 @@ class MarketDataController {
             String currency,
             String lastPrice,
             String previousClose,
+            PreviousCloseSource previousCloseSource,
             String changePercent,
+            ChangeUnavailable changeUnavailableReason,
             Long volume,
             LocalDate tradeDate,
             Instant priceAt,
             FreshnessStatus status) {
 
-        static Price from(StockPrice price, Feed feed) {
+        static Price from(QuotedPrice quoted, Feed feed) {
+            StockPrice price = quoted.price();
             return new Price(price.symbol(), price.series(), price.name(), price.isin(), "INR",
-                    text(price.lastPrice()), text(price.previousClose()),
-                    text(PriceChange.percent(price.lastPrice(), price.previousClose())),
+                    text(price.lastPrice()), text(quoted.previousClose()), quoted.source(),
+                    text(quoted.changePercent()), quoted.changeUnavailable(),
                     price.volume(), price.tradeDate(), price.sourceTime(), feed.statusOf(price));
         }
 
