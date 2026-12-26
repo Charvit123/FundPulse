@@ -1,5 +1,5 @@
 import { SearchX } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -13,25 +13,21 @@ import { ExplorerFilters } from './ExplorerFilters';
 import {
   hasFilters,
   noFilters,
-  optionChoices,
   PAGE_SIZES,
-  planChoices,
   readSearch,
   sortColumns,
   statusChoices,
   writeSearch,
   type ExplorerSearch,
 } from './explorer-search';
+import { describePlan, fundPath, labelOf } from './describe-fund';
 import type { Fund, FundPlan } from './fund-data';
 import { useAmcs, useFunds } from './use-funds';
 
 const PLANS_SHOWN = 4;
 
-const labelOf = (choices: readonly { value: string; label: string }[], value: string | null) =>
-  choices.find((choice) => choice.value === value?.toLowerCase())?.label;
-
 const columns: Column<Fund>[] = [
-  { id: 'name', header: 'Fund', cell: (fund) => fund.name, sortable: true },
+  { id: 'name', header: 'Fund', cell: (fund) => <FundLink fund={fund} />, sortable: true },
   { id: 'amc', header: 'AMC', cell: (fund) => fund.amcName, sortable: true },
   { id: 'category', header: 'Category', cell: (fund) => fund.categoryName, sortable: true },
   { id: 'plans', header: 'Plans and scheme codes', cell: (fund) => <Plans plans={fund.plans} /> },
@@ -170,26 +166,32 @@ function FundResults({
   );
 }
 
+/** Opens the first plan that fits the search. The others can be chosen there. */
+function FundLink({ fund }: { fund: Fund }) {
+  const plan = fund.plans[0];
+  return plan ? (
+    <Link to={fundPath(plan.schemeCode)} className="hover:underline">
+      {fund.name}
+    </Link>
+  ) : (
+    fund.name
+  );
+}
+
 function Plans({ plans }: { plans: readonly FundPlan[] }) {
   const more = plans.length - PLANS_SHOWN;
   return (
     <ul className="grid gap-0.5 text-note">
       {plans.slice(0, PLANS_SHOWN).map((plan) => (
         <li key={plan.schemeCode}>
-          <span className="font-semibold">{plan.schemeCode}</span> {describePlan(plan)}
+          <Link to={fundPath(plan.schemeCode)} className="font-semibold underline">
+            {plan.schemeCode}
+          </Link>{' '}
+          {describePlan(plan)}
         </li>
       ))}
       {more > 0 && <li className="text-muted">and {more} more</li>}
     </ul>
-  );
-}
-
-/** Uses the source's words for the option, because "Daily IDCW" and "Monthly IDCW" are different plans. */
-function describePlan({ plan, option, optionText }: FundPlan): string {
-  return (
-    [labelOf(planChoices, plan), optionText ?? labelOf(optionChoices, option)]
-      .filter(Boolean)
-      .join(', ') || 'Plan and option not stated'
   );
 }
 

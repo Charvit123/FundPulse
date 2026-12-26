@@ -5,6 +5,7 @@ import { designSystemEnabled } from '@/lib/env';
 import { AppShell } from './layout/AppShell';
 import { navGroups, referencePages } from './navigation';
 import { RouteErrorPage } from './pages/ErrorPages';
+import { FundPage } from './pages/FundPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlannedPage } from './pages/PlannedPage';
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           ...menuRoutes,
+          { path: '/funds/:schemeCode', element: <FundPage /> },
           ...(designSystemEnabled ? [designSystemRoute] : []),
           { path: '*', element: <NotFoundPage /> },
         ],

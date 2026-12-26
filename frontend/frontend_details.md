@@ -132,3 +132,34 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 - Fund names are not links, because the fund page is not built. AMC pages and search suggestions are not built either.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Fund page with official NAV (Module 7)
+
+**Functional behaviour**
+
+- New page `/funds/{schemeCode}`: the fund, its plans and options, the latest official NAV, and the NAV history in pages of 25, 50 or 100.
+- The NAV is shown exactly as published, always with the day it applies to, its source and when it was received. It says when a NAV is late or was corrected, and "No official NAV is available" when there is none.
+- Each plan has its own address. Fund names and scheme codes in the explorer now lead there.
+
+**Technical**
+
+- New folder `src/features/official-nav`, and `src/app/pages/FundPage.tsx`, which joins it with the fund feature. Response checks shared by both moved to `src/lib/parse.ts`.
+- The NAV stays text from the response to the screen. `OfficialNavValue` accepts only official NAVs, so an estimate cannot be passed to it.
+
+**API contract:** uses `GET /api/v1/funds/{schemeCode}`, `/nav` and `/nav/history`.
+
+**Responsive and accessibility:** history rows become cards on phones. The selected plan is marked for screen readers. No sideways scrolling at 320, 761 and 1081 px, and no automated WCAG 2.2 AA violations in both themes at 360 and 1440 px.
+
+**Checks run on 2026-12-26** (Node 22, Linux, Chromium)
+
+- `npm run check`: formatting, lint and types clean, 93 of 93 tests passed, production build succeeded (128 kB of script, compressed).
+- `npm run e2e`: 45 of 45 passed, with the installed Chromium set in `PLAYWRIGHT_CHROMIUM_PATH`.
+- Opened with the real backend on invented data, in both themes and at phone width.
+
+**Limits and follow-up**
+
+- The page has no tabs, chart, performance, holdings or estimate yet. The NAV chart belongs to Historical Performance.
+- The date filter of the history endpoint is not offered on the page. The explorer has no NAV column.
+- Not tested in Firefox or Safari, or with a real screen reader.
+
+**Credentials:** none needed.

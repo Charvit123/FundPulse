@@ -8,7 +8,7 @@ FundPulse is not a transaction platform, portfolio manager, personal investment 
 
 ## Status
 
-The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. The other pages are not built yet. There is no iNAV calculation.
+The backend fetches, stores and serves stock prices, the first input of the iNAV estimate. **It uses simulated prices.** An adapter for NSE's licensed 15-minute delayed feed is built but needs a subscription, and has never been connected to NSE. See [data sources](docs/DATA_SOURCES.md). The fund list has its tables, API and explorer page, but **holds no funds**, because AMFI's terms need written permission first. Official NAVs have their ingestion, history, API and a fund page, but **no NAV is loaded**, for the same reason. The other pages are not built yet. There is no iNAV calculation.
 
 ## Run the backend
 
@@ -42,7 +42,7 @@ npm ci
 npm run dev
 ```
 
-Then open http://localhost:5173. Explore Mutual Funds is the first page that is built. The header shows the price status when the backend is running, and says that it is not available otherwise. http://localhost:5173/design-system shows every shared component with invented content.
+Then open http://localhost:5173. Explore Mutual Funds and the page of each fund are built. The header shows the price status when the backend is running, and says that it is not available otherwise. http://localhost:5173/design-system shows every shared component with invented content.
 
 | Command | Purpose |
 |---|---|

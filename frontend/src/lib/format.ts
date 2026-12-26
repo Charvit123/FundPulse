@@ -22,6 +22,11 @@ export function formatIstDate(instant: Date): string {
   return `${parts.day} ${parts.month} ${parts.year}`;
 }
 
+/** Formats a day such as "2026-12-24" as "24 Dec 2026", in every time zone. */
+export function formatDay(day: string): string {
+  return formatIstDate(new Date(`${day}T00:00:00+05:30`));
+}
+
 /** For example "14:20 IST". */
 export function formatIstTime(instant: Date): string {
   return `${timeFormat.format(instant)} IST`;

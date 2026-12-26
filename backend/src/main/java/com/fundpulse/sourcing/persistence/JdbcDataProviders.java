@@ -3,6 +3,7 @@ package com.fundpulse.sourcing.persistence;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
+import com.fundpulse.sourcing.api.NavProviderSettings;
 import com.fundpulse.sourcing.api.PriceProviderSettings;
 import com.fundpulse.sourcing.api.PriceProviderSettings.Provider;
 import com.fundpulse.sourcing.api.UsageRight;
@@ -31,12 +32,15 @@ class JdbcDataProviders implements DataProviders {
 
     private final JdbcClient jdbc;
     private final PriceProviderSettings settings;
+    private final NavProviderSettings navSettings;
     private final Clock clock;
     private final boolean production;
 
-    JdbcDataProviders(JdbcClient jdbc, PriceProviderSettings settings, Clock clock, Environment environment) {
+    JdbcDataProviders(JdbcClient jdbc, PriceProviderSettings settings, NavProviderSettings navSettings,
+            Clock clock, Environment environment) {
         this.jdbc = jdbc;
         this.settings = settings;
+        this.navSettings = navSettings;
         this.clock = clock;
         this.production = environment.acceptsProfiles(Profiles.of("prod"));
     }
@@ -46,11 +50,20 @@ class JdbcDataProviders implements DataProviders {
         if (settings.provider() == Provider.NONE) {
             return Optional.empty();
         }
-        // Read each time, so that withdrawing a right in the database takes effect at once.
-        return Optional.of(jdbc.sql(SELECT + "WHERE code = :code")
-                .param("code", settings.provider().name())
-                .query((rs, row) -> map(rs))
-                .single());
+        return Optional.of(read(settings.provider().name()));
+    }
+
+    @Override
+    public Optional<DataProvider> activeNavProvider() {
+        if (navSettings.provider() == NavProviderSettings.Provider.NONE) {
+            return Optional.empty();
+        }
+        return Optional.of(read(navSettings.provider().name()));
+    }
+
+    /** Reads each time, so that withdrawing a right in the database takes effect at once. */
+    private DataProvider read(String code) {
+        return jdbc.sql(SELECT + "WHERE code = :code").param("code", code).query((rs, row) -> map(rs)).single();
     }
 
     @Override

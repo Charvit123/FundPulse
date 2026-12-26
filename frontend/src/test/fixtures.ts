@@ -49,11 +49,43 @@ export const fundList = (data: unknown[], totalElements = data.length) => ({
 export const amcList = { data: [alphaFund.amc, betaFund.amc], meta };
 export const categoryList = { data: [alphaFund.category], meta };
 
-/** The body of every endpoint that the explorer and the header read. */
+/** Invented NAVs in the shape of the official NAV endpoints. */
+export const alphaNav = {
+  value: '31.4000',
+  navDate: '2026-12-24',
+  corrected: false,
+  sourcePublishedAt: '2026-12-24T15:00:00Z',
+  receivedAt: '2026-12-24T15:30:00Z',
+};
+
+export const latestNav = (officialNav: unknown = alphaNav, late: boolean | null = false) => ({
+  data: {
+    schemeCode: 'DEMO-101',
+    currency: 'INR',
+    officialNav,
+    expectedNavDate: '2026-12-24',
+    late,
+  },
+  meta: officialNav ? meta : { ...meta, demo: false, sources: [] },
+});
+
+export const navHistory = (data: unknown[], totalElements = data.length) => ({
+  data,
+  page: { number: 0, size: 25, totalElements },
+  meta,
+});
+
+/** The body of every endpoint that the explorer, the fund page and the header read. */
 export function demoBody(address: string): unknown {
   const { pathname } = new URL(address, 'http://localhost');
   if (pathname.endsWith('/funds')) return fundList([alphaFund, betaFund], 60);
   if (pathname.endsWith('/amcs')) return amcList;
   if (pathname.endsWith('/fund-categories')) return categoryList;
+  if (pathname.endsWith('/nav')) return latestNav();
+  if (pathname.endsWith('/nav/history')) {
+    const earlier = { ...alphaNav, value: '31.25', navDate: '2026-12-22', corrected: true };
+    return navHistory([alphaNav, earlier], 60);
+  }
+  if (/\/funds\/[^/]+$/.test(pathname)) return { data: alphaFund, meta };
   return demoStatus;
 }

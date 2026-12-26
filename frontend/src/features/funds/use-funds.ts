@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api-client';
 import { toApiParams, type ExplorerSearch } from './explorer-search';
-import { parseChoices, parseFundList } from './fund-data';
+import { parseChoices, parseFundDetail, parseFundList } from './fund-data';
 
 /** Fund lists change at most a few times a day. */
 const CHOICES_STALE_MS = 10 * 60_000;
@@ -13,6 +13,15 @@ export function useFunds(search: ExplorerSearch) {
     queryKey: ['funds', 'list', params],
     queryFn: ({ signal }) => apiGet('/funds', { parse: parseFundList, params, signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The fund that a scheme code belongs to. */
+export function useFund(schemeCode: string) {
+  return useQuery({
+    queryKey: ['funds', 'detail', schemeCode],
+    queryFn: ({ signal }) =>
+      apiGet(`/funds/${encodeURIComponent(schemeCode)}`, { parse: parseFundDetail, signal }),
   });
 }
 

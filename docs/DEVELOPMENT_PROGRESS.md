@@ -288,3 +288,33 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real fund data: blocked until AMFI gives written permission or another source is approved
 
 **Next module:** official NAV or fund holdings. Both need the scheme master. Not started.
+
+## 2026-12-26: Module 7, Official NAV ingestion and history
+
+**Status:** Complete. No real NAV is loaded, because AMFI's permission is missing.
+
+**Goal and scope:** Fetch, check, store and show official NAVs. Not included: a fund list importer, backfill of earlier NAVs, charts, returns, estimates, operator login and anything personal.
+
+**Dependencies:** Modules 4 to 6. The data-source decision is AMFI, as recorded in `docs/SYSTEM_ARCHITECTURE.md` section 5.2, with rights still open (Gate A).
+
+**Operator trigger:** the module asks for it "if approved". Charvit's instruction of 2026-12-24, not to wait for approvals, was taken to cover it. It is off until a token is set.
+
+**Files:** migration `V3__official_nav.sql`, the `officialnav`, `ingestion`, `admin`, `fund`, `sourcing` and `shared` modules, `frontend/src/features/official-nav`, `FundPage`, tests, and the documents.
+
+**Commands run:** `./mvnw -B verify`, `npm run check`, `npm run e2e`, and the packaged application with the frontend on a temporary database and an invented NAV file.
+
+**Results:** 184 backend tests, 93 frontend tests and 45 browser tests passed. Details, decisions and limits are in both change logs.
+
+**Manual check without AMFI:** start both parts as in the README, open `/api/v1/funds/100001/nav` for the standard 404, and set `FUNDPULSE_ADMIN_TOKEN` to call the operator endpoint. It answers `NO_PROVIDER`, or `NOT_PERMITTED` with `FUNDPULSE_NAV_PROVIDER=AMFI`.
+
+**Credentials:** `FUNDPULSE_ADMIN_TOKEN`, optional.
+
+**Completion**
+
+- [x] Provider adapter, parsing, validation, scheme mapping and retries
+- [x] Idempotent storage with corrections, times and sources
+- [x] Operator trigger, public API and fund page
+- [x] Tests and documentation
+- [ ] Real NAVs: blocked until AMFI gives written permission and a fund list is loaded
+
+**Next module:** fund holdings, which the estimate needs. Not started.

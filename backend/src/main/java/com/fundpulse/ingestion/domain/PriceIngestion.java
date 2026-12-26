@@ -2,6 +2,7 @@ package com.fundpulse.ingestion.domain;
 
 import com.fundpulse.calendar.api.TradingCalendar;
 import com.fundpulse.calendar.api.TradingSession;
+import com.fundpulse.ingestion.api.Trigger;
 import com.fundpulse.ingestion.persistence.IngestionRuns;
 import com.fundpulse.ingestion.persistence.IngestionRuns.Outcome;
 import com.fundpulse.ingestion.persistence.IngestionRuns.Status;
@@ -79,7 +80,7 @@ public class PriceIngestion {
         if (settings.marketHoursOnly() && !isDue(now, tradeDate, provider.declaredDelay())) {
             return Result.MARKET_CLOSED;
         }
-        OptionalLong runId = runs.start(JOB, provider.code(), now, LEASE);
+        OptionalLong runId = runs.start(JOB, provider.code(), Trigger.SCHEDULE, now, LEASE);
         if (runId.isEmpty()) {
             log.info("Price ingestion is already running");
             return Result.ALREADY_RUNNING;

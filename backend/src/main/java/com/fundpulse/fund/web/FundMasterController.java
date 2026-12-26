@@ -13,10 +13,8 @@ import com.fundpulse.fund.domain.SchemeStructure;
 import com.fundpulse.fund.persistence.FundCategory;
 import com.fundpulse.fund.persistence.SchemePlan;
 import com.fundpulse.shared.api.ApiResponse;
-import com.fundpulse.shared.api.ApiResponse.Meta;
-import com.fundpulse.shared.api.ApiResponse.Source;
 import com.fundpulse.shared.api.PageInfo;
-import com.fundpulse.sourcing.api.DataProvider;
+import com.fundpulse.sourcing.api.SourceCredits;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
@@ -70,7 +68,7 @@ class FundMasterController {
         FundPage result = service.search(new FundSearch(q.isBlank() ? null : q.strip(), amc, category, plan, option,
                 status, sort, direction, page, size));
         return cached(ApiResponse.page(result.funds().stream().map(FundView::from).toList(),
-                new PageInfo(page, size, result.total()), meta(result.sources())));
+                new PageInfo(page, size, result.total()), SourceCredits.meta(result.sources())));
     }
 
     @GetMapping("/funds/{schemeCode}")
@@ -78,14 +76,14 @@ class FundMasterController {
     ResponseEntity<ApiResponse<FundView>> fund(
             @PathVariable @Pattern(regexp = "[A-Z0-9-]{1,20}", message = "must be a scheme code") String schemeCode) {
         Sourced<Fund> fund = service.fund(schemeCode);
-        return cached(ApiResponse.of(FundView.from(fund.data()), meta(fund.sources())));
+        return cached(ApiResponse.of(FundView.from(fund.data()), SourceCredits.meta(fund.sources())));
     }
 
     @GetMapping("/amcs")
     @Operation(summary = "All fund houses (AMCs) by name, with their number of schemes")
     ResponseEntity<ApiResponse<List<AmcView>>> amcs() {
         Sourced<List<AmcSummary>> amcs = service.amcs();
-        return cached(ApiResponse.of(amcs.data().stream().map(AmcView::from).toList(), meta(amcs.sources())));
+        return cached(ApiResponse.of(amcs.data().stream().map(AmcView::from).toList(), SourceCredits.meta(amcs.sources())));
     }
 
     @GetMapping("/amcs/{code}")
@@ -93,7 +91,7 @@ class FundMasterController {
     ResponseEntity<ApiResponse<AmcView>> amc(
             @PathVariable @Pattern(regexp = CODE, message = CODE_MESSAGE) String code) {
         Sourced<AmcSummary> amc = service.amc(code);
-        return cached(ApiResponse.of(AmcView.from(amc.data()), meta(amc.sources())));
+        return cached(ApiResponse.of(AmcView.from(amc.data()), SourceCredits.meta(amc.sources())));
     }
 
     @GetMapping("/fund-categories")
@@ -102,20 +100,12 @@ class FundMasterController {
     ResponseEntity<ApiResponse<List<CategoryView>>> categories() {
         Sourced<List<FundCategory>> categories = service.categories();
         return cached(ApiResponse.of(categories.data().stream().map(CategoryView::from).toList(),
-                meta(categories.sources())));
+                SourceCredits.meta(categories.sources())));
     }
 
     /** One minute, so that data disappears quickly when a source's rights end. */
     private static <T> ResponseEntity<T> cached(T body) {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(1)).cachePublic()).body(body);
-    }
-
-    private static Meta meta(List<DataProvider> sources) {
-        return new Meta(
-                sources.stream().anyMatch(DataProvider::synthetic),
-                sources.stream().map(source -> new Source(source.name(), source.attribution(),
-                        source.declaredDelay() == null ? null : source.declaredDelay().toMinutes())).toList(),
-                null);
     }
 
     record CodeAndName(String code, String name) {

@@ -61,11 +61,43 @@ AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow "personal an
 | `Plan`, `Option` | `scheme_plan.source_plan` and `source_option`, and the known kinds |
 | Line such as `Open Ended Schemes(Debt Scheme - Liquid Fund)` | `scheme.structure`, `fund_category.group_name` and `name` |
 | Line such as `Axis Mutual Fund` | `amc.name` |
-| `Net Asset Value`, `Date` | Not stored. They belong to the official NAV module |
+| `Net Asset Value`, `Date` | `official_nav`, see below |
 
 The files have no benchmark, status, launch date or AMC website. Those stay empty until another source is approved. Only part of each file was read, so other texts may occur.
 
 After written permission, an importer must be built, and the rights recorded as for NSE above with `code = 'AMFI'`.
+
+## Official NAV
+
+Checked on 2026-12-26. **No real NAV has been fetched by FundPulse.** The source is AMFI's `NAVAll.txt`, which AMFI links on its [download page](https://www.amfiindia.com/net-asset-value/nav-download). Its terms, quoted above, do not permit storing or showing it without written permission. The adapter is built and tested on invented files from a local server.
+
+| Point | Finding |
+|---|---|
+| Content | The latest NAV of each scheme code. Dates differ between rows, and some are years old |
+| Header | `Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date` |
+| Values | Up to 4 decimals were seen, with a varying number of digits. Some schemes have `0.0000`, which is rejected |
+| Dates | Such as `24-Dec-2026` |
+| History | AMFI's page offers earlier NAVs, at most 90 days at a time. It documents no address or format, so **no backfill is built**. History grows from the day ingestion starts |
+| Rate limits, publishing times, reliability | Not documented by AMFI |
+
+**Schedule:** every 30 minutes from 20:00 to 23:30 IST, then 07:30 and 10:30. It also runs on holidays, because each row has its own date and late NAVs still arrive.
+
+**What happens to a file**
+
+- It is refused as a whole when the header differs, it has no rows, or it has over 20% fewer rows than the last usable one. Earlier NAVs stay.
+- A temporary failure (no connection, 408, 429 or 5xx) is tried up to 4 times, with growing random waits. `Retry-After` is followed up to 1 minute. Other answers, including redirects, are final until the next scheduled run.
+- Unusable rows are set aside in `rejected_nav` with the reason. The other rows are stored.
+- A NAV more than 20% away from the one before it is stored and marked `large_change`. It is still shown, because it is the official value.
+
+**Switching to real NAVs**
+
+1. Get AMFI's written permission for automated download, storage, display and calculations.
+2. Load the fund list. There is no importer yet, and a NAV of an unknown scheme code is not stored.
+3. Record the rights as for NSE above, with `code = 'AMFI'`.
+4. Set `FUNDPULSE_NAV_PROVIDER=AMFI`.
+5. Compare the first day's values with AMFI's website.
+
+If AMFI's file really became much shorter, start once with `FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT=100`.
 
 ## Trading calendar
 

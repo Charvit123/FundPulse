@@ -28,6 +28,11 @@ spring:
   threads:
     virtual:
       enabled: false
+  task:
+    scheduling:
+      pool:
+        # One thread for prices and one for NAVs, so that a slow NAV source does not hold up prices.
+        size: 2
 
 server:
   port: ${FUNDPULSE_PORT:8080}
@@ -48,6 +53,22 @@ fundpulse:
     enabled: true
     interval: PT5M
     market-hours-only: true
+  official-nav:
+    # NONE or AMFI
+    provider: ${FUNDPULSE_NAV_PROVIDER:NONE}
+  official-nav-ingestion:
+    enabled: true
+    # A file with fewer rows than this share of the last one is refused. Set 100 once if the source really shrank.
+    max-row-drop-percent: ${FUNDPULSE_NAV_MAX_ROW_DROP_PERCENT:20}
+  # Used only when the NAV provider is AMFI. The address is on https://www.amfiindia.com/net-asset-value/nav-download
+  amfi-nav:
+    url: https://portal.amfiindia.com/spages/NAVAll.txt
+    timeout: PT60S
+    retry-delay: PT5S
+    max-bytes: 33554432
+  admin:
+    # Without a token every admin address is refused.
+    token: ${FUNDPULSE_ADMIN_TOKEN:}
   # Used only when the provider is NSE_SNAPSHOT15. Values are from NSE's Snapshot 15 CM document, v1.31.
   nse-snapshot:
     hosts: ${FUNDPULSE_NSE_HOSTS:snapshotsftp1.nseindia.com,snapshotsftp2.nseindia.com}

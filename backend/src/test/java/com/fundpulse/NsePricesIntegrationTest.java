@@ -101,7 +101,7 @@ class NsePricesIntegrationTest {
                 .andExpect(jsonPath("$.data[1].lastPrice").value("200.5000"))
                 .andExpect(jsonPath("$.feed.demo").value(false))
                 .andExpect(jsonPath("$.feed.pricesAsOf").value("2026-12-24T05:14:00Z"));
-        assertThat(jdbc.sql("SELECT prices_rejected FROM ingestion_run").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT records_rejected FROM ingestion_run").query(Integer.class).single()).isEqualTo(1);
     }
 
     @Test

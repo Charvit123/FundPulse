@@ -184,8 +184,8 @@ Each adapter fetches, parses and maps source fields. It does not write to the da
 
 | Data | Development and test | Real source candidate | Status |
 |---|---|---|---|
-| Schemes and NAV | Synthetic fixture | AMFI `NAVAll.txt` | Format verified. Rights open: Gate A |
-| NAV history | Synthetic fixture | AMFI [NAV history](https://www.amfiindia.com/net-asset-value/nav-history) | Automation and range limits unverified |
+| Schemes and NAV | Synthetic fixture | AMFI `NAVAll.txt` | NAV adapter built, never connected ([details](DATA_SOURCES.md)). No scheme importer. Rights open: Gate A |
+| NAV history | Synthetic fixture | AMFI [NAV history](https://www.amfiindia.com/net-asset-value/nav-history) | At most 90 days at a time. No address is documented, so not built |
 | Disclosures | Synthetic spreadsheet | AMC files; operator upload first, one parser per AMC format | Rights and formats open: Gate B |
 | Prices | Synthetic generator | NSE or BSE licence, or authorised vendor | Rights open: Gate C. Adapter for NSE's 15-minute delayed feed built, not connected ([details](DATA_SOURCES.md)) |
 | Benchmarks | Synthetic series | NSE Indices or BSE index provider | Rights open: Gate D |
@@ -235,7 +235,7 @@ flowchart LR
 | Data | Reject the batch when | Quarantine the row when |
 |---|---|---|
 | NAV | Header changed, or row count falls over 20% from the last good run | Code unknown, NAV not above zero, date invalid or in the future |
-| NAV | | One-day move above 20%: held for review unless a known event explains it |
+| NAV | | None for large moves. A move above 20% is stored and marked `large_change`. Changed on 2026-12-26: holding it would hide an official value, and every later one until someone released it |
 | Disclosure | Scheme or date cannot be identified; total weight outside 98% to 102% | ISIN invalid or not mapped. The holding is kept and labelled unmapped |
 | Prices | Batch time is older than the previous batch | Price not above zero, or move beyond the limit without a corporate action |
 
@@ -433,6 +433,8 @@ Two separate Spring Security filter chains apply these rules. Anything not expli
 - Roles: `VIEWER` reads operations data, and `OPERATOR` can also change it.
 - Production admin access is limited to a VPN or an IP allow-list.
 - Every change is written to an append-only audit log: who, what, when, before and after. Secrets are left out.
+
+**As built on 2026-12-26:** there are no operator accounts yet. The one admin address, which starts NAV ingestion, needs a long random token from the environment and is off without it. Browsers never send the token by themselves, so CSRF does not apply. `ingestion_run.started_by` records that an operator started a run, but not who. The login, roles and audit log above belong to the admin module. Until then, use the token only over HTTPS and limit `/api/v1/admin` to a VPN or IP allow-list.
 
 ### 12.3 Main threats
 

@@ -2,3 +2,5 @@
 fundpulse:
   price-ingestion:
     enabled: false
+  official-nav-ingestion:
+    enabled: false

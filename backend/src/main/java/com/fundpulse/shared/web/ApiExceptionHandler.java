@@ -1,5 +1,6 @@
 package com.fundpulse.shared.web;
 
+import com.fundpulse.shared.api.InvalidInputException;
 import com.fundpulse.shared.api.ResourceNotFoundException;
 import com.fundpulse.shared.web.Problems.FieldProblem;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +38,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> notFound(ResourceNotFoundException e, HttpServletRequest request) {
         return respond(HttpStatus.NOT_FOUND, e.getMessage(), request);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> invalidInput(InvalidInputException e, HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(Problems.invalidFields(HttpStatus.BAD_REQUEST,
+                List.of(new FieldProblem(e.getField(), e.getMessage())), request));
     }
 
     @ExceptionHandler

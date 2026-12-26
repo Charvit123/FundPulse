@@ -1,6 +1,6 @@
 # FundPulse: API
 
-Public endpoints accept `GET` only and need no account. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
+Public endpoints accept `GET` only and need no account. One [operator endpoint](#operator-endpoint) needs a token. Every other route is refused. With the backend running locally, the full contract is at `/swagger-ui.html`.
 
 - Prices are in INR, as decimal strings. Percentages are in percent, as decimal strings with 4 decimals.
 - Times are UTC instants. `tradeDate` is the date in IST.
@@ -89,6 +89,34 @@ The list has one entry per scheme. `plans` holds only the plans that fit `plan`,
 
 The same fields for the fund that the code belongs to, with all its plans. 404 when it is unknown or may not be shown.
 
+### `GET /api/v1/funds/{schemeCode}/nav`
+
+The latest official NAV of one plan. Never an estimate. 404 when the fund is unknown or may not be shown.
+
+| Field | Meaning |
+|---|---|
+| `schemeCode`, `currency` | The plan, and always `INR` |
+| `officialNav` | `null` when none was received or it may not be shown |
+| `officialNav.value` | Rupees per unit, exactly as published, as a string |
+| `officialNav.navDate` | The day the NAV applies to |
+| `officialNav.corrected` | `true` when the source changed the value after first publishing it |
+| `officialNav.sourcePublishedAt` | When the source says it last changed its file, or `null` |
+| `officialNav.receivedAt` | When FundPulse first received this value |
+| `expectedNavDate` | The latest trading day whose NAV should have arrived. A day's NAV is expected by 11:00 IST on the next day |
+| `late` | Whether the NAV is older than that. `null` when there is no NAV or the calendar does not cover the date |
+
+`late` uses one rule for all funds. Closed funds, and funds that publish later, are also reported as late.
+
+### `GET /api/v1/funds/{schemeCode}/nav/history`
+
+| Parameter | Default | Limits |
+|---|---|---|
+| `from`, `to` | no limit | Days such as `2026-12-24`, both included. `from` must not be after `to` |
+| `page` | 0 | 0 to 100000 |
+| `size` | 25 | 1 to 100 |
+
+A list of the `officialNav` objects above, newest first, with the current value of each day. Days without a published NAV are missing, never filled in.
+
 ### `GET /api/v1/amcs` and `GET /api/v1/amcs/{code}`
 
 `code`, `name`, `websiteUrl` (can be `null`) and `schemeCount`. The list is sorted by name and has no pages.
@@ -128,3 +156,26 @@ Returns the source of stock prices and their age:
 Returns `data`, `page` and `feed`. `feed` is the status object above. Each price has `symbol`, `series`, `name`, `isin`, `currency`, `lastPrice`, `previousClose`, `changePercent`, `volume`, `tradeDate`, `priceAt` and its own `status`. `isin`, `previousClose`, `changePercent` and `volume` can be `null`.
 
 A stock that did not trade on the feed's latest day is `STALE`. If a stock stops trading during the day, its status still follows the feed, so `priceAt` shows when it last traded.
+
+## Operator endpoint
+
+### `POST /api/v1/admin/official-nav-runs`
+
+Starts official NAV ingestion now, and answers when it has ended. That usually takes seconds, and up to about 9 minutes when the source does not answer. It needs the header `Authorization: Bearer <FUNDPULSE_ADMIN_TOKEN>`. Without a configured token, or with a wrong one, the answer is 403. It is not in the public API description.
+
+```
+curl -X POST -H "Authorization: Bearer $FUNDPULSE_ADMIN_TOKEN" http://localhost:8080/api/v1/admin/official-nav-runs
+```
+
+The status is 200 for every attempt, and `result` says how it went:
+
+| `result` | Meaning |
+|---|---|
+| `SUCCEEDED` | The file was stored. Single rows may still be rejected |
+| `PARTIAL` | The file was read, but none of its rows could be used |
+| `FAILED` | Nothing was stored. `message` says why |
+| `ALREADY_RUNNING` | Another run is in progress |
+| `NOT_PERMITTED` | The right to store the source's data is not recorded. Nothing was fetched |
+| `NO_PROVIDER` | `FUNDPULSE_NAV_PROVIDER` is `NONE` |
+
+`runId`, `accepted`, `rejected` and `message` give the details. `runId` is `null` when nothing was started.

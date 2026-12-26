@@ -1,4 +1,14 @@
 /** Types and checks for the fund endpoints in docs/API_DOCUMENTATION.md. */
+import {
+  list,
+  object,
+  oneOf,
+  optionalText,
+  parseOrigin,
+  parseTotal,
+  text,
+  type DataOrigin,
+} from '@/lib/parse';
 
 const PLANS = ['DIRECT', 'REGULAR'] as const;
 const OPTIONS = ['GROWTH', 'IDCW', 'BONUS'] as const;
@@ -27,13 +37,6 @@ export interface Fund {
   plans: readonly FundPlan[];
 }
 
-/** Where the data comes from. `demo` is true when any of it is invented. */
-export interface DataOrigin {
-  demo: boolean;
-  /** Credits to display. */
-  sources: readonly string[];
-}
-
 export interface FundList extends DataOrigin {
   funds: readonly Fund[];
   total: number;
@@ -47,9 +50,17 @@ export interface FilterChoice {
 
 export function parseFundList(body: unknown): FundList {
   const { data, page, meta } = object(body);
-  const total = object(page).totalElements;
-  if (typeof total !== 'number') throw new Error('totalElements is missing');
-  return { funds: list(data).map(parseFund), total, ...parseOrigin(meta) };
+  return { funds: list(data).map(parseFund), total: parseTotal(page), ...parseOrigin(meta) };
+}
+
+export interface FundDetail extends DataOrigin {
+  /** With all its plans. */
+  fund: Fund;
+}
+
+export function parseFundDetail(body: unknown): FundDetail {
+  const { data, meta } = object(body);
+  return { fund: parseFund(data), ...parseOrigin(meta) };
 }
 
 /** Fund houses and categories both have a code and a name. Only categories have a group. */
@@ -79,42 +90,4 @@ function parsePlan(item: unknown): FundPlan {
     option: oneOf(OPTIONS, option),
     optionText: optionalText(optionText),
   };
-}
-
-function parseOrigin(meta: unknown): DataOrigin {
-  const { demo, sources } = object(meta);
-  if (typeof demo !== 'boolean') throw new Error('demo is missing');
-  return {
-    demo,
-    sources: list(sources).map((source) => {
-      const { name, attribution } = object(source);
-      return optionalText(attribution) ?? `Source: ${text(name)}`;
-    }),
-  };
-}
-
-function object(value: unknown): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) throw new Error('Expected an object');
-  return value as Record<string, unknown>;
-}
-
-function list(value: unknown): unknown[] {
-  if (!Array.isArray(value)) throw new Error('Expected a list');
-  return value as unknown[];
-}
-
-function text(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('Expected text');
-  return value;
-}
-
-function optionalText(value: unknown): string | null {
-  return value === null || value === undefined ? null : text(value);
-}
-
-function oneOf<T extends string>(allowed: readonly T[], value: unknown): T | null {
-  if (value === null) return null;
-  const known = allowed.find((item) => item === value);
-  if (!known) throw new Error(`Expected one of ${allowed.join()}`);
-  return known;
 }

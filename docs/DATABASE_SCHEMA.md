@@ -12,11 +12,13 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `benchmark` | fund | Benchmark names |
 | `scheme` | fund | One fund with one portfolio: AMC, category, benchmark, structure, status, launch date |
 | `scheme_plan` | fund | One plan and option of a scheme, with its AMFI scheme code and ISINs |
+| `official_nav` | officialnav | Published NAVs, with every correction. Never estimates |
 | `security` | marketdata | Stocks as each provider names them |
 | `stock_price` | marketdata | The last price of each stock in each 5-minute interval |
 | `price_feed_state` | marketdata | How far each provider's prices reach |
 | `ingestion_run` | ingestion | Job history. A partial unique index allows one running row per job |
-| `ingested_file` | ingestion | Files already stored, so none is stored twice |
+| `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
+| `rejected_nav` | ingestion | NAV rows that could not be used, with the reason and the original row |
 
 **Growth:** at most about 75 price rows per stock per day. 2,000 stocks would add up to 150,000 rows a day. No old prices are deleted yet, because the retention limit depends on the licence.
 
@@ -53,3 +55,33 @@ erDiagram
 **Provenance.** Every row has `provider_code` and `source_as_of`, the date of the edition it was read from. `ingestion_run_id` is empty for rows that an operator entered.
 
 **Migrations.** `V2__fund_master.sql` adds these tables, allows a provider to have no delay, and adds AMFI as a provider without any rights. It adds no funds.
+
+## Official NAV
+
+`V3__official_nav.sql` adds `official_nav` and `rejected_nav`. It also renames the counters `prices_accepted` and `prices_rejected` to `records_accepted` and `records_rejected`, and adds `ingestion_run.started_by`.
+
+**`official_nav`**
+
+- `source_text` is the value exactly as published and is what the API returns. `nav` is the same number for calculations. A check keeps them equal, so nothing can be rounded or altered.
+- `nav_date` is the day the NAV applies to, `source_published_at` is when the source says it changed its file, and `received_at` is when FundPulse got the value.
+- Unique by plan, date and `revision`. When the source changes a value, a new revision becomes current and the old row stays. A partial unique index allows one current row for each plan and date, and serves both the latest NAV and the history.
+- The same number with other digits, such as `31.5` and `31.5000`, is not a correction.
+- Values need at most 12 digits before the point and 6 after it. Longer ones are rejected, not rounded.
+
+**`rejected_nav`** has one row for each scheme code and reason, with the latest example, so repeated runs do not fill it. Problems that still exist belong to the latest run:
+
+```sql
+SELECT reason, record_key, source_line FROM rejected_nav
+WHERE ingestion_run_id = (SELECT max(id) FROM ingestion_run WHERE job = 'OFFICIAL_NAV' AND files_stored = 1);
+```
+
+| Reason | Meaning |
+|---|---|
+| `MALFORMED_ROW` | Wrong number of fields, or no scheme code |
+| `INVALID_DATE`, `FUTURE_DATE` | The date cannot be read or is before 1964, or has not come yet |
+| `INVALID_VALUE`, `ZERO_VALUE` | Not a plain decimal number, such as `N.A.`, or zero |
+| `CONFLICTING_ROWS` | Different values for the same code and date in one file. None is used |
+| `UNKNOWN_SCHEME` | The scheme code is not in `scheme_plan`. The row is stored in the first run after it is added |
+| `ISIN_MISMATCH` | The code is known with other ISINs, so the NAV could belong to another plan |
+
+**Growth:** one row for each plan and day. 14,000 plans would add about 3.5 million rows a year.

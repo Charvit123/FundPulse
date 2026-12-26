@@ -1,0 +1,18 @@
+import { optionChoices, planChoices } from './explorer-search';
+import type { FundPlan } from './fund-data';
+
+export const labelOf = (
+  choices: readonly { value: string; label: string }[],
+  value: string | null,
+) => choices.find((choice) => choice.value === value?.toLowerCase())?.label;
+
+/** Uses the source's words for the option, because "Daily IDCW" and "Monthly IDCW" are different plans. */
+export function describePlan({ plan, option, optionText }: FundPlan): string {
+  return (
+    [labelOf(planChoices, plan), optionText ?? labelOf(optionChoices, option)]
+      .filter(Boolean)
+      .join(', ') || 'Plan and option not stated'
+  );
+}
+
+export const fundPath = (schemeCode: string) => `/funds/${encodeURIComponent(schemeCode)}`;

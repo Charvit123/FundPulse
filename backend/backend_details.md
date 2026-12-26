@@ -106,3 +106,41 @@ The application, database, Flyway, validation and health endpoint already existe
 - The iNAV eligibility filter and sorting by NAV date or returns need later modules.
 
 **Credentials:** none needed.
+
+### 2026-12-26: Official NAV ingestion and history (Module 7)
+
+**Functional**
+
+- Fetches AMFI's daily NAV file, checks each row, and stores official NAVs with their history and corrections. Switched off by default, and nothing is fetched until the right to store AMFI's data is recorded.
+- New public endpoints: latest NAV and NAV history of a plan. New operator endpoint to start a run. The contracts are in `docs/API_DOCUMENTATION.md`.
+- No real NAV is loaded. AMFI was not contacted by the application.
+
+**Technical**
+
+- Migration `V3__official_nav.sql`: `official_nav`, `rejected_nav`, general names for the run counters, and who started a run. See `docs/DATABASE_SCHEMA.md`.
+- `ingestion`: the `OfficialNavSource` port, the `adapter.amfi` package, the job and its schedule. `officialnav`: checks, storage and reading. `fund.api`: finds plans by scheme code. `admin`: token check and the operator endpoint, with its own security chain.
+- `DataProviders.activeNavProvider()` and `NavProviderSettings` select the source. `SourceCredits` replaces code that was private to the fund controller.
+- The scheduler has 2 threads, so a slow NAV source does not hold up prices.
+- Settings: `fundpulse.official-nav`, `official-nav-ingestion`, `amfi-nav` and `admin`.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): `./mvnw verify`, 184 of 184 passed. 79 are new: file format, HTTP failures and retries against a local server, value and date checks, duplicates, corrections, unknown schemes, shortened files, rights, lateness, API and operator access. A first run found one failure: plans were read through the JPA cache, so a scheme added in the same transaction was missed. They are now read with a direct query.
+
+The packaged application was also run on a temporary database with an invented file of about 14,000 rows. Storing all of them took 1.1 seconds, and repeating the file 0.3 seconds without adding rows. The token did not appear in the log.
+
+**Decisions**
+
+- A file is always processed again, even with the same checksum, because an unknown scheme may be known by then.
+- Large changes are marked, not held back. This differs from the first plan, see `docs/SYSTEM_ARCHITECTURE.md` section 6.
+- A bearer token instead of a login, because operator accounts belong to the admin module.
+- No backfill, because AMFI documents no address for it. The history starts with the first run.
+- No invented NAV source for local use, so nothing invented can be taken for an official NAV.
+
+**Limits and follow-up**
+
+- Needs AMFI's written permission and a fund list importer before any NAV appears.
+- The format was read from AMFI's file, but the adapter has never read a complete real one.
+- Raw files are not kept. The checksum, each published value and each rejected row are.
+- Whether a NAV is late uses one rule for all funds. There are no alerts apart from the log.
+- An operator run waits for its result. A proxy with a short timeout may cut the answer, but not the run.
+
+**Credentials:** `FUNDPULSE_ADMIN_TOKEN`, optional. `backend/.env.example` and `credentials.md` describe it. AMFI's file needs none.
