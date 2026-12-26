@@ -1,0 +1,3 @@
+# Invented values in tests. The second one writes a key that the test has just made.
+5f61ea642dfd0970a996dd980be7e101aaf9291a:backend/src/test/java/com/fundpulse/admin/domain/AdminIntegrationTest.java:generic-api-key:58
+888986f163514add96c3ba517ba5490ad9dbf580:backend/src/test/java/com/fundpulse/ingestion/adapter/nse/NseServer.java:private-key:40
