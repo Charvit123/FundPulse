@@ -448,7 +448,7 @@ Two separate Spring Security filter chains apply these rules. Anything not expli
 - Three filter chains: public addresses, people with a session, and scripts with the shared token from the environment. The token cannot sign in or record rights, and the audit log names it `token`.
 - The account is read again on every request, so a change or a disabled account takes effect at once.
 - Provider settings are shown as present or missing. The provider in use and all credentials can be changed only on the server.
-- Not in the application: the VPN or IP allow-list, which belongs to the proxy, and the 180-day storage of security logs.
+- Not in the application: the IP allow-list and the storage of security logs, which are in `deploy/` since Module 20.
 - With several instances, sessions would need shared storage (D-12). The next check and the application figures are those of one instance.
 
 ### 12.3 Main threats
@@ -534,7 +534,7 @@ FundPulse/
 ├── backend/      Maven project, backend_details.md, .env.example
 ├── frontend/     Vite project, frontend_details.md, .env.example, e2e/
 ├── docs/         the project documents from INSTRUCTIONS.md section 12
-├── deploy/       Nginx and production Compose files (added in the deployment module)
+├── deploy/       Nginx, Compose file and scripts for a server
 ├── compose.yaml
 ├── README.md, INSTRUCTIONS.md
 └── credentials.md   (ignored by Git)
@@ -565,7 +565,13 @@ flowchart LR
 
 **Proposal:** one Linux server in an Indian region, running Nginx and the application in containers, with a managed PostgreSQL service if the budget allows **[TA-7]**. This is the smallest setup that meets the targets. Its cost is brief downtime during releases and server failure, which 99.5% availability allows for.
 
-- The host, budget and domain are not chosen. Prices were not researched.
+**As built on 2026-12-26, in Module 20:** the files are in `deploy/`, and [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) describes them. Nothing is deployed.
+
+- The host, budget and domain are not chosen. Prices are in the guide.
+- Images are built on the server from a commit, without a registry.
+- Nginx gets its certificates itself, with its ACME module, so D-13's renewal tool is not needed.
+- Nginx shares only the costly answers, for 10 seconds, and never shows older ones when the application is down. This is less than sections 3 and 9.2 allow.
+- PostgreSQL runs in a container by default. A managed service needs only other settings.
 - Backups are encrypted, stored away from the server and restored in a test before launch.
 - Releases that change the schema must work with the previous application version, so an application rollback is safe.
 - Health checks cover the app and database. A provider failure lowers freshness status, but does not make the app unhealthy.

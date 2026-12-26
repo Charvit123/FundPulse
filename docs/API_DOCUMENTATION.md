@@ -30,7 +30,7 @@ Every error is an RFC 9457 body with the type `application/problem+json`:
 | `ACCESS_DENIED` | 403 | The address or method is not public |
 | `NOT_FOUND` | 404 | The address or the requested item does not exist |
 | `METHOD_NOT_ALLOWED` | 405 | Another method is needed |
-| `TOO_MANY_REQUESTS` | 429 | Too many sign-ins at the same moment. Try again |
+| `TOO_MANY_REQUESTS` | 429 | Too many requests from one address, answered by the web server with `Retry-After`. Or too many sign-ins at the same moment. The limits are in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md#web-server-rules) |
 | `SERVICE_UNAVAILABLE` | 503 | The database is not available or is restarting. Try again later |
 | `INTERNAL_ERROR` | 5xx | A fault in FundPulse. The cause is only in the server log |
 

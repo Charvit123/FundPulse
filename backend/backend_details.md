@@ -583,3 +583,20 @@ The packaged application was run on a temporary database, with accounts made by 
 **Limits and follow-up:** the open findings in `docs/TESTING_STRATEGY.md`. The Java libraries could not be checked for known vulnerabilities.
 
 **Credentials:** none needed.
+
+## 2026-12-26: Module 20, packaging for a server
+
+**Functional:** no change of behaviour.
+
+**Technical**
+
+- `backend/Dockerfile` builds the package and runs it as a user without rights, on a read-only file system. Tests are not part of the image.
+- `deploy/compose.yaml` passes the settings. `prod` and `staging` need no new Spring settings.
+- Nginx stands in front of the application: limits for each visitor, the allow-list for admin addresses, and one answer for 10 seconds for the search and the lists over several funds. It answers 429 and 503 in the format of the application.
+- No Java code, migration or dependency changed.
+
+**Checks run:** the package was built in the image and used with PostgreSQL 17 in a container and in an encrypted, separate one. The applications of Modules 17 and 18 started on the schema `V14`. The Java libraries have no known vulnerability (112 packages, Trivy and OSV). The 708 tests were not repeated, because the code is the same.
+
+**Limits:** the application still owns its tables, and one instance is assumed.
+
+**Credentials:** see `deploy/.env.example` and `credentials.md`.

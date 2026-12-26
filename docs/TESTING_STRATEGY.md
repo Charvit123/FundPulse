@@ -1,6 +1,6 @@
 # FundPulse: Testing Strategy
 
-What is tested, how to run it, what the review of Module 19 (2026-12-26) found, and what is still open. All test data is invented. **No real provider file has ever been read, and nothing here says how accurate the estimates are for real funds.**
+What is tested, how to run it, what the review of Module 19 (2026-12-26) found, and what is still open. The deployment files have their own checks, listed in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md#what-was-rehearsed). All test data is invented. **No real provider file has ever been read, and nothing here says how accurate the estimates are for real funds.**
 
 ## Levels
 
@@ -32,6 +32,8 @@ npx vitest run
 npx playwright test --trace off
 npm audit
 ```
+
+The same commands run on GitHub for each push to `main` and every Monday, together with a check for known vulnerabilities, a search for secrets and a check of the deployment files (`.github/workflows/ci.yml`).
 
 If Playwright has no browser of its own, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium. After a failure, run only the failed class again until it passes, then everything once.
 
@@ -105,16 +107,23 @@ No missing index was found. The slowest query reads the accuracy results, about 
 
 Each fix has a test. For 2 and 6, the tests were also seen to fail without the fix.
 
+### Closed in Module 20
+
+Findings 1 to 4 and 6 of the review, on 2026-12-26. They were tried on the hosted setup, not on a public server.
+
+| | Finding | Solution |
+|---|---|---|
+| 1 | No limit per visitor | Limits in Nginx, stricter for the heavy addresses. Another visitor is not affected |
+| 2 | Anyone could reach the admin sign-in | Allow-list in Nginx. Without an entry nobody gets in |
+| 3 | Java libraries not checked | 0 known vulnerabilities in 112 packages, with Trivy and with the OSV list of 7,427 Maven advisories. The second check was first seen to find an old Log4j and POI |
+| 4 | No security headers for the pages | Strict Content Security Policy and others. 241 browser tests against the hosted pages without a violation |
+| 6 | Tests run only by hand | GitHub Actions |
+
 ### Open, most important first
 
 | | Priority | Finding | What to do |
 |---|---|---|---|
-| 1 | **Before launch** | The application has no limit per visitor. A few clients can slow down everyone with the heavy addresses | Limits in Nginx, stricter for `/funds/risk-metrics`, `/funds/compare` and the search |
-| 2 | **Before launch** | Anyone who reaches the admin sign-in can lock a known account, and only two sign-ins are checked at once | VPN or IP allow-list, as planned |
-| 3 | **Before launch** | The Java libraries were not checked for known vulnerabilities, because no database of them could be reached | OWASP Dependency-Check, Trivy or Dependabot |
-| 4 | **Before launch** | Security headers of the pages, such as a Content Security Policy, are not set, because hosting adds them | Set and test them with the hosting. The pages have no inline scripts that prevent a strict policy |
 | 5 | **Before launch** | No real file of a provider has been read | Test each adapter with real files as soon as permission is given |
-| 6 | High | Tests run only when someone starts them | GitHub Actions with the commands above, and a search for secrets |
 | 7 | Medium | Prices and estimates are never deleted. Estimated growth is 7 GB a year for prices and 2.5 GB for estimates | Decide how long to keep them, which also depends on the licence |
 | 8 | Medium | The risk of 100 funds reads the whole NAV history of each | Read only the chosen period, or allow fewer funds |
 | 9 | Low | 429 at the sign-in has no `Retry-After` | Add it |
@@ -125,5 +134,5 @@ Each fix has a test. For 2 and 6, the tests were also seen to fail without the f
 
 - Firefox, Safari, real phones and real screen readers.
 - Real provider files, a real network to a provider, and real corporate actions. No source is approved.
-- Load over hours, backups and restoring them.
+- Load over hours, and a real server, domain and certificate.
 - An outside security review.

@@ -734,3 +734,49 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real provider files: blocked, permissions are needed
 
 **Next module:** Module 20, Deployment and Launch Readiness. Not started.
+
+## 2026-12-26: Module 20, Deployment and Launch Readiness
+
+**Status:** Complete. **Nothing is deployed, bought or approved, and FundPulse is not ready for a public launch.** What is missing is in `docs/LAUNCH_CHECKLIST.md`: mainly data rights, legal review, a fund list importer and tests with real data.
+
+**Goal and scope:** Everything that can be prepared for a launch without spending money: hosting files, HTTPS, limits, backups, monitoring, going back, smoke test, costs, review lists and public texts. Not included: a real server, connecting a data source, and the setup on Charvit's computer.
+
+**Dependencies:** Modules 4 to 19.
+
+**Design:** one server with Docker Compose, as proposed in Module 1. Nginx serves the pages and forwards the API. PostgreSQL in a container, or a managed service with other settings. Scripts instead of more tools, so that one person can run it.
+
+**Files:** new are `deploy/`, `backend/Dockerfile`, both `.dockerignore`, `.github/workflows/ci.yml`, `.gitleaksignore`, `frontend/src/features/reference/`, `docs/DEPLOYMENT_GUIDE.md`, `docs/LAUNCH_CHECKLIST.md` and `docs/REGULATORY_AND_COMPLIANCE.md`. Changed are the footer, routes, `lib/env.ts` and `vite.config.ts` of the frontend, `.gitignore`, tests and the other documents. No Java code and no migration changed.
+
+**Results**
+
+- Rehearsal of the hosted setup: `docs/DEPLOYMENT_GUIDE.md`, "What was rehearsed". It found and fixed four faults in the new files: the first certificate took longer than the smoke test waited, the web server looked for the application too early, a private key given by the input was swallowed by another command, and an outage answered 504 with a text that said 503.
+- Frontend: formatting, lint, types, 328 unit tests and build passed. Browser tests: 244 of 245 passed. The one failure, in `accuracy.spec.ts`, came from a test that was some milliseconds faster than the page. It is corrected and passed 60 times in a row. The other tests were not run again after that.
+- Backend: not run again, because no Java code changed since the 708 tests of Module 19.
+- Known vulnerabilities: none in the Java and JavaScript libraries. Findings in the base images are in the launch checklist.
+
+**Manual check:** `docs/DEPLOYMENT_GUIDE.md`, "First setup", on a server. Without one: `npm run dev` in `frontend`, then open `/disclaimer`, `/privacy`, `/methodology` and `/data-sources`.
+
+**Decisions**
+
+- Certificates by Nginx itself, and no separate tool.
+- Logs for one year, because of the DPDP Rules and CERT-In, until a lawyer says otherwise.
+- Automatic return to the version before when a release fails, but never an automatic change of the database.
+- The public texts say that FundPulse claims no registration. They are drafts for the legal review.
+- No separate database user for the application, because it also runs the migrations. This stays a known limitation.
+
+**Credentials:** new placeholders in `deploy/.env.example` and `credentials.md`.
+
+**Completion**
+
+- [x] Frontend, backend and PostgreSQL hosting, backups, Redis decision
+- [x] Configuration, secrets, domain, HTTPS and migrations
+- [x] Logs, monitoring, health checks, alerts and provider outages
+- [x] Cost estimates from list prices
+- [x] Recovery and going back
+- [x] Review of data licences and attribution, and list for the legal review
+- [x] Public disclaimers and smoke tests
+- [x] Deployment guide, launch checklist, known limitations
+- [ ] Real server, domain, certificate, storage and alerts: need Charvit's choice and approval
+- [ ] Data rights and legal review: need other people
+
+**Next module:** none is named. Charvit asked for the setup on the own computer next.

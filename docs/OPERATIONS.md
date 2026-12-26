@@ -1,5 +1,7 @@
 # FundPulse: Operations
 
+Server, releases, backups, monitoring and logs are in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md). This page is about accounts, jobs and data.
+
 How to set up, watch and repair FundPulse. The admin pages at `/admin` are the normal way. The commands on this page do the same for scripts, and what the pages do not offer. All addresses are in [API_DOCUMENTATION.md](API_DOCUMENTATION.md#operator-endpoints).
 
 ## Admin accounts
@@ -52,7 +54,7 @@ There is no sign-up, no reset page and no first password. Accounts are made only
    It says `The account NAME is ready`. A mistake is named by its variable, never with the value.
 4. Open `/admin` and sign in.
 
-**In production,** also limit `/admin` and `/api/v1/admin` to a VPN or an IP allow-list at the proxy, and use HTTPS only. The limit is needed for another reason too: anyone who can reach the sign-in and knows a username can lock that account again and again. The admin pages and the API must be on the same address, because the cookie is not sent to another one.
+**On a server set up with [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md),** step 3 is `deploy/admin-account.sh save NAME OPERATOR`, and `deploy/admin-account.sh disable NAME` closes an account. `/admin` and `/api/v1/admin` open only from the addresses in `FUNDPULSE_ADMIN_ALLOW`. The allow-list is needed for another reason too: anyone who can reach the sign-in and knows a username can lock that account again and again. The admin pages and the API must be on the same address, because the cookie is not sent to another one.
 
 ### How a session behaves
 
