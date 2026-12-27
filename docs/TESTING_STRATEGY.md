@@ -37,6 +37,8 @@ The same commands run on GitHub for each push to `main` and every Monday, togeth
 
 The order of the backend tests differs between computers, so a test must not rely on what another one left. To check this: `./mvnw test -Dsurefire.runOrder=random -Djunit.jupiter.testmethod.order.default='org.junit.jupiter.api.MethodOrderer$Random'`.
 
+On 2026-12-27 the backend tests ran on Windows for the first time, in another order again. `NsePricesIntegrationTest` left rows behind that two tests of `OfficialNavIntegrationTest` counted. It now cleans up after each test, and all 709 passed. The tests run in UTC like the application, set by `argLine` in `backend/pom.xml`.
+
 If Playwright has no browser of its own, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium. After a failure, run only the failed class again until it passes, then everything once.
 
 ## Where each area is covered

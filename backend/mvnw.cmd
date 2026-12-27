@@ -27,6 +27,11 @@
 @REM   MVNW_VERBOSE - true: enable verbose log; others: silence the output
 @REM ----------------------------------------------------------------------------
 
+@REM Added for FundPulse, keep it when the wrapper is upgraded. Java has its own list of trusted certificates. A virus
+@REM scanner that reads HTTPS, such as Avast, is only in the list of Windows, and every download would fail. Certificates
+@REM are still checked. Your own MAVEN_OPTS replaces this.
+@IF NOT DEFINED MAVEN_OPTS SET "MAVEN_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT"
+
 @IF "%__MVNW_ARG0_NAME__%"=="" (SET __MVNW_ARG0_NAME__=%~nx0)
 @SET __MVNW_CMD__=
 @SET __MVNW_ERROR__=

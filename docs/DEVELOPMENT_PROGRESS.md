@@ -781,6 +781,22 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 
 **Next module:** none is named. Charvit asked for the setup on the own computer next.
 
+## 2026-12-27: Setup on Charvit's computer
+
+**Status:** the database, backend and website run in `C:\dev\FundPulse`. The admin account is made by Charvit, who types the password there.
+
+**Goal and scope:** run FundPulse on Windows and correct what stopped the README commands. No new feature, API or migration.
+
+**Files changed:** `backend/mvnw.cmd`, `backend/pom.xml`, `FundPulseApplication.java`, `NsePricesIntegrationTest.java`, the new `TimeZoneTest.java`, `README.md`, `docs/TESTING_STRATEGY.md` and `backend/backend_details.md`, which has the details and decisions.
+
+**Commands run:** `docker compose up -d --wait`, `npm ci`, `npm run dev`, `.\mvnw.cmd test` and `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`.
+
+**Results:** all 709 backend tests passed after one correction in a test class. The frontend tests were not run, because nothing there changed. The dashboard and the admin sign-in page opened.
+
+**Known issue:** Docker Desktop did not start because of socket files left from March. Its folder `run` was renamed, which is outside this repository.
+
+**Credentials:** none needed.
+
 ## 2026-12-27: Data that needs no written permission
 
 **Goal:** find sources that FundPulse may use without asking for written permission, and connect those that qualify.

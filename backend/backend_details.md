@@ -601,6 +601,25 @@ The packaged application was run on a temporary database, with accounts made by 
 
 **Credentials:** see `deploy/.env.example` and `credentials.md`.
 
+## 2026-12-27: Start on Windows in India
+
+**Functional:** the backend starts on Charvit's Windows computer with the commands of the README. Before, Maven could not download anything behind Avast, and PostgreSQL refused every connection. No API or page changed.
+
+**Technical**
+
+- `mvnw.cmd` sets `MAVEN_OPTS` to the certificates that Windows trusts, unless it is set already. Certificates are still checked. The line must be kept when the wrapper is upgraded.
+- `FundPulseApplication` works in UTC. The driver sends the zone of the computer to PostgreSQL, and Windows in India calls it `Asia/Calcutta`, which the image `postgres:17` does not know. Market times already named their zone, `Asia/Kolkata`.
+- `pom.xml` runs the tests in UTC too. `-DargLine` still replaces it.
+- `NsePricesIntegrationTest` cleans up after each test.
+
+**Contract changes:** none. The local log now shows UTC.
+
+**Tests run** (Windows 11, Java 21, Testcontainers with PostgreSQL 17): the first full run had 1 failure and 1 error in 709 tests, both from the rows that `NsePricesIntegrationTest` left. After the correction all 709 passed. `TimeZoneTest` is new. By hand: `mvnw.cmd validate` with an empty download folder worked, and failed without the setting. The backend started with the README command.
+
+**Decisions:** UTC and not `Asia/Kolkata`, so that every computer behaves like the server. The certificate setting is in `mvnw.cmd`, because `.mvn/jvm.config` would also apply to Linux, where it does not exist.
+
+**Credentials:** none needed.
+
 ## 2026-12-27: Fund list, NAVs and portfolios from BharatStock, for the own computer
 
 **Functional**

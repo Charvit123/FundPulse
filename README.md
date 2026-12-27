@@ -22,6 +22,8 @@ cd backend
 
 Then open http://localhost:8080/swagger-ui.html, http://localhost:8080/api/v1/market-data/prices, http://localhost:8080/api/v1/funds or http://localhost:8080/actuator/health.
 
+On Windows, `mvnw.cmd` makes Maven use the certificates that Windows trusts. A virus scanner that reads HTTPS, such as Avast, would block the downloads otherwise. An own `MAVEN_OPTS` replaces that setting. The backend works and writes its log in UTC on every computer. Start it from a normal terminal window.
+
 | Profile | Purpose |
 |---|---|
 | `local` | Development, with simulated prices at any time of day |
