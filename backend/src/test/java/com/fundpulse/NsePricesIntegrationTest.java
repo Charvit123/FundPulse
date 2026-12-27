@@ -69,13 +69,19 @@ class NsePricesIntegrationTest {
     @BeforeEach
     void reset() {
         clock.set("2026-12-24T05:30:20Z");
-        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state CASCADE").update();
+        clean();
         rights(true, true);
     }
 
     @AfterEach
-    void withdrawRights() {
+    void end() {
         rights(false, false);
+        clean();
+    }
+
+    /** Other test classes use the same database, and their order differs between computers. */
+    private void clean() {
+        jdbc.sql("TRUNCATE stock_price, ingested_file, ingestion_run, security, price_feed_state CASCADE").update();
     }
 
     @Test
