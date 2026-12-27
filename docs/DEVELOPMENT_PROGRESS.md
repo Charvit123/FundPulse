@@ -780,3 +780,31 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Data rights and legal review: need other people
 
 **Next module:** none is named. Charvit asked for the setup on the own computer next.
+
+## 2026-12-27: Data that needs no written permission
+
+**Goal:** find sources that FundPulse may use without asking for written permission, and connect those that qualify.
+
+**Scope:** the rules on prices delayed by 15 minutes, a comparison of free sources, and BharatStock's free plan for the fund list, NAVs and portfolios. **Not included:** stock prices, public display, paid plans, and Upstox, which is on hold.
+
+**Finding:** prices delayed by 15 minutes are not free of permission. NSE and BSE sell them. Private use on the own computer is different, and some services allow it. Sources are in `docs/DATA_SOURCES.md`.
+
+**Dependencies:** Modules 6, 7, 9, 10 and 18.
+
+**Design, files and decisions:** see the entries of this day in `backend/backend_details.md` and `frontend/frontend_details.md`.
+
+**Commands:** `./mvnw verify` in `backend`, `npm run check` and `npm run e2e -- admin` in `frontend`.
+
+**Results:** 732 backend tests, 329 frontend unit tests and 43 browser tests of the admin pages passed.
+
+**Manual check:** the steps in `docs/DATA_SOURCES.md`, "BharatStock on your own computer". They need a free key.
+
+**Completion**
+
+- [x] Rules checked against the exchanges, SEBI and the providers' terms
+- [x] Fund list, NAVs and portfolios, for private use only
+- [x] Servers refuse the source
+- [ ] First real request: blocked until Charvit has a key
+- [ ] Real stock prices, and with them the estimate: no source is approved. The estimate also needs corporate actions and an approved category
+
+**Next module:** none is named.

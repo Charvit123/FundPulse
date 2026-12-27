@@ -1,15 +1,63 @@
 # FundPulse: Data Sources
 
-Checked on 2026-12-24. This is not legal advice.
+Checked on 2026-12-24, and again on 2026-12-27 where a section says so. This is not legal advice.
+
+## Is there data that needs no permission?
+
+Checked on 2026-12-27. **Prices delayed by 15 minutes are not free of permission.** No rule was found that says so, and both exchanges sell exactly this data:
+
+| Source | What it says |
+|---|---|
+| NSE | Its [price list](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) for data delayed by 15 minutes starts at ₹1,20,000. Its [data policy](https://www.nseindia.in/static/market-data/nse-data-policy) counts delayed, end-of-day and historical data as market data. Its [policy for non-display use](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Non_Display_Policy.pdf) covers automated calculations and derived data. None of them mentions estimates of a NAV |
+| BSE | Its [price sheet of October 2024](https://mock.bseindia.com/downloads1/Information_Products_Pricing_Sheet.pdf) asks ₹75,000 for delayed equity prices on an open website or app |
+| SEBI | The 2024 circular restricts sharing real-time prices. The [2026 circular](https://www.jainam.in/wp-content/uploads/2026/05/Usage-of-price-data-for-educational-purposes.pdf) sets a 30-day lag for education. Neither says that prices delayed by 15 minutes need no licence |
+
+A site with a licence may often show delayed prices without charging its visitors. That may be where the idea comes from, but this is a guess.
+
+**Own use is different from a public site.** Some services allow use on your own computer without a further licence:
+
+| Service | On your own computer | On a public site | In FundPulse |
+|---|---|---|---|
+| [BharatStock](https://bharatstockapi.com/terms), free plan: fund list, NAVs, portfolios, end-of-day prices | Yes: "personal, evaluation, internal, or non-commercial use" | No. Paid plans, from ₹500 a month, allow showing fund data with attribution. Exchange prices still need the exchange's licence | **Fund list, NAVs and portfolios are connected**, see below |
+| [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy/): prices during the day | Yes, with an own Upstox account | No, also not for free | Not built. The project rules exclude broker integrations |
+| AMFI's files, and services or repositories that pass them on, such as mfapi.in | AMFI: personal, non-commercial use, and no significant part may be stored | Only with written permission | Not used without permission |
+| Alpha Vantage, Twelve Data, Finnhub, Marketstack (free plans), Yahoo | Personal use | No | Not used. Their terms rule out the public site |
+| indianapi.in | Its terms allow any purpose, but do not say where the data comes from or what the exchanges allow | Unclear | Not relied on |
+
+## BharatStock on your own computer
+
+Built on 2026-12-27 from its [reference](https://bharatstockapi.com/reference). **It has only been tested on invented data from a local server. No real request has been made**, because that needs a key.
+
+**Switching it on** (PowerShell, in the window that starts the backend):
+
+1. Create a free key at https://bharatstockapi.com. Do not share it or save it in the repository.
+2. Set `$env:FUNDPULSE_FUND_DATA_PROVIDER = "BHARATSTOCK"` and `$env:FUNDPULSE_BHARATSTOCK_API_KEY = "..."`.
+3. Optional: `$env:FUNDPULSE_FUND_DATA_FUNDS` with at most 10 exact fund names, separated by commas. Without it, five large funds are followed.
+4. Start the backend. The first run begins after about 20 seconds. Its result is under Jobs on the admin pages and in the log.
+5. Compare the first NAVs and portfolios with the fund house's website.
+
+| Point | How it works |
+|---|---|
+| Limit | 40 requests a day for a key, counted from 05:30 IST. When it is reached, the run ends and a later one goes on. A run asks only for what should exist by now and is not stored, so a restart costs nothing extra |
+| Schedule | Soon after each start, then every 6 hours |
+| Fund list | Name, fund house, category, scheme codes, ISINs. Read again after 30 days. Only Growth plans are followed, because each plan costs one request a day |
+| NAVs | What the free plan includes, about one year. Later runs read the last 10 days again to notice corrections. The API sends numbers, so zeros at the end of a published NAV are lost: 31.4500 arrives as 31.45 |
+| Portfolios | The latest month, from the 11th of the next month. The API gives the first day of the month, and FundPulse stores the last day, on which the portfolio was held. The answers are kept as received |
+| Attribution | "Data via BharatStock API", shown beside the data |
+| Servers | `staging` and `prod` refuse to start with this source. If its data is copied there, it stays hidden. `private_use_only` in `data_provider` records this |
+
+**Not connected:** its end-of-day prices. They do not move during the day, so they cannot give an estimate during the day, and corporate actions cost one request for each stock.
+
+**Before any public use:** a paid plan is not enough by itself to be sure. BharatStock gives no warranty that the rights of the original owners are cleared. Its website says that NAVs come from the fund houses, while the description of its Python package says that they are AMFI's. Ask for this in writing.
 
 ## Stock prices
 
-**No price provider has been chosen or paid for**, as of 2026-12-26. NSE's delayed feed is the candidate that the code supports, because Charvit asked for NSE prices and accepts a delay. FundPulse runs on simulated prices until then.
+**No price provider has been chosen or paid for**, as of 2026-12-27. NSE's delayed feed is the candidate that the code supports, because Charvit asked for NSE prices and accepts a delay. FundPulse runs on simulated prices until then.
 
 | Source | Age of the prices | May FundPulse use it automatically? | Status |
 |---|---|---|---|
 | NSE website, including its quote pages and downloads | Varies | **No.** NSE's [terms of use](https://www.nseindia.in/static/nse-terms-of-use), clause 9, prohibit "any systematic or automated data collection activities (including scraping, data mining, data extraction and data harvesting)". Clause 8 restricts copying and storing without written permission | Not used |
-| NSE snapshot, delayed 15 minutes ([format v1.31](https://nsearchives.nseindia.com//web/mediaattachment/2026-08/Snapshot_15_CM_v1.31.pdf)) | At least 15 minutes, a file every minute | Yes, with a subscription. List price [₹1,20,000 a year](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) before tax | Adapter built, never connected to NSE |
+| NSE snapshot, delayed 15 minutes ([format v1.31](https://nsearchives.nseindia.com//web/mediaattachment/2026-08/Snapshot_15_CM_v1.31.pdf)) | At least 15 minutes, a file every minute | Yes, with a subscription. List price [₹1,20,000](https://nsearchives.nseindia.com//web/mediaattachment/2026-04/Download_1_min_Snapshot_15_minute_delayed_Tariff.pdf) before tax. The document does not say for which period, probably a year | Adapter built, never connected to NSE |
 | NSE 5-minute and real-time snapshots | Up to 5 minutes, or real time | Yes, with a costlier subscription | Not built. [Similar files](https://nsearchives.nseindia.com//web/mediaattachment/2026-07/Snapshot_MDR_RT_CM_v1.33.pdf) on the same servers |
 | Simulated prices | Behaves like a 15-minute delay | Yes. Companies and prices are invented | Default for local development. Refused in production |
 
@@ -71,7 +119,7 @@ NSE's price files identify stocks by a number, symbol and series. Fund holdings 
 
 ## Funds, AMCs and categories
 
-Checked on 2026-12-26. **No fund list is loaded**, because no source gives the right to show one yet.
+Checked on 2026-12-26. **A public site has no fund list**, because no source gives the right to show one yet. On your own computer, BharatStock can fill it, see above.
 
 AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow "personal and non-commercial use only", say "You shall not store electronically any significant portion of any part of the Site", and accept other use only when "agreed otherwise in writing". So AMFI is recorded as a provider without rights, and nothing from it can be shown.
 
@@ -94,7 +142,7 @@ After written permission, an importer must be built, and the rights recorded as 
 
 ## Official NAV
 
-Checked on 2026-12-26. **No real NAV has been fetched by FundPulse.** The source is AMFI's `NAVAll.txt`, which AMFI links on its [download page](https://www.amfiindia.com/net-asset-value/nav-download). Its terms, quoted above, do not permit storing or showing it without written permission. The adapter is built and tested on invented files from a local server.
+Checked on 2026-12-26. **No real NAV has been fetched by FundPulse.** For a public site, the source is AMFI's `NAVAll.txt`, which AMFI links on its [download page](https://www.amfiindia.com/net-asset-value/nav-download). Its terms, quoted above, do not permit storing or showing it without written permission. The adapter is built and tested on invented files from a local server.
 
 | Point | Finding |
 |---|---|
@@ -126,7 +174,7 @@ If AMFI's file really became much shorter, start once with `FUNDPULSE_NAV_MAX_RO
 
 ## Portfolio disclosures
 
-Checked on 2026-12-26. **No fund house is covered, and no real portfolio file has been downloaded, read or stored.** No fund house had been approved before this module, and none of the four whose terms were read allows this use without written permission.
+Checked on 2026-12-26. **No fund house is covered on a public site, and no real portfolio file has been downloaded, read or stored.** No fund house had been approved before this module, and none of the four whose terms were read allows this use without written permission.
 
 | Fund house | What its terms say |
 |---|---|

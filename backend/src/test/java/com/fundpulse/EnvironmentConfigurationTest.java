@@ -25,6 +25,7 @@ class EnvironmentConfigurationTest {
                     assertThat(environment.getProperty("fundpulse.market-data.provider")).isEqualTo(provider);
                     // Real NAVs and admin access must be switched on deliberately in every environment.
                     assertThat(environment.getProperty("fundpulse.official-nav.provider")).isEqualTo("NONE");
+                    assertThat(environment.getProperty("fundpulse.fund-data.provider")).isEqualTo("NONE");
                     assertThat(environment.getProperty("fundpulse.admin.token")).isEmpty();
                     assertThat(environment.getProperty("springdoc.api-docs.enabled", Boolean.class, true))
                             .isEqualTo(apiDocs);

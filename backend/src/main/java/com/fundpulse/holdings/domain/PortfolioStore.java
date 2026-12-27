@@ -28,6 +28,12 @@ class PortfolioStore implements HoldingsWriter {
 
     @Override
     @Transactional
+    public Optional<Source> connect(String providerCode, long amcId, String fileFormat) {
+        return repository.connect(new Source(providerCode, amcId, fileFormat));
+    }
+
+    @Override
+    @Transactional
     public Result save(Batch batch) {
         PortfolioChecks.Checked checked = PortfolioChecks.check(batch.portfolios(),
                 plans.schemeNames(batch.source().amcId()), MarketTime.dateOf(batch.receivedAt()));

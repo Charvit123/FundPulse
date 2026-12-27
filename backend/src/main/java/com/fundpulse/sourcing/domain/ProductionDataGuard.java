@@ -1,5 +1,6 @@
 package com.fundpulse.sourcing.domain;
 
+import com.fundpulse.sourcing.api.FundDataProviderSettings;
 import com.fundpulse.sourcing.api.PriceProviderSettings;
 import com.fundpulse.sourcing.api.PriceProviderSettings.Provider;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
@@ -9,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-/** Stops a production start with invented prices before anything connects to the database. */
+/** Stops a start with data that must not be used there, before anything connects to the database. */
 @Configuration
 class ProductionDataGuard {
 
@@ -23,6 +24,21 @@ class ProductionDataGuard {
             if (synthetic && environment.acceptsProfiles(Profiles.of("prod"))) {
                 throw new IllegalStateException(
                         "Synthetic prices must not be used in production. Set FUNDPULSE_PRICE_PROVIDER.");
+            }
+        };
+    }
+
+    /** Staging is included, because other people can reach it. */
+    @Bean
+    static BeanFactoryPostProcessor refusePrivateDataOnServers(Environment environment) {
+        return beans -> {
+            boolean privateUse = Binder.get(environment)
+                    .bind("fundpulse.fund-data", FundDataProviderSettings.class)
+                    .map(settings -> settings.provider() == FundDataProviderSettings.Provider.BHARATSTOCK)
+                    .orElse(false);
+            if (privateUse && environment.acceptsProfiles(Profiles.of("hosted"))) {
+                throw new IllegalStateException("BharatStock's free plan is for private use only and must not be used "
+                        + "on a server. Unset FUNDPULSE_FUND_DATA_PROVIDER.");
             }
         };
     }

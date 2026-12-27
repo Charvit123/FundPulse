@@ -91,7 +91,7 @@ Changes made directly with SQL on this page are not in the audit log.
 
 - **Starting a job twice is safe.** Only one run of a job is active, over all instances. Stored data is not added again. A run that lasts longer than 8 seconds goes on in the background, and the page follows it.
 - **Reading a portfolio file again** is for a cause that is now repaired, such as a missing fund name. It is refused when a later file has already replaced a portfolio of that file, because an old file must not replace a newer one.
-- **Changing the source** is not possible on the page. Set `FUNDPULSE_PRICE_PROVIDER` or `FUNDPULSE_NAV_PROVIDER` and restart. The page only says whether a credential is there, never its value.
+- **Changing the source** is not possible on the page. Set `FUNDPULSE_PRICE_PROVIDER`, `FUNDPULSE_NAV_PROVIDER` or `FUNDPULSE_FUND_DATA_PROVIDER` and restart. The page only says whether a credential is there, never its value.
 - **Next check and the figures under Application** belong to the one server that answers, and start again when it restarts.
 - **Estimates from closing prices** keep no list of runs. The audit log has the outcome when an operator started them.
 - The `ISIN` list and portfolio files are uploaded with the commands below. There is no upload page.
@@ -115,6 +115,7 @@ Unless written in full, every address below starts with `/api/v1/admin/stock-pri
 |---|---|---|
 | `STOCK_PRICES` | Every 5 minutes in market hours, plus the provider's delay and 30 minutes | Reads every price file of the day that is not stored yet |
 | `DAILY_STOCK_PRICES` | 17:15, 19:15, 21:15 and 07:45 IST | Reads the end-of-day prices of the last 7 trading days that are not stored yet |
+| `FUND_DATA` | About 20 seconds after each start, then every 6 hours. Only on your own computer | Reads the fund list, NAVs and portfolios that should exist by now and are not stored. See [DATA_SOURCES.md](DATA_SOURCES.md#bharatstock-on-your-own-computer) |
 | Estimates from official closes | 17:45, 19:45, 21:45 and 08:15 IST | For the accuracy check, after the end-of-day prices. Never after the next session has opened |
 | Comparison with official NAVs | Every 30 minutes from 20:15 to 23:45, 08:45 and 11:05 IST | Looks at the last 10 trading days |
 

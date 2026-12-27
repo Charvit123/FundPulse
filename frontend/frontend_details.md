@@ -530,3 +530,17 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 **Limits and follow-up:** the texts are drafts until a lawyer has read them. `src/features/reference/MethodologyPage.tsx` must follow each new version of a method. Fund Holdings in the menu is still not built.
 
 **Credentials:** none. Both new settings are public.
+
+## 2026-12-27: Job for fund data on the admin pages
+
+**Functional:** Jobs shows "Fund list, NAVs and portfolios", which operators can start. The list of runs can be filtered by it. The public pages did not change: they show the new data and its attribution as they do for any source.
+
+**Technical:** `describe-operations.ts`, `RunList.tsx`, the fixtures and one new test. No new dependency.
+
+**API contract:** `GET /admin/jobs`, `GET /admin/runs` and `POST /admin/jobs/{job}/runs` know the job `FUND_DATA`.
+
+**Responsive and accessibility:** no new component.
+
+**Checks run:** formatting, lint, types, build and 329 unit tests passed. The 43 browser tests of the admin pages passed. The other browser tests were not run locally, because no public page changed.
+
+**Credentials:** none in the frontend.

@@ -49,11 +49,26 @@ public class HoldingsRepository {
     }
 
     public Optional<Source> source(String provider) {
-        return jdbc.sql("SELECT provider_code, amc_id, file_format FROM disclosure_source WHERE provider_code = :code")
+        List<Source> found = jdbc
+                .sql("SELECT provider_code, amc_id, file_format FROM disclosure_source WHERE provider_code = :code")
                 .param("code", provider)
                 .query((rs, row) -> new Source(
                         rs.getString("provider_code"), rs.getLong("amc_id"), rs.getString("file_format")))
-                .optional();
+                .list();
+        return found.size() == 1 ? Optional.of(found.getFirst()) : Optional.empty();
+    }
+
+    /** Empty when the fund house has another provider, which stays. */
+    public Optional<Source> connect(Source source) {
+        jdbc.sql("""
+                        INSERT INTO disclosure_source (provider_code, amc_id, file_format)
+                        VALUES (:provider, :amc, :format) ON CONFLICT (amc_id) DO NOTHING
+                        """)
+                .param("provider", source.providerCode())
+                .param("amc", source.amcId())
+                .param("format", source.fileFormat())
+                .update();
+        return sourceOfAmc(source.amcId()).filter(source.providerCode()::equals).map(provider -> source);
     }
 
     /** The provider of a fund house's portfolios, or empty when the fund house is not covered. */

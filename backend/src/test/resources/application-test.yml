@@ -10,6 +10,8 @@ fundpulse:
     enabled: false
   official-nav-ingestion:
     enabled: false
+  fund-data-ingestion:
+    enabled: false
   indicative-nav:
     enabled: false
   reconciliation:

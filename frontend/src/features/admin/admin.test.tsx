@@ -166,6 +166,19 @@ describe('jobs', () => {
     await waitFor(() => expect(calls().filter(({ name }) => name === 'GET /jobs')).toHaveLength(2));
   });
 
+  it('name the job for fund data and explain why it did not start', async () => {
+    const message = 'Everything that should be there by now is stored.';
+    stubAdmin(operator, {
+      'POST /jobs/FUND_DATA/runs': () =>
+        jsonResponse({ result: 'NOTHING_TO_DO', runId: null, message }),
+    });
+    renderApp('/admin/jobs');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Run now: Fund list, NAVs and portfolios' }),
+    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
   it('take days, and show which one the server refused', async () => {
     const { sent } = stubAdmin(operator, {
       'POST /jobs/DAILY_STOCK_PRICES/runs': () =>

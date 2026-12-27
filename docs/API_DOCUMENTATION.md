@@ -642,7 +642,7 @@ They are not in the public API description. Every address under `/api/v1/admin` 
 | `GET /overview` | `problems` as `area` and `code`, and the state of `prices`, `navs`, `portfolios` and `estimates` |
 | `GET /metrics` | Requests, memory, database and the runs of the last 24 hours |
 | `GET /jobs` | Every job with its schedule, pause, last run and last success. `inputs` names the days it accepts |
-| `POST /jobs/{job}/runs` | Starts a job. JSON with `tradeDate`, `from` or `to`, all optional |
+| `POST /jobs/{job}/runs` | Starts a job, such as `FUND_DATA`. JSON with `tradeDate`, `from` or `to`, all optional |
 | `PUT /jobs/{job}/schedule` | JSON with `paused`, and `reason` for a pause. Both price jobs are paused together |
 | `GET /runs` | Runs of all jobs, newest first. `job`, `status`, `page` (0 to 100) and `size` (1 to 100) |
 | `GET /rejected-data` | `kind` is `STOCK_PRICES`, `OFFICIAL_NAV` or `PORTFOLIO_DISCLOSURE`. With `page` and `size` |

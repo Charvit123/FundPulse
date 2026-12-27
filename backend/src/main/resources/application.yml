@@ -36,9 +36,9 @@ spring:
   task:
     scheduling:
       pool:
-        # One thread each for prices, end-of-day prices, NAVs, estimates, estimates from closes and reconciliation, so
-        # that a slow job does not hold up the others.
-        size: 6
+        # One thread each for prices, end-of-day prices, NAVs, fund data, estimates, estimates from closes and
+        # reconciliation, so that a slow job does not hold up the others.
+        size: 7
 
 server:
   port: ${FUNDPULSE_PORT:8080}
@@ -105,6 +105,18 @@ fundpulse:
     timeout: PT60S
     retry-delay: PT5S
     max-bytes: 33554432
+  fund-data:
+    # NONE or BHARATSTOCK. One source for fund details, NAVs and portfolios. Refused in staging and prod.
+    provider: ${FUNDPULSE_FUND_DATA_PROVIDER:NONE}
+  fund-data-ingestion:
+    enabled: true
+    # At most 10 exact fund names, separated by commas
+    funds: ${FUNDPULSE_FUND_DATA_FUNDS:Axis Flexi Cap Fund,ICICI Prudential Large Cap Fund,Parag Parikh Flexi Cap Fund,HDFC Flexi Cap Fund,SBI Small Cap Fund}
+  # Used only when the fund data provider is BHARATSTOCK. A key is free at https://bharatstockapi.com
+  bharatstock:
+    url: https://bharatstockapi.com
+    api-key: ${FUNDPULSE_BHARATSTOCK_API_KEY:}
+    timeout: PT30S
   admin:
     # Optional, for scripts. People sign in with an account. Empty switches this way in off.
     token: ${FUNDPULSE_ADMIN_TOKEN:}

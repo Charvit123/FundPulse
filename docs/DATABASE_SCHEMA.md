@@ -4,7 +4,7 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 
 | Table | Module | Holds |
 |---|---|---|
-| `data_provider` | sourcing | Each source, its delay and confirmed usage rights. A real source cannot have a right without evidence, a reviewer and a date |
+| `data_provider` | sourcing | Each source, its delay and confirmed usage rights. A real source cannot have a right without evidence, a reviewer and a date. `private_use_only` marks rights that hold only on your own computer. `staging` and `prod` ignore them |
 | `market_timetable` | calendar | Session times in IST, by the date they start to apply |
 | `market_calendar_exception` | calendar | Holidays and special sessions |
 | `market_calendar_year` | calendar | Years whose holidays are complete, with the source |
@@ -37,7 +37,7 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `ingested_file` | ingestion | Files already stored, so no price file is stored twice. NAV files are recorded with their checksum |
 | `portfolio_disclosure` | holdings | What a scheme said it held on one day, with every revision |
 | `portfolio_holding` | holdings | Each line of a disclosed portfolio |
-| `disclosure_source` | holdings | Fund houses whose files can be read, and the file format of each. Empty |
+| `disclosure_source` | holdings | The source of each fund house's portfolios, and their format. One source can cover several fund houses. Empty until one is connected |
 | `disclosure_file` | ingestion | Uploaded portfolio files, exactly as received |
 | `disclosure_issue` | ingestion | Problems found in each portfolio file |
 | `rejected_price` | ingestion | Stock prices that could not be used, with the reason |

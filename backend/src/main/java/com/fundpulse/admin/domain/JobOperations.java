@@ -4,6 +4,7 @@ import com.fundpulse.admin.domain.AdminJob.Start;
 import com.fundpulse.admin.domain.AuditLog.Action;
 import com.fundpulse.admin.domain.AuditLog.Outcome;
 import com.fundpulse.inav.api.EstimateOperations;
+import com.fundpulse.ingestion.api.FundDataJob;
 import com.fundpulse.ingestion.api.OfficialNavControl;
 import com.fundpulse.ingestion.api.OfficialNavJob;
 import com.fundpulse.ingestion.api.PortfolioUpload;
@@ -45,6 +46,7 @@ public class JobOperations {
     private final StockPriceControl priceControl;
     private final OfficialNavJob navs;
     private final OfficialNavControl navControl;
+    private final FundDataJob fundData;
     private final EstimateOperations estimates;
     private final ReconciliationJob reconciliation;
     private final PortfolioUpload portfolios;
@@ -53,12 +55,13 @@ public class JobOperations {
             new SynchronousQueue<>(), Thread.ofPlatform().name("operator-run-", 1).factory());
 
     JobOperations(StockPriceJobs prices, StockPriceControl priceControl, OfficialNavJob navs,
-            OfficialNavControl navControl, EstimateOperations estimates, ReconciliationJob reconciliation,
-            PortfolioUpload portfolios, AuditLog audit) {
+            OfficialNavControl navControl, FundDataJob fundData, EstimateOperations estimates,
+            ReconciliationJob reconciliation, PortfolioUpload portfolios, AuditLog audit) {
         this.prices = prices;
         this.priceControl = priceControl;
         this.navs = navs;
         this.navControl = navControl;
+        this.fundData = fundData;
         this.estimates = estimates;
         this.reconciliation = reconciliation;
         this.portfolios = portfolios;
@@ -79,6 +82,10 @@ public class JobOperations {
             case DAILY_STOCK_PRICES -> answer(prices.fetchDailyPrices(days.from(), days.to()));
             case OFFICIAL_NAV -> {
                 OfficialNavJob.Run run = navs.run(Trigger.OPERATOR);
+                yield new Answer(run.result().name(), run.runId(), run.message());
+            }
+            case FUND_DATA -> {
+                FundDataJob.Run run = fundData.run(Trigger.OPERATOR);
                 yield new Answer(run.result().name(), run.runId(), run.message());
             }
             case INDICATIVE_NAV -> new Answer(estimates.estimateNow(), null, null);

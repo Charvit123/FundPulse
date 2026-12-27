@@ -75,6 +75,7 @@ export const jobList = (lastReconciliation: unknown = null) => ({
       pause: { reason: 'The source is being changed', since: '2026-12-24T07:00:00Z' },
       lastRun: failedRun,
     }),
+    job('FUND_DATA'),
     job('INDICATIVE_NAV'),
     job('CLOSING_ESTIMATE'),
     job('RECONCILIATION', { inputs: ['from'], lastRun: lastReconciliation }),

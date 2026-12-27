@@ -7,6 +7,8 @@ public enum AdminJob {
     STOCK_PRICES(Start.BUTTON, "STOCK_PRICES", Set.of("tradeDate")),
     DAILY_STOCK_PRICES(Start.BUTTON, "STOCK_PRICES", Set.of("from", "to")),
     OFFICIAL_NAV(Start.BUTTON, "OFFICIAL_NAV", Set.of()),
+    /** Fund details, NAVs and portfolios of a few funds from one source. */
+    FUND_DATA(Start.BUTTON, null, Set.of()),
     INDICATIVE_NAV(Start.BUTTON, null, Set.of()),
     CLOSING_ESTIMATE(Start.BUTTON, null, Set.of()),
     RECONCILIATION(Start.BUTTON, null, Set.of("from")),

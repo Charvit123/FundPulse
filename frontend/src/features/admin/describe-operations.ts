@@ -21,6 +21,7 @@ const jobs: Words = {
   STOCK_PRICES: 'Stock prices during the day',
   DAILY_STOCK_PRICES: 'End-of-day stock prices',
   OFFICIAL_NAV: 'Official NAVs',
+  FUND_DATA: 'Fund list, NAVs and portfolios',
   INDICATIVE_NAV: 'Indicative NAV estimates',
   CLOSING_ESTIMATE: 'Estimates from closing prices',
   RECONCILIATION: 'Estimates against official NAVs',

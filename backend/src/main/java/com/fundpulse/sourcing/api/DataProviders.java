@@ -11,6 +11,9 @@ public interface DataProviders {
     /** The configured source of official NAVs, or empty when NAV ingestion is switched off. */
     Optional<DataProvider> activeNavProvider();
 
+    /** The configured source of fund details, NAVs and portfolios together, or empty when it is switched off. */
+    Optional<DataProvider> activeFundDataProvider();
+
     /** Any source by its code, whether or not its data may be used. */
     Optional<DataProvider> find(String code);
 

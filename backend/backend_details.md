@@ -600,3 +600,39 @@ The packaged application was run on a temporary database, with accounts made by 
 **Limits:** the application still owns its tables, and one instance is assumed.
 
 **Credentials:** see `deploy/.env.example` and `credentials.md`.
+
+## 2026-12-27: Fund list, NAVs and portfolios from BharatStock, for the own computer
+
+**Functional**
+
+- With a free BharatStock key, FundPulse fills the fund list, about a year of NAVs and the latest portfolio of up to 10 funds. This works only on your own computer, because the free plan does not allow showing the data to others.
+- `staging` and `prod` refuse to start with this source, and hide its data if it gets there.
+- Stock prices stay simulated. No source was found that allows delayed prices on a public site without a licence, see `docs/DATA_SOURCES.md`.
+
+**Technical**
+
+- `V15__fund_data_for_private_use.sql`: `data_provider.private_use_only`, the provider `BHARATSTOCK`, and `disclosure_source` with one row for each fund house instead of each source.
+- `fund.api.FundWriter` is the first importer of funds. It never overwrites a fund or scheme code of another source.
+- `ingestion.source.FundDataSource` with the adapter `ingestion.adapter.bharatstock`, the job `FUND_DATA` and its schedule. NAVs and portfolios go through the existing checks and revisions.
+- `holdings.api.HoldingsWriter.connect` links a fund house with a source. Without `FUNDPULSE_NAV_PROVIDER`, the state of NAVs in the admin overview is that of this source.
+- The scheduler has 7 threads instead of 6.
+
+**API contract:** the admin endpoints know the job `FUND_DATA`. Public endpoints did not change.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): 732 passed. In an earlier run one new test failed, because it looked for a wrong field name.
+
+**Decisions**
+
+- Requests are saved instead of repeated: nothing is asked for that is stored or not due yet, and a failed request waits for the next run.
+- Only funds with exactly the configured name are taken. The message names similar ones.
+- Only Growth plans, because each plan costs a request a day.
+- The end-of-day prices of BharatStock are not used, because they do not change during the day.
+
+**Risks and limits**
+
+- **No real request has been made.** The adapter follows the published reference and was tested on invented data.
+- Zeros at the end of a NAV are lost, because the API sends numbers.
+- With 10 funds, the first load takes two days, and late NAVs can use up the daily limit. Five funds are the default.
+- Estimates of these funds stay off: real prices, corporate actions and an approved category are still missing.
+
+**Credentials:** `FUNDPULSE_BHARATSTOCK_API_KEY`, a placeholder in `.env.example` and `credentials.md`.

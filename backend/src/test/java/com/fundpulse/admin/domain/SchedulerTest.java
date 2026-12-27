@@ -49,6 +49,7 @@ class SchedulerTest {
             }
         }
         assertThat(jobs).containsExactlyInAnyOrder("STOCK_PRICES", "DAILY_STOCK_PRICES", "OFFICIAL_NAV",
+                "FUND_DATA",
                 "INDICATIVE_NAV", "CLOSING_ESTIMATE", "RECONCILIATION");
         assertThat(Arrays.stream(AdminJob.values()).map(Enum::name)).containsAll(jobs);
     }

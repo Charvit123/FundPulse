@@ -42,12 +42,18 @@ class OfficialNavOperations implements OfficialNavControl {
         List<Problem> problems = new ArrayList<>();
         addIf(problems, Problem.PAUSED, pause != null);
         DataProvider provider = providers.activeNavProvider().orElse(null);
+        String job = OfficialNavIngestion.JOB;
+        if (provider == null) {
+            // One source can also deliver the NAVs together with the funds.
+            provider = providers.activeFundDataProvider().orElse(null);
+            job = FundDataIngestion.JOB;
+        }
         if (provider == null) {
             problems.addFirst(Problem.NO_PROVIDER);
             return new Health(problems, null, null, pause, navs, null);
         }
 
-        History history = runs.history(OfficialNavIngestion.JOB, provider.code());
+        History history = runs.history(job, provider.code());
         addIf(problems, Problem.STORE_RIGHT_NOT_CONFIRMED, !provider.allows(UsageRight.STORE, today));
         addIf(problems, Problem.DISPLAY_RIGHT_NOT_CONFIRMED, !provider.allows(UsageRight.DISPLAY, today));
         addIf(problems, Problem.RIGHTS_END_SOON, provider.rightsEndOn() != null

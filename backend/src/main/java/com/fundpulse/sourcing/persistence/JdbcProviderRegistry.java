@@ -83,7 +83,8 @@ class JdbcProviderRegistry implements ProviderRegistry {
     }
 
     private Set<String> inUse() {
-        return Stream.of(providers.activePriceProvider(), providers.activeNavProvider())
+        return Stream.of(providers.activePriceProvider(), providers.activeNavProvider(),
+                        providers.activeFundDataProvider())
                 .flatMap(provider -> provider.map(DataProvider::code).stream())
                 .collect(Collectors.toSet());
     }
