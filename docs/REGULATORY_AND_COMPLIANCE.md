@@ -28,7 +28,8 @@ Today **every source is closed for a public site.** [DATA_SOURCES.md](DATA_SOURC
 | Portfolios | PPFAS, DSP, Tata, Aditya Birla Sun Life | **Written permission of each needed.** Others not read | Fund house and address of the file |
 | Fund list, NAV, portfolios | BharatStock, free plan (2026-12-27) | **Own computer only.** Servers refuse it. A paid plan allows public display, but gives no warranty for the rights of the original owners | Data via BharatStock API |
 | Stock prices | NSE, delayed by 15 minutes | **Paid contract needed**, and a written answer that public fund estimates are covered | As the contract says, with the delay |
-| ISIN list, corporate actions, new ISINs | None | **No source** | |
+| Stock prices, corporate actions | Upstox (2026-12-27) | **Own computer only**, with the own token. Servers refuse it. Showing the data to others is forbidden | Prices: Upstox |
+| ISIN list, corporate actions, new ISINs for a public site | None | **No source** | |
 | Index levels (TRI) | None | **No source.** Index names are trademarks | |
 | Risk-free rate | CCIL, FBIL | **Rights not confirmed** | |
 

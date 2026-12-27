@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Reads disclosed portfolios for calculations. */
 public interface DisclosedPortfolios {
@@ -21,6 +22,12 @@ public interface DisclosedPortfolios {
 
     /** Only the days of those portfolios, without reading their holdings. */
     Map<Long, LatestPortfolio> latestDaysBefore(Collection<Long> schemeIds, LocalDate day);
+
+    /**
+     * The valid ISINs of Indian shares in every portfolio held since a day, by the day of the portfolio. From the same
+     * sources as {@link #latestBefore}.
+     */
+    Map<LocalDate, Set<String>> sharesSince(LocalDate day);
 
     /** Why {@link #latestBefore} has no portfolio for a scheme. */
     Missing whyMissing(long amcId);

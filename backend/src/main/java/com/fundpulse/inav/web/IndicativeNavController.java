@@ -53,6 +53,8 @@ import org.springframework.web.bind.annotation.RestController;
 class IndicativeNavController {
 
     private static final String DISCLAIMER = "INAV_STANDARD";
+    /** The same, and that nobody has checked the accuracy yet. Only on one's own computer. */
+    private static final String UNVERIFIED = "INAV_UNVERIFIED";
     private static final String CODE = "[A-Z0-9-]{1,20}";
     private static final String CODE_MESSAGE = "must be a scheme code";
 
@@ -110,9 +112,9 @@ class IndicativeNavController {
         return cached(ApiResponse.of(ContributionsView.from(result, top), meta(result.plan().sources())));
     }
 
-    private static Meta meta(List<DataProvider> sources) {
+    private Meta meta(List<DataProvider> sources) {
         Meta meta = SourceCredits.meta(sources);
-        return new Meta(meta.demo(), meta.sources(), DISCLAIMER);
+        return new Meta(meta.demo(), meta.sources(), service.isUnverified() ? UNVERIFIED : DISCLAIMER);
     }
 
     /** Short, because estimates change every few minutes and must disappear quickly when they are withdrawn. */

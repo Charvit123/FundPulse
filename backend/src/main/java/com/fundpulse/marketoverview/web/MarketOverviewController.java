@@ -59,6 +59,7 @@ import org.springframework.web.bind.annotation.RestController;
 class MarketOverviewController {
 
     private static final String ESTIMATE_DISCLAIMER = "INAV_STANDARD";
+    private static final String UNVERIFIED_ESTIMATE = "INAV_UNVERIFIED";
     private static final String RETURN_DISCLAIMER = "PAST_PERFORMANCE";
 
     private final MarketOverviewService service;
@@ -95,9 +96,10 @@ class MarketOverviewController {
                 meta(day.sources())));
     }
 
-    private static Meta meta(List<DataProvider> sources) {
+    private Meta meta(List<DataProvider> sources) {
         Meta meta = SourceCredits.meta(sources);
-        return new Meta(meta.demo(), meta.sources(), ESTIMATE_DISCLAIMER);
+        return new Meta(meta.demo(), meta.sources(),
+                service.areEstimatesUnverified() ? UNVERIFIED_ESTIMATE : ESTIMATE_DISCLAIMER);
     }
 
     /** As for single estimates, because they must disappear quickly when they are withdrawn. */

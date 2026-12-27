@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Badge, StatusBadge } from '@/components/Badge';
+import { EstimateBadge } from '@/components/EstimateBadge';
+import { StatusBadge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { EstimateCard } from '@/components/Card';
 import { LineChart } from '@/components/chart/LineChart';
@@ -18,10 +19,11 @@ interface EstimateHeroProps {
   today: string;
   paused: boolean;
   onPause: (paused: boolean) => void;
+  unverified: boolean;
 }
 
 /** What the estimates of all funds show together, with the median fund through the day. */
-export function EstimateHero({ estimates, today, paused, onPause }: EstimateHeroProps) {
+export function EstimateHero({ estimates, unverified, today, paused, onPause }: EstimateHeroProps) {
   const { basis, demo, day, medianPercent } = estimates;
   const { valuationAt, calculatedAt, priceDelayMinutes, freshness, tradeDate } = basis;
   const [showsTable, setShowsTable] = useState(false);
@@ -36,7 +38,7 @@ export function EstimateHero({ estimates, today, paused, onPause }: EstimateHero
     >
       <div className="grid grid-cols-1 gap-3.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <Badge tone="gold">{demo ? 'Demo data, not a real estimate' : 'Estimate'}</Badge>
+          <EstimateBadge demo={demo} unverified={unverified} />
           {freshness === 'STALE' && <StatusBadge status="STALE" />}
           <p className="text-note text-muted">
             Prices to {formatIstTime(valuationAt)}, calculated{' '}

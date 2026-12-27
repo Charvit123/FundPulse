@@ -655,3 +655,34 @@ The packaged application was run on a temporary database, with accounts made by 
 - Estimates of these funds stay off: real prices, corporate actions and an approved category are still missing.
 
 **Credentials:** `FUNDPULSE_BHARATSTOCK_API_KEY`, a placeholder in `.env.example` and `credentials.md`.
+
+## 2026-12-27: Stock prices from Upstox and unverified estimates, for the own computer
+
+**Functional**
+
+- With a free, read-only Upstox token, FundPulse reads real prices, daily prices and corporate actions of the shares that the stored funds hold. Together with BharatStock this gives real estimates on your own computer, without any SQL.
+- With the profile `local`, estimates from real data are shown before their accuracy was checked, marked as unverified.
+- `staging` and `prod` refuse to start with Upstox or with unverified estimates. The accuracy release is unchanged there.
+
+**Technical**
+
+- `V16__upstox_prices.sql`: the provider `UPSTOX`, for private use only, and the kind `UNREADABLE` of a corporate action.
+- `ingestion.adapter.upstox`. `PriceSource.open` gets the shares that funds hold, `PriceSession.corporateActions` is new, and `PriceJobRunner` stores them once a day. If they cannot be read, prices are still stored, but estimates are withheld.
+- `inav.domain.EstimateRelease` decides which estimates may be shown, with `fundpulse.indicative-nav.show-unverified`.
+- Real prices follow market hours in every profile. The daily price job also runs 90 seconds after a start.
+
+**API contract:** `meta.disclaimerCode` can be `INAV_UNVERIFIED` for estimates and the market overview.
+
+**Tests run** (PostgreSQL 17 through Testcontainers, Linux): 753 of 754 passed in the full run. The other one, a check of the list of scheduled jobs, passed after a correction, together with the related tests. The full run was not repeated.
+
+**Decisions**
+
+- Charvit approved Upstox as an exception to the rule against broker integrations: prices only, never an account, holdings or orders.
+- Corporate actions of Upstox count as complete for the last 90 days, although Upstox does not promise it. This is acceptable for a private, unverified estimate only.
+
+**Risks and limits**
+
+- **No real request has been made.** The adapter follows the documentation and was tested on invented data.
+- Nothing is known about the accuracy. Funds with more than 5% in foreign shares stay without an estimate.
+
+**Credentials:** `FUNDPULSE_UPSTOX_TOKEN`, a placeholder in `.env.example` and `credentials.md`.

@@ -19,10 +19,18 @@ A site with a licence may often show delayed prices without charging its visitor
 | Service | On your own computer | On a public site | In FundPulse |
 |---|---|---|---|
 | [BharatStock](https://bharatstockapi.com/terms), free plan: fund list, NAVs, portfolios, end-of-day prices | Yes: "personal, evaluation, internal, or non-commercial use" | No. Paid plans, from ₹500 a month, allow showing fund data with attribution. Exchange prices still need the exchange's licence | **Fund list, NAVs and portfolios are connected**, see below |
-| [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy/): prices during the day | Yes, with an own Upstox account | No, also not for free | Not built. The project rules exclude broker integrations |
+| [Upstox](https://upstox.com/developer/api-documentation/api-usage-policy/): prices during the day | Yes, with an own Upstox account | No, also not for free | **Prices, splits and dividends are connected**, see below. Charvit approved this exception to the rule against broker integrations on 2026-12-27: prices only, never an account, holdings or orders |
 | AMFI's files, and services or repositories that pass them on, such as mfapi.in | AMFI: personal, non-commercial use, and no significant part may be stored | Only with written permission | Not used without permission |
 | Alpha Vantage, Twelve Data, Finnhub, Marketstack (free plans), Yahoo | Personal use | No | Not used. Their terms rule out the public site |
 | indianapi.in | Its terms allow any purpose, but do not say where the data comes from or what the exchanges allow | Unclear | Not relied on |
+
+**Showing only the NAV estimate does not remove the need for a licence.** NSE's [policy for non-display use](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Non_Display_Policy.pdf), points 2.4 and 3.5, asks for a separate agreement and fee when values calculated from its data are shared outside. What sellers of data say about a public site, checked on 2026-12-27:
+
+| Seller | Terms |
+|---|---|
+| [Global Datafeeds](https://globaldatafeeds.in/global-datafeeds-apis/global-datafeeds-apis/pricing-sales/who-can-purchase/) | Its API is for individuals and personal use. Commercial use needs a signed agreement with the exchanges |
+| [TrueData](https://www.truedata.in/market-data-apis) | Showing data needs written approval from TrueData and the exchanges. API price on request |
+| [EODHD](https://eodhd.com/commercial-pricing) | $499 a month for internal use only. The $2,499 plan comes with an agreement. Its page does not say whether it covers NSE |
 
 ## BharatStock on your own computer
 
@@ -46,13 +54,35 @@ Built on 2026-12-27 from its [reference](https://bharatstockapi.com/reference). 
 | Attribution | "Data via BharatStock API", shown beside the data |
 | Servers | `staging` and `prod` refuse to start with this source. If its data is copied there, it stays hidden. `private_use_only` in `data_provider` records this |
 
-**Not connected:** its end-of-day prices. They do not move during the day, so they cannot give an estimate during the day, and corporate actions cost one request for each stock.
+**Not connected:** its end-of-day prices, which do not move during the day.
 
 **Before any public use:** a paid plan is not enough by itself to be sure. BharatStock gives no warranty that the rights of the original owners are cleared. Its website says that NAVs come from the fund houses, while the description of its Python package says that they are AMFI's. Ask for this in writing.
 
+## Upstox on your own computer
+
+Built on 2026-12-27 from its [documentation](https://upstox.com/developer/api-documentation). **It has only been tested on invented data from a local server. No real request has been made**, because that needs a token.
+
+**Switching it on** (PowerShell, in the window that starts the backend, after the steps for BharatStock):
+
+1. Open https://account.upstox.com/developer/apps#analytics with your own Upstox account, choose the Analytics tab and Generate Token. The [Analytics Token](https://upstox.com/developer/api-documentation/analytics-token/) is free, can only read, and is valid for one year. Do not share it or save it in the repository.
+2. Set `$env:FUNDPULSE_PRICE_PROVIDER = "UPSTOX"` and `$env:FUNDPULSE_UPSTOX_TOKEN = "..."`.
+3. Start the backend with the profile `local`. BharatStock must fill the portfolios first, because Upstox is asked only about shares that these funds hold. A first run that says "No portfolio of a fund is stored yet" is normal.
+4. Estimates appear on trading days from about 09:20 IST, marked "Estimate, accuracy not checked". Compare some prices with another source before relying on them.
+
+| Point | How it works |
+|---|---|
+| Rights | The [usage policy](https://upstox.com/developer/api-documentation/api-usage-policy/) allows private use without an exchange licence, and storing. It forbids showing the data to others. It does not mention corporate actions separately |
+| What is read | The [list of stocks](https://upstox.com/developer/api-documentation/instruments/), quotes, daily candles and corporate actions. No address for an account, holdings, funds or orders is in the code |
+| Prices | Every 5 minutes in market hours, rounded to paise. A share without a trade today has no price |
+| Previous close | From the quote (`prev_close_price`) |
+| Corporate actions | Once a day, one request for each share. Upstox does not promise that its list is complete, so a missing event would distort an estimate. A share whose events cannot be read is left out that day |
+| Daily prices | One request for each share. They are adjusted for splits and bonus issues, according to Upstox's staff |
+| Limits | 500 requests a minute and 2,000 in 30 minutes. FundPulse waits at least 0.15 seconds between two |
+| Servers | `staging` and `prod` refuse to start with this source |
+
 ## Stock prices
 
-**No price provider has been chosen or paid for**, as of 2026-12-27. NSE's delayed feed is the candidate that the code supports, because Charvit asked for NSE prices and accepts a delay. FundPulse runs on simulated prices until then.
+**No price provider for a public site has been chosen or paid for**, as of 2026-12-27. On your own computer, Upstox can supply prices, see above. NSE's delayed feed is the candidate that the code supports, because Charvit asked for NSE prices and accepts a delay. FundPulse runs on simulated prices until then.
 
 | Source | Age of the prices | May FundPulse use it automatically? | Status |
 |---|---|---|---|
@@ -215,7 +245,7 @@ A portfolio is refused when its scheme or date is unclear, its weights add up to
 
 ## Corporate actions
 
-No source is approved, as of 2026-12-26. The estimate needs the ex-dates of splits, bonus issues, rights issues, demergers and dividends, and a statement for which days the list is complete. Without them, estimates from real prices are withheld. An operator can enter them from a source that permits it, see [OPERATIONS.md](OPERATIONS.md#estimates). Ask for this data together with the price feed.
+**No source is approved for a public site**, as of 2026-12-27. On your own computer they come from Upstox, see above. The estimate needs the ex-dates of splits, bonus issues, rights issues, demergers and dividends, and a statement for which days the list is complete. Without them, estimates from real prices are withheld. An operator can enter them from a source that permits it, see [OPERATIONS.md](OPERATIONS.md#estimates). Ask for this data together with the price feed.
 
 ## New ISINs, mergers and delistings
 

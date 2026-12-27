@@ -25,8 +25,12 @@ class PriceIngestionSchedule {
         prices.run();
     }
 
-    /** NSE does not say when its file is ready, so there are several attempts, the last one before the next session. */
+    /**
+     * NSE does not say when its file is ready, so there are several attempts, the last one before the next session. One
+     * more soon after each start, because a computer at home may be off at these times.
+     */
     @ScheduledJob(DailyPriceIngestion.JOB)
+    @Scheduled(initialDelayString = "PT90S")
     @Scheduled(cron = "0 15 17,19,21 * * *", zone = IST)
     @Scheduled(cron = "0 45 7 * * *", zone = IST)
     void fetchDailyPrices() {

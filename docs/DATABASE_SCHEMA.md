@@ -19,8 +19,8 @@ PostgreSQL, changed only through Flyway files in `backend/src/main/resources/db/
 | `stock_daily_price` | marketdata | Official open, high, low, close and volume of each stock and trading day |
 | `security_isin` | marketdata | ISINs that an operator uploaded for a provider without ISINs |
 | `price_feed_state` | marketdata | How far each provider's prices reach |
-| `corporate_action` | marketdata | Splits, bonus issues, dividends and similar events. Entered by an operator. Empty |
-| `corporate_action_coverage` | marketdata | The days for which a source's list of them is complete. Empty |
+| `corporate_action` | marketdata | Splits, bonus issues, dividends and similar events. Read from Upstox on one's own computer, otherwise entered by an operator. `UNREADABLE` marks a share whose events could not be read that day |
+| `corporate_action_coverage` | marketdata | The days for which a source's list of them is complete |
 | `security_event` | marketdata | New ISINs, mergers and delistings, with the evidence. Entered by an operator. Empty |
 | `benchmark_total_return_level` | marketdata | Closing levels of the Total Return Index of a benchmark. Empty |
 | `risk_free_series` | marketdata | Risk-free rate series. At most one is in use. Empty |

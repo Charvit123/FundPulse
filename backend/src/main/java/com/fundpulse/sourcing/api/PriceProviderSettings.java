@@ -15,6 +15,8 @@ public record PriceProviderSettings(@NotNull Provider provider) {
         /** Invented prices for invented companies. Refused in production. */
         SYNTHETIC,
         /** NSE's licensed one-minute snapshot, delayed by 15 minutes. */
-        NSE_SNAPSHOT15
+        NSE_SNAPSHOT15,
+        /** Upstox market data. For private use only, so it is refused in staging and production. */
+        UPSTOX
     }
 }

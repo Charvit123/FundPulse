@@ -23,11 +23,13 @@ class EstimateMonitorReader implements EstimateMonitor {
     private static final Duration LATE_AFTER = Duration.ofMinutes(45);
 
     private final EstimateRepository estimates;
+    private final EstimateRelease release;
     private final TradingCalendar calendar;
     private final Clock clock;
 
-    EstimateMonitorReader(EstimateRepository estimates, TradingCalendar calendar, Clock clock) {
+    EstimateMonitorReader(EstimateRepository estimates, EstimateRelease release, TradingCalendar calendar, Clock clock) {
         this.estimates = estimates;
+        this.release = release;
         this.calendar = calendar;
         this.clock = clock;
     }
@@ -36,7 +38,7 @@ class EstimateMonitorReader implements EstimateMonitor {
     public Snapshot snapshot() {
         Instant now = clock.instant();
         String method = EquityMethod.VERSION;
-        int categories = estimates.supportedCategories(method).size();
+        int categories = release.categories().size();
         Quality quality = estimates.newestQuality(method);
         List<Problem> problems = new ArrayList<>();
         if (categories > 0 && isLate(now, quality.valuationAt())) {

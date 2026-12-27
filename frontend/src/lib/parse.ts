@@ -3,15 +3,18 @@
 /** Where the data comes from. `demo` is true when any of it is invented. */
 export interface DataOrigin {
   demo: boolean;
+  /** Real estimates that nobody has compared with official NAVs yet. Only on one’s own computer. */
+  unverified: boolean;
   /** Credits to display. */
   sources: readonly string[];
 }
 
 export function parseOrigin(meta: unknown): DataOrigin {
-  const { demo, sources } = object(meta);
+  const { demo, sources, disclaimerCode } = object(meta);
   if (typeof demo !== 'boolean') throw new Error('demo is missing');
   return {
     demo,
+    unverified: disclaimerCode === 'INAV_UNVERIFIED',
     sources: list(sources).map((source) => {
       const { name, attribution } = object(source);
       return optionalText(attribution) ?? `Source: ${text(name)}`;

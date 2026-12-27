@@ -67,7 +67,7 @@ springdoc:
 
 fundpulse:
   market-data:
-    # NONE, SYNTHETIC or NSE_SNAPSHOT15
+    # NONE, SYNTHETIC, NSE_SNAPSHOT15 or UPSTOX. UPSTOX is refused in staging and prod.
     provider: ${FUNDPULSE_PRICE_PROVIDER:NONE}
   price-ingestion:
     enabled: true
@@ -83,6 +83,8 @@ fundpulse:
     enabled: true
     # How often to look for new prices. Estimates are made once for each new price time, in market hours only.
     interval: PT1M
+    # Shows estimates from real data before the accuracy check, marked as unverified. Refused in staging and prod.
+    show-unverified: ${FUNDPULSE_SHOW_UNVERIFIED_ESTIMATES:false}
   reconciliation:
     # Compares estimates with official NAVs in the evening and the next morning.
     enabled: true
@@ -117,6 +119,14 @@ fundpulse:
     url: https://bharatstockapi.com
     api-key: ${FUNDPULSE_BHARATSTOCK_API_KEY:}
     timeout: PT30S
+  # Used only when the price provider is UPSTOX. It reads prices, daily prices and corporate actions, never an account.
+  upstox:
+    url: https://api.upstox.com
+    instruments-url: https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz
+    token: ${FUNDPULSE_UPSTOX_TOKEN:}
+    timeout: PT20S
+    # Upstox allows 500 requests a minute and 2,000 in 30 minutes.
+    request-gap: PT0.15S
   admin:
     # Optional, for scripts. People sign in with an account. Empty switches this way in off.
     token: ${FUNDPULSE_ADMIN_TOKEN:}

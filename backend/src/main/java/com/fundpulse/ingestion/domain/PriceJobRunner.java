@@ -1,5 +1,6 @@
 package com.fundpulse.ingestion.domain;
 
+import com.fundpulse.holdings.api.DisclosedPortfolios;
 import com.fundpulse.ingestion.api.StockPriceControl.JobState;
 import com.fundpulse.ingestion.api.StockPriceJobs.Result;
 import com.fundpulse.ingestion.api.StockPriceJobs.Run;
@@ -15,6 +16,7 @@ import com.fundpulse.ingestion.source.PriceSourceException;
 import com.fundpulse.marketdata.api.MarketDataWriter;
 import com.fundpulse.marketdata.api.MarketDataWriter.SymbolChange;
 import com.fundpulse.marketdata.api.RejectedPrice;
+import com.fundpulse.marketdata.api.SecurityRecord;
 import com.fundpulse.shared.api.MarketTime;
 import com.fundpulse.sourcing.api.DataProvider;
 import com.fundpulse.sourcing.api.DataProviders;
@@ -22,16 +24,20 @@ import com.fundpulse.sourcing.api.UsageRight;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** What both stock price jobs share: rights, pause, waiting after failures, lease, connection and job history. */
 @Component
@@ -43,23 +49,32 @@ class PriceJobRunner {
     private static final Duration LEASE = Duration.ofMinutes(10);
     /** Connections in one run. The source itself also tries several times to open each one. */
     private static final int MAX_CONNECTIONS = 3;
+    /** Portfolios that are still used for estimates or for comparing them later. */
+    private static final int PORTFOLIO_DAYS = 100;
+    /** Longer than the oldest portfolio that an estimate may use. */
+    private static final int CORPORATE_ACTION_DAYS = 90;
 
     private static final Logger log = LoggerFactory.getLogger(PriceJobRunner.class);
 
     private final PriceSource source;
     private final DataProviders providers;
+    private final DisclosedPortfolios portfolios;
     private final MarketDataWriter marketData;
     private final IngestionRuns runs;
     private final PriceIngestionSettings settings;
+    private final TransactionTemplate transaction;
     private final Clock clock;
 
-    PriceJobRunner(ObjectProvider<PriceSource> source, DataProviders providers, MarketDataWriter marketData,
-            IngestionRuns runs, PriceIngestionSettings settings, Clock clock) {
+    PriceJobRunner(ObjectProvider<PriceSource> source, DataProviders providers, DisclosedPortfolios portfolios,
+            MarketDataWriter marketData, IngestionRuns runs, PriceIngestionSettings settings,
+            TransactionTemplate transaction, Clock clock) {
         this.source = source.getIfAvailable();
         this.providers = providers;
+        this.portfolios = portfolios;
         this.marketData = marketData;
         this.runs = runs;
         this.settings = settings;
+        this.transaction = transaction;
         this.clock = clock;
     }
 
@@ -115,8 +130,8 @@ class PriceJobRunner {
     /** What was stored before a connection was lost stays, and the work goes on with the rest. */
     private Outcome connectAndWork(Progress progress, Work work, String job) {
         for (int connection = 1; ; connection++) {
-            try (PriceSession session = source.open()) {
-                saveSecurities(session, progress);
+            try (PriceSession session = source.open(sharesHeld())) {
+                saveCorporateActions(session, progress, saveSecurities(session, progress));
                 work.fetch(session, progress);
                 return progress.outcome(progress.failed.isEmpty() ? Status.SUCCEEDED : Status.PARTIAL, null);
             } catch (PriceConnectionException e) {
@@ -135,7 +150,7 @@ class PriceJobRunner {
     }
 
     /** Always today's list, also when prices of an earlier day are fetched, so that no old symbol comes back. */
-    private void saveSecurities(PriceSession session, Progress progress) {
+    private List<SecurityRecord> saveSecurities(PriceSession session, Progress progress) {
         PriceSession.SecurityList list = session.securities(MarketTime.dateOf(clock.instant()));
         if (list.securities().isEmpty()) {
             throw new PriceSourceException("The list of securities is empty.");
@@ -146,6 +161,43 @@ class PriceJobRunner {
             log.warn("Symbols changed: {}", changes);
             progress.notes.add("Symbols changed: " + changes.stream().limit(10)
                     .map(change -> change.from() + " to " + change.to()).collect(Collectors.joining(", ")));
+        }
+        return list.securities();
+    }
+
+    private Set<String> sharesHeld() {
+        return sharesByPortfolioDay().values().stream().flatMap(Set::stream).collect(Collectors.toSet());
+    }
+
+    /** The shares that funds held, by the day of the portfolio. */
+    Map<LocalDate, Set<String>> sharesByPortfolioDay() {
+        return portfolios.sharesSince(MarketTime.dateOf(clock.instant()).minusDays(PORTFOLIO_DAYS));
+    }
+
+    /**
+     * Once a day, and again when the stocks have changed. A failure does not stop the prices, but then the events count
+     * as unknown, and estimates are withheld until a later run succeeds.
+     */
+    private void saveCorporateActions(PriceSession session, Progress progress, List<SecurityRecord> securities) {
+        String provider = progress.provider.code();
+        LocalDate today = MarketTime.dateOf(clock.instant());
+        List<String> isins = securities.stream().map(SecurityRecord::isin).filter(Objects::nonNull).distinct()
+                .sorted().toList();
+        String name = "CORPORATE_ACTIONS " + Integer.toHexString(isins.hashCode());
+        if (runs.storedFiles(provider, today).contains(name)) {
+            return;
+        }
+        try {
+            progress.renewLease();
+            session.corporateActions().ifPresent(actions -> transaction.executeWithoutResult(status -> {
+                marketData.saveCorporateActions(
+                        provider, isins, actions, today.minusDays(CORPORATE_ACTION_DAYS), today);
+                runs.recordFile(progress.runId, provider, today, name, null, actions.size(), 0);
+            }));
+            progress.failed.remove("Corporate actions");
+        } catch (PriceSourceException e) {
+            marketData.withdrawCorporateActions(provider);
+            progress.failed("Corporate actions", e.getMessage());
         }
     }
 

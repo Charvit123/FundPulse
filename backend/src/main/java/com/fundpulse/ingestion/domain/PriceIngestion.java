@@ -68,7 +68,8 @@ public class PriceIngestion {
         return runner.run(JOB, trigger, new PriceJobRunner.Work() {
             @Override
             public boolean isDue(DataProvider provider, Instant now) {
-                return !settings.marketHoursOnly() || inMarketHours(now, provider.declaredDelay());
+                // Only invented prices also exist outside market hours.
+                return provider.synthetic() && !settings.marketHoursOnly() || inMarketHours(now, provider.declaredDelay());
             }
 
             @Override

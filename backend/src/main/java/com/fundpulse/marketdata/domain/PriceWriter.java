@@ -1,5 +1,6 @@
 package com.fundpulse.marketdata.domain;
 
+import com.fundpulse.marketdata.api.CorporateActionRecord;
 import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.IsinRecord;
 import com.fundpulse.marketdata.api.MarketDataWriter;
@@ -7,12 +8,14 @@ import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.RejectedPrice;
 import com.fundpulse.marketdata.api.RejectedPrice.Reason;
 import com.fundpulse.marketdata.api.SecurityRecord;
+import com.fundpulse.marketdata.persistence.CorporateActionRepository;
 import com.fundpulse.marketdata.persistence.PriceRepository;
 import com.fundpulse.marketdata.persistence.PriceRepository.IdentifiedPrice;
 import com.fundpulse.shared.api.MarketTime;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -28,9 +31,11 @@ class PriceWriter implements MarketDataWriter {
     private static final long INTERVAL_SECONDS = 300;
 
     private final PriceRepository repository;
+    private final CorporateActionRepository corporateActions;
 
-    PriceWriter(PriceRepository repository) {
+    PriceWriter(PriceRepository repository, CorporateActionRepository corporateActions) {
         this.repository = repository;
+        this.corporateActions = corporateActions;
     }
 
     @Override
@@ -77,6 +82,26 @@ class PriceWriter implements MarketDataWriter {
         }
         repository.upsertDailyPrices(accepted, tradeDate, ingestionRunId, receivedAt);
         return rejected;
+    }
+
+    @Override
+    @Transactional
+    public void saveCorporateActions(String sourceCode, Collection<String> isins,
+            List<CorporateActionRecord> actions, LocalDate from, LocalDate today) {
+        corporateActions.replace(sourceCode, isins, actions, today);
+        corporateActions.setKnown(sourceCode, from, today);
+    }
+
+    @Override
+    @Transactional
+    public void withdrawCorporateActions(String sourceCode) {
+        corporateActions.setUnknown(sourceCode);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasDailyPrices(String providerCode, LocalDate tradeDate, Collection<String> isins) {
+        return repository.hasDailyPrices(providerCode, tradeDate, isins);
     }
 
     private static Reason problemWith(DailyPriceRecord price, Long securityId) {

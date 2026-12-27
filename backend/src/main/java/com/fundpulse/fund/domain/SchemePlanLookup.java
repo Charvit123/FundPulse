@@ -5,6 +5,7 @@ import com.fundpulse.fund.api.PlanIdentity;
 import com.fundpulse.fund.api.PlanProfile;
 import com.fundpulse.fund.api.SchemePlans;
 import com.fundpulse.fund.api.SchemeProfile;
+import com.fundpulse.fund.persistence.FundCategoryRepository;
 import com.fundpulse.fund.persistence.FundCategory;
 import com.fundpulse.fund.persistence.Scheme;
 import com.fundpulse.fund.persistence.SchemeFilters;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,11 +36,14 @@ class SchemePlanLookup implements SchemePlans {
     private final DataProviders providers;
     private final SchemeRepository schemes;
     private final SchemePlanRepository plans;
+    private final FundCategoryRepository categories;
 
-    SchemePlanLookup(DataProviders providers, SchemeRepository schemes, SchemePlanRepository plans) {
+    SchemePlanLookup(DataProviders providers, SchemeRepository schemes, SchemePlanRepository plans,
+            FundCategoryRepository categories) {
         this.providers = providers;
         this.schemes = schemes;
         this.plans = plans;
+        this.categories = categories;
     }
 
     @Override
@@ -69,6 +74,12 @@ class SchemePlanLookup implements SchemePlans {
                 .filter(plan -> schemeCodes.contains(plan.getSchemeCode()))
                 .collect(Collectors.toMap(SchemePlan::getSchemeCode,
                         plan -> profile(plan, found.get(plan.getScheme().getId()))));
+    }
+
+    @Override
+    public Set<String> equityCategories() {
+        return categories.findCodes("Equity Scheme",
+                providers.displayable().stream().map(DataProvider::code).toList());
     }
 
     @Override

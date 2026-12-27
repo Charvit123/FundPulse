@@ -3,7 +3,6 @@ package com.fundpulse.inav.domain;
 import com.fundpulse.calendar.api.TradingCalendar;
 import com.fundpulse.calendar.api.TradingSession;
 import com.fundpulse.inav.domain.IndicativeNavService.Unavailable;
-import com.fundpulse.inav.persistence.EstimateRepository;
 import com.fundpulse.marketdata.api.FreshnessCalculator;
 import com.fundpulse.marketdata.api.FreshnessStatus;
 import com.fundpulse.shared.api.MarketTime;
@@ -29,13 +28,13 @@ class EstimateAccess {
     /** An estimate is stale when no newer one came for this long, on top of the delay of the prices. */
     private static final Duration TOLERANCE = Duration.ofMinutes(15);
 
-    private final EstimateRepository estimates;
+    private final EstimateRelease release;
     private final TradingCalendar calendar;
     private final DataProviders providers;
     private final Clock clock;
 
-    EstimateAccess(EstimateRepository estimates, TradingCalendar calendar, DataProviders providers, Clock clock) {
-        this.estimates = estimates;
+    EstimateAccess(EstimateRelease release, TradingCalendar calendar, DataProviders providers, Clock clock) {
+        this.release = release;
         this.calendar = calendar;
         this.providers = providers;
         this.clock = clock;
@@ -47,8 +46,13 @@ class EstimateAccess {
                 providers.displayable().stream()
                         .filter(provider -> provider.allows(UsageRight.DERIVE, today))
                         .collect(Collectors.toMap(DataProvider::code, Function.identity())),
-                estimates.supportedCategories(EquityMethod.VERSION),
-                estimates.isReleased(EquityMethod.VERSION, today));
+                release.categories(),
+                release.mayBeShown(today));
+    }
+
+    /** Whether visitors must be told that the accuracy of the estimates has not been checked. */
+    boolean isUnverified() {
+        return release.isUnverified(MarketTime.dateOf(clock.instant()));
     }
 
     FreshnessStatus freshness(Instant valuation, DataProvider priceProvider) {

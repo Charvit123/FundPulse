@@ -1,4 +1,5 @@
-# Local development: simulated prices at any time of day. The password is for the throwaway database in compose.yaml.
+# Local development: simulated prices at any time of day, unless another provider is set. Real estimates are shown
+# before their accuracy is checked, marked as unverified. The password is for the throwaway database in compose.yaml.
 spring:
   datasource:
     password: ${FUNDPULSE_DB_PASSWORD:local-only}
@@ -10,5 +11,7 @@ fundpulse:
     secure-cookies: false
   market-data:
     provider: ${FUNDPULSE_PRICE_PROVIDER:SYNTHETIC}
+  indicative-nav:
+    show-unverified: ${FUNDPULSE_SHOW_UNVERIFIED_ESTIMATES:true}
   price-ingestion:
     market-hours-only: false

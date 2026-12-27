@@ -370,7 +370,7 @@ How far each NAV was below the highest one so far in the period. `available`, `m
 
 > Indicative NAV is an estimate, not the official NAV published by the AMC. It is not a transaction price or a guarantee of the NAV applicable to any purchase or redemption.
 
-Clients must show this text wherever they show an estimate. `meta.disclaimerCode` is `INAV_STANDARD`. The method is `EQ-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). Answers may be cached for 30 seconds. An unknown scheme code gives 404.
+Clients must show this text wherever they show an estimate. `meta.disclaimerCode` is `INAV_STANDARD`. It is `INAV_UNVERIFIED` when estimates from real data are shown before their accuracy was checked, which happens only on one's own computer. Clients must then say so as well. The market endpoints do the same. The method is `EQ-1` in [FINANCIAL_CALCULATIONS.md](FINANCIAL_CALCULATIONS.md). Answers may be cached for 30 seconds. An unknown scheme code gives 404.
 
 ### `GET /api/v1/funds/{schemeCode}/indicative-nav`
 

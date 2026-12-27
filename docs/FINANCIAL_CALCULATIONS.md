@@ -294,7 +294,7 @@ A split or dividend changes a price without changing what the fund owns. Closes 
 - **Dividend:** on its ex-date.
 - **Split, bonus issue, rights issue, demerger or other:** on its ex-date, and when the weights use the close of `D`, from then until the next portfolio.
 
-For real prices, a source must also confirm that its list is complete for the days that are compared. Without that, "no split is known" could mean "nobody looked", so every estimate is withheld with `CORPORATE_ACTIONS_UNKNOWN`. **No such source is approved yet.** Simulated prices have no corporate actions and are exempt.
+For real prices, a source must also confirm that its list is complete for the days that are compared. Without that, "no split is known" could mean "nobody looked", so every estimate is withheld with `CORPORATE_ACTIONS_UNKNOWN`. **No such source is approved for a public site.** On one's own computer, Upstox's list is taken as complete once it was read that day, although Upstox does not promise this. A share whose events cannot be read is treated as if it had one today. Simulated prices have no corporate actions and are exempt.
 
 ## 6. When there is only a percentage
 

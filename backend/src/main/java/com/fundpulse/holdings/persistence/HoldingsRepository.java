@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -202,6 +204,24 @@ public class HoldingsRepository {
                     found.put(rs.getLong("scheme"), disclosure(rs));
                 });
         return found;
+    }
+
+    /** Valid ISINs of Indian shares by the day of the portfolio. */
+    public Map<LocalDate, Set<String>> sharesSince(LocalDate day, Collection<String> providers) {
+        Map<LocalDate, Set<String>> shares = new HashMap<>();
+        jdbc.sql("""
+                        SELECT DISTINCT d.as_of_date, h.isin
+                        FROM portfolio_disclosure d JOIN portfolio_holding h ON h.disclosure_id = d.id
+                        WHERE d.is_current AND d.as_of_date >= :day AND d.provider_code = ANY (:providers)
+                          AND h.asset_class = 'EQUITY' AND h.isin IS NOT NULL
+                        """)
+                .param("day", day)
+                .param("providers", providers.toArray(String[]::new))
+                .query(rs -> {
+                    shares.computeIfAbsent(rs.getObject("as_of_date", LocalDate.class), asOf -> new HashSet<>())
+                            .add(rs.getString("isin"));
+                });
+        return shares;
     }
 
     /** How far the portfolios of these schemes reach, from any source. */

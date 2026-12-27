@@ -1,5 +1,6 @@
 package com.fundpulse.ingestion.source;
 
+import com.fundpulse.marketdata.api.CorporateActionRecord;
 import com.fundpulse.marketdata.api.DailyPriceRecord;
 import com.fundpulse.marketdata.api.PriceRecord;
 import com.fundpulse.marketdata.api.SecurityRecord;
@@ -25,6 +26,14 @@ public interface PriceSession extends AutoCloseable {
 
     /** The official end-of-day prices of a trading date, or empty when the provider has no file for it. */
     Optional<DailyFile> dailyPrices(LocalDate tradeDate);
+
+    /**
+     * All known splits, dividends and similar events of the listed stocks, or empty when the provider does not list
+     * them. A stock whose events cannot be read is in the list as unreadable.
+     */
+    default Optional<List<CorporateActionRecord>> corporateActions() {
+        return Optional.empty();
+    }
 
     @Override
     void close();

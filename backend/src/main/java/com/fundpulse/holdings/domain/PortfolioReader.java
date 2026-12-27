@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,11 @@ class PortfolioReader implements DisclosedPortfolios {
         return repository.latestBefore(schemeIds, day, usable.keySet()).entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> new LatestPortfolio(entry.getValue().asOf(),
                         usable.get(entry.getValue().providerCode()))));
+    }
+
+    @Override
+    public Map<LocalDate, Set<String>> sharesSince(LocalDate day) {
+        return repository.sharesSince(day, usable().keySet());
     }
 
     @Override

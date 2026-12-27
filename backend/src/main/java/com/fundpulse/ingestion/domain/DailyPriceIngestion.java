@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -67,9 +69,9 @@ public class DailyPriceIngestion {
 
             @Override
             public void fetch(PriceSession session, Progress progress) {
-                List<LocalDate> days = from == null ? missingDays(progress.provider) : from.datesUntil(to.plusDays(1))
-                        .filter(day -> calendar.sessionOn(day).isPresent())
-                        .toList();
+                List<LocalDate> days = from == null
+                        ? withPortfolioDays(missingDays(progress.provider), progress.provider)
+                        : from.datesUntil(to.plusDays(1)).filter(day -> calendar.sessionOn(day).isPresent()).toList();
                 for (LocalDate day : days) {
                     progress.renewLease();
                     store(session, progress, day);
@@ -91,6 +93,20 @@ public class DailyPriceIngestion {
                 .filter(day -> !runs.storedFiles(provider.code(), day).contains(recordName(day)))
                 .sorted()
                 .toList();
+    }
+
+    /**
+     * Adds the days of portfolios whose shares have no price of that day yet, for example of a fund that was added
+     * later. Only providers that are asked about single stocks have such gaps in a stored day.
+     */
+    private List<LocalDate> withPortfolioDays(List<LocalDate> missing, DataProvider provider) {
+        Set<LocalDate> days = new TreeSet<>(missing);
+        runner.sharesByPortfolioDay().forEach((day, isins) -> calendar.sessionBefore(day.plusDays(1))
+                .map(TradingSession::date)
+                .filter(session -> runs.storedFiles(provider.code(), session).contains(recordName(session)))
+                .filter(session -> !marketData.hasDailyPrices(provider.code(), session, isins))
+                .ifPresent(days::add));
+        return List.copyOf(days);
     }
 
     private void store(PriceSession session, Progress progress, LocalDate day) {

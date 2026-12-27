@@ -50,6 +50,11 @@ public class IndicativeNavService {
         this.clock = clock;
     }
 
+    /** Whether visitors must be told that the accuracy of the estimates has not been checked. */
+    public boolean isUnverified() {
+        return access.isUnverified();
+    }
+
     /** The latest estimate of one plan, with the shares behind it. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Detail detail(String schemeCode) {

@@ -338,6 +338,19 @@ public class PriceRepository {
                 .list();
     }
 
+    public boolean hasDailyPrices(String provider, LocalDate day, Collection<String> isins) {
+        return jdbc.sql("""
+                        SELECT NOT EXISTS (
+                            SELECT 1 FROM security s WHERE s.provider_code = :provider AND s.isin = ANY (:isins)
+                              AND NOT EXISTS (SELECT 1 FROM stock_daily_price d
+                                              WHERE d.security_id = s.id AND d.trade_date = :day))
+                        """)
+                .param("provider", provider)
+                .param("isins", isins.toArray(String[]::new))
+                .param("day", day)
+                .query(Boolean.class).single();
+    }
+
     /**
      * End-of-day closes by day and ISIN. A day without any close is absent. When a stock has several series on a day,
      * the one with the largest volume counts.

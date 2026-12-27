@@ -824,3 +824,29 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Real stock prices, and with them the estimate: no source is approved. The estimate also needs corporate actions and an approved category
 
 **Next module:** none is named.
+
+## 2026-12-27: Real estimates on the own computer
+
+**Goal:** see a NAV estimate from real stock prices on Charvit's computer, and nothing more.
+
+**Scope:** Upstox for prices, daily prices and corporate actions, and a local way to show estimates before the accuracy check. **Not included:** anything about an Upstox account, and public display.
+
+**Dependencies:** Modules 10, 11 and 16, and the BharatStock connection of the same day.
+
+**Design, files and decisions:** see the entries of this day in `backend/backend_details.md` and `frontend/frontend_details.md`.
+
+**Commands:** `./mvnw verify` in `backend`, `npm run check` in `frontend`.
+
+**Results:** 753 of 754 backend tests passed, and the last one after a correction. 330 frontend unit tests passed. Browser tests were not run.
+
+**Manual check:** the steps in `docs/DATA_SOURCES.md`, "BharatStock on your own computer" and "Upstox on your own computer".
+
+**Completion**
+
+- [x] Prices, splits and dividends from Upstox, for private use only
+- [x] Estimates without SQL on the own computer, marked as unverified
+- [x] Servers refuse both
+- [ ] First real request: blocked until Charvit has a key and a token
+- [ ] Accuracy: unknown until estimates were compared with official NAVs
+
+**Next module:** none is named.

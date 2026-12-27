@@ -114,7 +114,7 @@ Unless written in full, every address below starts with `/api/v1/admin/stock-pri
 | Job | When | What it does |
 |---|---|---|
 | `STOCK_PRICES` | Every 5 minutes in market hours, plus the provider's delay and 30 minutes | Reads every price file of the day that is not stored yet |
-| `DAILY_STOCK_PRICES` | 17:15, 19:15, 21:15 and 07:45 IST | Reads the end-of-day prices of the last 7 trading days that are not stored yet |
+| `DAILY_STOCK_PRICES` | 17:15, 19:15, 21:15 and 07:45 IST, and 90 seconds after each start | Reads the end-of-day prices of the last 7 trading days that are not stored yet |
 | `FUND_DATA` | About 20 seconds after each start, then every 6 hours. Only on your own computer | Reads the fund list, NAVs and portfolios that should exist by now and are not stored. See [DATA_SOURCES.md](DATA_SOURCES.md#bharatstock-on-your-own-computer) |
 | Estimates from official closes | 17:45, 19:45, 21:45 and 08:15 IST | For the accuracy check, after the end-of-day prices. Never after the next session has opened |
 | Comparison with official NAVs | Every 30 minutes from 20:15 to 23:45, 08:45 and 11:05 IST | Looks at the last 10 trading days |
@@ -243,7 +243,9 @@ Under Jobs, operators can start both estimate jobs. The release, categories and 
 
 It looks for new prices every minute, and calculates every approved fund once for each new price time. It does nothing outside a session, on a holiday, when the holidays of the year are not known, or when the prices are stale. Only one run can be active, over all instances of the application. If the application stops during a run, the next one takes over after at most 5 minutes.
 
-**To get estimates from real data,** all of this is needed:
+**On your own computer,** the profile `local` shows estimates from real data without the approval and release below, for every category that its source lists as an equity scheme. They are marked "accuracy not checked". `FUNDPULSE_SHOW_UNVERIFIED_ESTIMATES=false` switches this off, and `staging` and `prod` refuse to start with it. With Upstox, corporate actions are read by themselves, see [DATA_SOURCES.md](DATA_SOURCES.md#upstox-on-your-own-computer).
+
+**To get estimates from real data on a server,** all of this is needed:
 
 1. A price source and a portfolio source with confirmed `can_display` and `can_derive`, see [DATA_SOURCES.md](DATA_SOURCES.md).
 2. ISINs of the stocks, and end-of-day prices for the previous close.

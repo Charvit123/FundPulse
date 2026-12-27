@@ -27,18 +27,25 @@ import org.springframework.transaction.annotation.Transactional;
 class MarketEstimateReader implements MarketEstimates {
 
     private final EstimateRepository estimates;
+    private final EstimateRelease release;
     private final EstimateRuns runs;
     private final EstimateAccess access;
 
-    MarketEstimateReader(EstimateRepository estimates, EstimateRuns runs, EstimateAccess access) {
+    MarketEstimateReader(EstimateRepository estimates, EstimateRelease release, EstimateRuns runs, EstimateAccess access) {
         this.estimates = estimates;
+        this.release = release;
         this.runs = runs;
         this.access = access;
     }
 
     @Override
     public Set<String> supportedCategories() {
-        return estimates.supportedCategories(EquityMethod.VERSION);
+        return release.categories();
+    }
+
+    @Override
+    public boolean areUnverified() {
+        return access.isUnverified();
     }
 
     @Override

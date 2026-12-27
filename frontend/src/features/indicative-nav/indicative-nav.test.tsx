@@ -120,6 +120,21 @@ describe('estimate of one fund', () => {
     expect(official).not.toHaveTextContent('est.');
   });
 
+  it('says that nobody has checked the accuracy of a real estimate', async () => {
+    const detail = estimateDetail();
+    const real = {
+      ...detail,
+      meta: { ...detail.meta, demo: false, disclaimerCode: 'INAV_UNVERIFIED' },
+    };
+    stubApi({ [DETAIL]: () => real });
+    renderApp(TAB);
+    const heading = await screen.findByText('An estimate, not an official NAV');
+    const card = heading.closest('section')!;
+    expect(card).toHaveTextContent('Estimate, accuracy not checked');
+    expect(card).toHaveTextContent(ESTIMATE_DISCLAIMER);
+    expect(screen.getByText(/Nobody has checked yet how close these estimates come/)).toBeVisible();
+  });
+
   it('offers the estimates of the day as a table, with the withheld one', async () => {
     const addresses = stubApi();
     renderApp(TAB);

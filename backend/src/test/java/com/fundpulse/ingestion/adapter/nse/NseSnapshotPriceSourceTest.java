@@ -53,7 +53,7 @@ class NseSnapshotPriceSourceTest {
                 gzip(file(price(1, "2026-12-24T09:23", 10_000, 1), price(2, "2026-12-24T09:23", 500, 1))));
         server.put("CM30/DATA/December242026/9.ind.gz", gzip(new byte[0]));
 
-        try (PriceSession session = source(server.knownHosts(), server.port()).open()) {
+        try (PriceSession session = source(server.knownHosts(), server.port()).open(Set.of())) {
             assertThat(session.securities(TODAY).publishedOn()).isEqualTo("2026-12-23");
             assertThat(session.priceFiles(TODAY, Instant.now())).containsExactly("9.mkt.gz", "10.mkt.gz");
             assertThat(session.read(TODAY, "9.mkt.gz").prices()).extracting(PriceRecord::token).containsExactly("1");
@@ -67,7 +67,7 @@ class NseSnapshotPriceSourceTest {
                 file(daily("ABC", "EQ", "2.00", "1.00", "1.00", "2.00", "1.00", 5),
                         daily("BOND", "GB", "2.00", "1.00", "1.00", "2.00", "1.00", 5)));
 
-        try (PriceSession session = source(server.knownHosts(), server.port()).open()) {
+        try (PriceSession session = source(server.knownHosts(), server.port()).open(Set.of())) {
             var file = session.dailyPrices(TODAY).orElseThrow();
             assertThat(file.name()).isEqualTo("CMBhavcopy_24122026.txt");
             assertThat(file.sha256()).hasSize(64);
@@ -78,7 +78,7 @@ class NseSnapshotPriceSourceTest {
 
     @Test
     void saysWhenTheConnectionWasLost() throws Exception {
-        try (PriceSession session = source(server.knownHosts(), server.port()).open()) {
+        try (PriceSession session = source(server.knownHosts(), server.port()).open(Set.of())) {
             server.dropConnections();
             assertThatThrownBy(() -> session.priceFiles(TODAY, Instant.now()))
                     .isInstanceOf(PriceConnectionException.class);
@@ -87,7 +87,7 @@ class NseSnapshotPriceSourceTest {
 
     @Test
     void waitsBetweenRequests() throws Exception {
-        try (PriceSession session = source(server.knownHosts(), server.port(), Duration.ofMillis(100)).open()) {
+        try (PriceSession session = source(server.knownHosts(), server.port(), Duration.ofMillis(100)).open(Set.of())) {
             long start = System.nanoTime();
             for (int request = 0; request < 4; request++) {
                 session.priceFiles(TODAY, Instant.now());
@@ -100,7 +100,7 @@ class NseSnapshotPriceSourceTest {
     void refusesAServerThatIsNotInKnownHosts() throws Exception {
         Path empty = Files.createFile(directory.resolve("empty"));
 
-        assertThatThrownBy(() -> source(empty, server.port()).open())
+        assertThatThrownBy(() -> source(empty, server.port()).open(Set.of()))
                 .isInstanceOf(PriceSourceException.class).hasMessageContaining("HostKey");
     }
 
@@ -110,7 +110,7 @@ class NseSnapshotPriceSourceTest {
         try (ServerSocket socket = new ServerSocket(0)) {
             unusedPort = socket.getLocalPort();
         }
-        assertThatThrownBy(() -> source(server.knownHosts(), unusedPort).open())
+        assertThatThrownBy(() -> source(server.knownHosts(), unusedPort).open(Set.of()))
                 .isInstanceOf(PriceSourceException.class).hasMessageContaining("Could not connect");
     }
 

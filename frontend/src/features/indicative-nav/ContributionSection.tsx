@@ -1,5 +1,5 @@
+import { EstimateBadge } from '@/components/EstimateBadge';
 import { CardHeader, EstimateCard } from '@/components/Card';
-import { Badge } from '@/components/Badge';
 import { Notice } from '@/components/Notice';
 import { ErrorState } from '@/components/PanelState';
 import { LoadingState } from '@/components/Skeleton';
@@ -40,9 +40,7 @@ export function ContributionSection({ schemeCode, basis }: ContributionSectionPr
         <CardHeader
           title={TITLE}
           description="In percentage points of the fund: the weight of a share times its price change since the previous close."
-          aside={
-            <Badge tone="gold">{data.demo ? 'Demo data, not a real estimate' : 'Estimate'}</Badge>
-          }
+          aside={<EstimateBadge demo={data.demo} unverified={data.unverified} />}
         />
         <div className="grid gap-4.5">
           {Boolean(error) && (

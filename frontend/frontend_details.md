@@ -544,3 +544,17 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 **Checks run:** formatting, lint, types, build and 329 unit tests passed. The 43 browser tests of the admin pages passed. The other browser tests were not run locally, because no public page changed.
 
 **Credentials:** none in the frontend.
+
+## 2026-12-27: Mark for estimates whose accuracy was not checked
+
+**Functional:** real estimates on the own computer say "Estimate, accuracy not checked" on the fund page, the tracker, the dashboard and Market Overview. The notes on the fund page explain it. Invented data keeps its own badge.
+
+**Technical:** the new `components/EstimateBadge.tsx` replaces four copies of the badge. `parseOrigin` reads `unverified` from `meta.disclaimerCode`. No new dependency.
+
+**API contract:** `INAV_UNVERIFIED` is a new value of `meta.disclaimerCode`.
+
+**Responsive and accessibility:** the badge is text, as before. The longer label was not checked in a browser.
+
+**Checks run:** formatting, lint, types, build and 330 unit tests passed. The browser tests were not run.
+
+**Credentials:** none in the frontend.

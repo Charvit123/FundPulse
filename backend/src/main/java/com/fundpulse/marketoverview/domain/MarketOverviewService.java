@@ -64,6 +64,11 @@ public class MarketOverviewService {
         }).toList();
     }
 
+    /** Whether visitors must be told that the accuracy of the estimates has not been checked. */
+    public boolean areEstimatesUnverified() {
+        return estimates.areUnverified();
+    }
+
     /** @param movers the largest of all categories */
     public record Current(MarketOverview overview, Movers movers) {
     }

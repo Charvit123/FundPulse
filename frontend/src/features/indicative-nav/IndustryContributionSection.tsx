@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge } from '@/components/Badge';
+import { EstimateBadge } from '@/components/EstimateBadge';
 import { Button } from '@/components/Button';
 import { CardHeader, EstimateCard } from '@/components/Card';
 import { Notice } from '@/components/Notice';
@@ -40,7 +40,7 @@ export function IndustryContributionSection({
       </EstimateCard>
     );
   }
-  const { parts, estimate, demo } = data;
+  const { parts, estimate, demo, unverified } = data;
   const reason =
     typeof parts === 'string'
       ? noContributionsTexts[parts]
@@ -52,7 +52,7 @@ export function IndustryContributionSection({
       <CardHeader
         title={TITLE}
         description="In percentage points of the fund. Indian shares only, because foreign shares have no price here."
-        aside={<Badge tone="gold">{demo ? 'Demo data, not a real estimate' : 'Estimate'}</Badge>}
+        aside={<EstimateBadge demo={demo} unverified={unverified} />}
       />
       <div className="grid gap-4.5">
         {Boolean(error) && (

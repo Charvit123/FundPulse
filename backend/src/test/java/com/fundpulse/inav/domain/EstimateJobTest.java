@@ -51,7 +51,7 @@ class EstimateJobTest {
     private final EstimateRepository estimates = mock(EstimateRepository.class);
     private final EstimateRuns runs = mock(EstimateRuns.class);
     private final EstimateJob job = new EstimateJob(schemes, mock(DisclosedPortfolios.class), prices, calendar,
-            estimates, runs, Clock.fixed(Instant.parse("2026-12-24T05:31:00Z"), ZoneOffset.UTC));
+            estimates, mock(EstimateRelease.class), runs, Clock.fixed(Instant.parse("2026-12-24T05:31:00Z"), ZoneOffset.UTC));
 
     @BeforeEach
     void twoFundsWithoutPortfolios() {

@@ -62,7 +62,7 @@ class NseSnapshotPriceSource implements PriceSource {
 
     /** Tries the configured servers in turn. A refused login is not retried, so NSE does not see repeated failures. */
     @Override
-    public PriceSession open() {
+    public PriceSession open(Set<String> isins) {
         for (int attempt = 1; ; attempt++) {
             String host = settings.hosts().get((attempt - 1) % settings.hosts().size());
             try {

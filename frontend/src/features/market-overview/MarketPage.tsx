@@ -121,6 +121,7 @@ function Estimates({ overview, paused, onPause }: EstimatesProps) {
     <>
       <div className="grid grid-cols-1 gap-4.5 desktop:grid-cols-[2fr_1fr]">
         <EstimateHero
+          unverified={overview.unverified}
           estimates={estimates}
           today={session.date}
           paused={paused}

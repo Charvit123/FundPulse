@@ -40,16 +40,18 @@ public class ClosingEstimateJob {
     private final EstimatePrices prices;
     private final TradingCalendar calendar;
     private final EstimateRepository estimates;
+    private final EstimateRelease release;
     private final FinishedEstimateRepository finished;
     private final Clock clock;
 
     ClosingEstimateJob(SchemePlans schemes, DisclosedPortfolios portfolios, EstimatePrices prices,
-            TradingCalendar calendar, EstimateRepository estimates, FinishedEstimateRepository finished, Clock clock) {
+            TradingCalendar calendar, EstimateRepository estimates, EstimateRelease release, FinishedEstimateRepository finished, Clock clock) {
         this.schemes = schemes;
         this.portfolios = portfolios;
         this.prices = prices;
         this.calendar = calendar;
         this.estimates = estimates;
+        this.release = release;
         this.finished = finished;
         this.clock = clock;
     }
@@ -74,7 +76,7 @@ public class ClosingEstimateJob {
 
         LocalDate day = session.date();
         Set<Long> done = finished.schemesWithClosing(EquityMethod.VERSION, day);
-        List<SchemeProfile> open = schemes.inCategories(estimates.supportedCategories(EquityMethod.VERSION)).stream()
+        List<SchemeProfile> open = schemes.inCategories(release.categories()).stream()
                 .filter(scheme -> !done.contains(scheme.id())).toList();
         if (open.isEmpty()) {
             return Result.UP_TO_DATE;

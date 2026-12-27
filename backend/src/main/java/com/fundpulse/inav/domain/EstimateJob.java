@@ -50,16 +50,18 @@ public class EstimateJob {
     private final EstimatePrices prices;
     private final TradingCalendar calendar;
     private final EstimateRepository estimates;
+    private final EstimateRelease release;
     private final EstimateRuns runs;
     private final Clock clock;
 
     EstimateJob(SchemePlans schemes, DisclosedPortfolios portfolios, EstimatePrices prices, TradingCalendar calendar,
-            EstimateRepository estimates, EstimateRuns runs, Clock clock) {
+            EstimateRepository estimates, EstimateRelease release, EstimateRuns runs, Clock clock) {
         this.schemes = schemes;
         this.portfolios = portfolios;
         this.prices = prices;
         this.calendar = calendar;
         this.estimates = estimates;
+        this.release = release;
         this.runs = runs;
         this.clock = clock;
     }
@@ -109,7 +111,7 @@ public class EstimateJob {
     private Result calculate(long runId, TradingSession session, LocalDate baseNavDate) {
         Counts counts = new Counts(0, 0, 0);
         try {
-            List<SchemeProfile> supported = schemes.inCategories(estimates.supportedCategories(EquityMethod.VERSION));
+            List<SchemeProfile> supported = schemes.inCategories(release.categories());
             Map<Long, DisclosedPortfolio> disclosed = portfolios.latestBefore(
                     supported.stream().map(SchemeProfile::id).toList(), session.date());
             Snapshot snapshot = prices.read(isins(disclosed), disclosed.values().stream()

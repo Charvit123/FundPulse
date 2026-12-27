@@ -19,6 +19,9 @@ public interface MarketEstimates {
     /** Codes of the categories that a reviewer has approved for the method. */
     Set<String> supportedCategories();
 
+    /** Whether estimates from real data are shown although their accuracy has not been checked. */
+    boolean areUnverified();
+
     /** The newest finished estimates of the given funds, whose categories must be supported. */
     MarketDay latest(Collection<Long> schemeIds);
 

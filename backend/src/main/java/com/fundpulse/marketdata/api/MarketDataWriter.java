@@ -2,6 +2,7 @@ package com.fundpulse.marketdata.api;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 /** How ingestion stores securities and prices. */
@@ -36,6 +37,19 @@ public interface MarketDataWriter {
      * @return how many listed stocks have an ISIN now
      */
     int saveIsins(String priceProvider, String sourceCode, List<IsinRecord> isins, long ingestionRunId, Instant now);
+
+    /**
+     * Replaces what a source says about the events of these stocks, and records that its list was read for the days
+     * between {@code from} and {@code today}.
+     */
+    void saveCorporateActions(String sourceCode, Collection<String> isins, List<CorporateActionRecord> actions,
+            LocalDate from, LocalDate today);
+
+    /** Records that the events are not known any more. Estimates that need them are then withheld. */
+    void withdrawCorporateActions(String sourceCode);
+
+    /** Whether each of these stocks that the provider lists has an end-of-day price for a day. */
+    boolean hasDailyPrices(String providerCode, LocalDate tradeDate, Collection<String> isins);
 
     record SymbolChange(String token, String from, String to) {
     }

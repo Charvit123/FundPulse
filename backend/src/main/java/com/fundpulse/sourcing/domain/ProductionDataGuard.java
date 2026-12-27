@@ -32,13 +32,28 @@ class ProductionDataGuard {
     @Bean
     static BeanFactoryPostProcessor refusePrivateDataOnServers(Environment environment) {
         return beans -> {
-            boolean privateUse = Binder.get(environment)
+            if (!environment.acceptsProfiles(Profiles.of("hosted"))) {
+                return;
+            }
+            boolean privateFundData = Binder.get(environment)
                     .bind("fundpulse.fund-data", FundDataProviderSettings.class)
                     .map(settings -> settings.provider() == FundDataProviderSettings.Provider.BHARATSTOCK)
                     .orElse(false);
-            if (privateUse && environment.acceptsProfiles(Profiles.of("hosted"))) {
+            if (privateFundData) {
                 throw new IllegalStateException("BharatStock's free plan is for private use only and must not be used "
                         + "on a server. Unset FUNDPULSE_FUND_DATA_PROVIDER.");
+            }
+            boolean privatePrices = Binder.get(environment)
+                    .bind("fundpulse.market-data", PriceProviderSettings.class)
+                    .map(settings -> settings.provider() == PriceProviderSettings.Provider.UPSTOX)
+                    .orElse(false);
+            if (privatePrices) {
+                throw new IllegalStateException("Upstox prices are for private use only and must not be used on a "
+                        + "server. Choose another FUNDPULSE_PRICE_PROVIDER.");
+            }
+            if (environment.getProperty("fundpulse.indicative-nav.show-unverified", Boolean.class, false)) {
+                throw new IllegalStateException("Estimates that have not passed the accuracy check must not be shown "
+                        + "on a server. Unset FUNDPULSE_SHOW_UNVERIFIED_ESTIMATES.");
             }
         };
     }

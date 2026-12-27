@@ -28,4 +28,23 @@ class ProductionSafetyTest {
                         "--fundpulse.market-data.provider=NONE"))
                 .hasMessageContaining("private use only");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"staging", "prod"})
+    void refusesToStartOnAServerWithPricesForPrivateUse(String profile) {
+        assertThatThrownBy(() -> new SpringApplicationBuilder(FundPulseApplication.class)
+                .profiles(profile)
+                .run("--server.port=0", "--fundpulse.market-data.provider=UPSTOX"))
+                .hasMessageContaining("Upstox prices are for private use only");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"staging", "prod"})
+    void refusesToShowUncheckedEstimatesOnAServer(String profile) {
+        assertThatThrownBy(() -> new SpringApplicationBuilder(FundPulseApplication.class)
+                .profiles(profile)
+                .run("--server.port=0", "--fundpulse.market-data.provider=NONE",
+                        "--fundpulse.indicative-nav.show-unverified=true"))
+                .hasMessageContaining("have not passed the accuracy check");
+    }
 }

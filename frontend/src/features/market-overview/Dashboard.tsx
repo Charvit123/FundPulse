@@ -54,6 +54,7 @@ export function Dashboard({ whenEmpty }: DashboardProps) {
         <>
           <div className="grid grid-cols-1 gap-4.5 desktop:grid-cols-[2fr_1fr]">
             <EstimateHero
+              unverified={data.unverified}
               estimates={estimates}
               today={data.session.date}
               paused={paused}

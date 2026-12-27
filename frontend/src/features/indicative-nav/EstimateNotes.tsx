@@ -8,9 +8,11 @@ import type { FundEstimate } from './estimate-data';
 export function EstimateNotes({
   schemeCode,
   estimate,
+  unverified,
 }: {
   schemeCode: string;
   estimate: Exclude<FundEstimate, { status: 'UNAVAILABLE' }>;
+  unverified: boolean;
 }) {
   const { equityPercent, cashPercent, otherPercent, weightBasis } = estimate.basis;
   const assumed = 'assumedPercent' in estimate &&
@@ -22,6 +24,12 @@ export function EstimateNotes({
     <Card>
       <CardHeader title="What this estimate leaves out" />
       <ul className="grid max-w-[86ch] list-disc gap-1.5 pl-5">
+        {unverified && (
+          <li className="font-semibold">
+            Nobody has checked yet how close these estimates come to official NAVs. They are shown
+            only because FundPulse runs on your own computer.
+          </li>
+        )}
         <li>
           The portfolio is the last one disclosed. Anything the fund bought or sold since then is
           unknown.

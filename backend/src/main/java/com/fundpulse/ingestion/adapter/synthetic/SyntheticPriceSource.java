@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -43,7 +44,7 @@ class SyntheticPriceSource implements PriceSource {
     }
 
     @Override
-    public PriceSession open() {
+    public PriceSession open(Set<String> isins) {
         return new Session();
     }
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge } from '@/components/Badge';
+import { EstimateBadge } from '@/components/EstimateBadge';
 import { Card, CardHeader, EstimateCard } from '@/components/Card';
 import { Notice } from '@/components/Notice';
 import { ErrorState, UnavailableState } from '@/components/PanelState';
@@ -29,7 +29,7 @@ export function IndicativeNavCard({ data, error, onRetry, children }: Indicative
       </Card>
     );
   }
-  const { estimate, demo, sources } = data;
+  const { estimate, demo, unverified, sources } = data;
   if (estimate.status === 'UNAVAILABLE') {
     return (
       <Card>
@@ -48,7 +48,7 @@ export function IndicativeNavCard({ data, error, onRetry, children }: Indicative
         description="An estimate, not an official NAV"
         aside={
           <span className="flex flex-wrap gap-2">
-            <Badge tone="gold">{demo ? 'Demo data, not a real estimate' : 'Estimate'}</Badge>
+            <EstimateBadge demo={demo} unverified={unverified} />
             <EstimateStatus estimate={estimate} />
           </span>
         }

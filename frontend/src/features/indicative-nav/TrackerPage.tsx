@@ -113,7 +113,11 @@ function Results({ search, onChange }: { search: ExplorerSearch; onChange: Chang
         <div className="grid gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="gold">
-              {funds.data.demo || data.demo ? 'Demo data, not real estimates' : 'Estimates'}
+              {funds.data.demo || data.demo
+                ? 'Demo data, not real estimates'
+                : data.unverified
+                  ? 'Estimates, accuracy not checked'
+                  : 'Estimates'}
             </Badge>
             <p role="status" className="font-semibold">
               {newest

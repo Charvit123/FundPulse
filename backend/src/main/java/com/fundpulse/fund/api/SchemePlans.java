@@ -27,6 +27,9 @@ public interface SchemePlans {
     /** Every fund of the categories that may be shown, whatever its structure or status. */
     List<SchemeProfile> inCategories(Collection<String> categoryCodes);
 
+    /** Codes of the categories that a source puts under "Equity Scheme", which is SEBI's name for that group. */
+    Set<String> equityCategories();
+
     /** Everything that is not known to have ended, including funds that may not be shown. For operators only. */
     Running running();
 
