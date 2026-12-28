@@ -1,5 +1,6 @@
 package com.fundpulse.admin.domain;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.util.regex.Pattern;
@@ -14,11 +15,12 @@ import org.springframework.validation.annotation.Validated;
  * @param requireCode   whether an account without one-time codes is refused
  * @param secureCookies whether browsers may send the cookies only over HTTPS
  * @param sessionLength a session ends after this time, also when it is in use
+ * @param shortestPassword fewest characters of a new password. Never less than 8
  */
 @Validated
 @ConfigurationProperties("fundpulse.admin")
 public record AdminSettings(String token, String codeKey, boolean requireCode, boolean secureCookies,
-        @NotNull Duration sessionLength) {
+        @NotNull Duration sessionLength, @Min(8) int shortestPassword) {
 
     private static final Pattern SECRET = Pattern.compile("|[\\x21-\\x7E]{32,200}");
 

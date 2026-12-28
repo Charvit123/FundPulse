@@ -710,3 +710,13 @@ The packaged application was run on a temporary database, with accounts made by 
 **Limits:** programs that run under the same Windows account can decrypt the file.
 
 **Credentials:** no new one.
+
+## 2026-12-28: Shorter admin password on your own computer
+
+**Functional:** in the `local` profile a new admin password needs 8 characters instead of 14, as Charvit asked. `staging` and `prod` still need 14.
+
+**Technical:** the setting `fundpulse.admin.shortest-password` replaces a fixed number. It cannot be less than 8. Longer passwords stay allowed, up to 72 bytes.
+
+**Tests run** (Windows): `AdminSettingsTest` and `AdminIntegrationTest`, all passed.
+
+**Credentials:** no new one.

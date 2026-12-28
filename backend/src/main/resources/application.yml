@@ -136,6 +136,8 @@ fundpulse:
     require-code: true
     secure-cookies: true
     session-length: PT8H
+    # Fewest characters of a new password. 8 for local development.
+    shortest-password: 14
   # Used only when the provider is NSE_SNAPSHOT15. Values are from NSE's Snapshot 15 CM document, v1.31.
   nse-snapshot:
     hosts: ${FUNDPULSE_NSE_HOSTS:snapshotsftp1.nseindia.com,snapshotsftp2.nseindia.com}

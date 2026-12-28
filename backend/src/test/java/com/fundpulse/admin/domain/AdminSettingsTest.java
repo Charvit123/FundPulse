@@ -36,12 +36,15 @@ class AdminSettingsTest {
                 AdminSettings settings = context.getBean(AdminSettings.class);
                 assertThat(settings.requireCode()).as(profile).isTrue();
                 assertThat(settings.secureCookies()).as(profile).isTrue();
+                assertThat(settings.shortestPassword()).as(profile).isEqualTo(14);
                 assertThat(context.getEnvironment().getProperty("server.servlet.session.cookie.secure"))
                         .isEqualTo("true");
             });
         }
-        runner.withPropertyValues("spring.profiles.active=local").run(context ->
-                assertThat(context.getBean(AdminSettings.class).requireCode()).isFalse());
+        runner.withPropertyValues("spring.profiles.active=local").run(context -> {
+            assertThat(context.getBean(AdminSettings.class).requireCode()).isFalse();
+            assertThat(context.getBean(AdminSettings.class).shortestPassword()).isEqualTo(8);
+        });
     }
 
     @EnableConfigurationProperties(AdminSettings.class)

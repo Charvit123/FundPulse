@@ -9,6 +9,7 @@ fundpulse:
     # The local address has no HTTPS, and a one-time code would only slow down development.
     require-code: false
     secure-cookies: false
+    shortest-password: 8
   market-data:
     provider: ${FUNDPULSE_PRICE_PROVIDER:SYNTHETIC}
   indicative-nav:

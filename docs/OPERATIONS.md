@@ -29,7 +29,7 @@ There is no sign-up, no reset page and no first password. Accounts are made only
    ```
 
    Enter it in the app by hand as a time-based code with 6 digits and 30 seconds. Do not send it by mail or chat.
-3. Run the command below with the same database settings as the application. It makes the account, or replaces its role, password and codes, and then ends. It does not open the application to anyone. The password has 14 to 72 characters.
+3. Run the command below with the same database settings as the application. It makes the account, or replaces its role, password and codes, and then ends. It does not open the application to anyone. The password has 14 to 72 characters, and in the `local` profile 8 to 72.
 
    ```
    # bash. read -s keeps the values out of the history of the shell

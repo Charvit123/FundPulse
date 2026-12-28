@@ -26,7 +26,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AccountCommand implements ApplicationRunner {
 
     static final String PROFILE = "admin-account";
-    static final int SHORTEST_PASSWORD = 14;
 
     private static final String PREFIX = "FUNDPULSE_ADMIN_ACCOUNT_";
     private static final Pattern USERNAME = Pattern.compile("[a-z0-9][a-z0-9._-]{2,39}");
@@ -72,9 +71,9 @@ class AccountCommand implements ApplicationRunner {
         require(roleName.equals("VIEWER") || roleName.equals("OPERATOR"), "ROLE", "must be VIEWER or OPERATOR");
         Role role = Role.valueOf(roleName);
         String password = value("PASSWORD");
-        require(password.length() >= SHORTEST_PASSWORD && password.getBytes(StandardCharsets.UTF_8).length
+        require(password.length() >= settings.shortestPassword() && password.getBytes(StandardCharsets.UTF_8).length
                         <= SignInService.LONGEST_PASSWORD_BYTES && !password.startsWith("REPLACE_WITH"),
-                "PASSWORD", "must have " + SHORTEST_PASSWORD + " to " + SignInService.LONGEST_PASSWORD_BYTES
+                "PASSWORD", "must have " + settings.shortestPassword() + " to " + SignInService.LONGEST_PASSWORD_BYTES
                         + " characters");
         String codeSecret = value("CODE_SECRET");
         require(!codeSecret.isEmpty() || !settings.requireCode(), "CODE_SECRET", "is needed in this environment");
