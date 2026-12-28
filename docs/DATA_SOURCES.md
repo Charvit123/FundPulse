@@ -36,12 +36,12 @@ A site with a licence may often show delayed prices without charging its visitor
 
 Built on 2026-12-27 from its [reference](https://bharatstockapi.com/reference). **It has only been tested on invented data from a local server. No real request has been made**, because that needs a key.
 
-**Switching it on** (PowerShell, in the window that starts the backend):
+**Switching it on** (Windows):
 
 1. Create a free key at https://bharatstockapi.com. Do not share it or save it in the repository.
-2. Set `$env:FUNDPULSE_FUND_DATA_PROVIDER = "BHARATSTOCK"` and `$env:FUNDPULSE_BHARATSTOCK_API_KEY = "..."`.
-3. Optional: `$env:FUNDPULSE_FUND_DATA_FUNDS` with at most 10 exact fund names, separated by commas. Without it, five large funds are followed.
-4. Start the backend. The first run begins after about 20 seconds. Its result is under Jobs on the admin pages and in the log.
+2. Optional: `$env:FUNDPULSE_FUND_DATA_FUNDS = "..."` with at most 10 exact fund names, separated by commas. Without it, five large funds are followed.
+3. In the folder `backend`, run `.\start-with-bharatstock.ps1`. It starts the database, asks for the key without showing it, and starts the backend. The key is kept only in memory, so it is asked for at each start. Do not type the key into a command, because PowerShell saves commands in a file. On another system, set `FUNDPULSE_FUND_DATA_PROVIDER=BHARATSTOCK` and `FUNDPULSE_BHARATSTOCK_API_KEY` without leaving the key in the history of the shell.
+4. The first run begins after about 20 seconds. Its result is under Jobs on the admin pages and in the log.
 5. Compare the first NAVs and portfolios with the fund house's website.
 
 | Point | How it works |

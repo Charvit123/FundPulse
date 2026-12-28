@@ -686,3 +686,15 @@ The packaged application was run on a temporary database, with accounts made by 
 - Nothing is known about the accuracy. Funds with more than 5% in foreign shares stay without an estimate.
 
 **Credentials:** `FUNDPULSE_UPSTOX_TOKEN`, a placeholder in `.env.example` and `credentials.md`.
+
+## 2026-12-28: Start with BharatStock without saving the key
+
+**Functional:** `backend/start-with-bharatstock.ps1` starts the database and the backend on Windows and asks for the BharatStock key with hidden input. The application itself did not change.
+
+**Technical:** the key is passed as an environment variable to the backend only and is removed from the window when it ends. The former instruction put it into a command, which PowerShell saves in its history file.
+
+**Checks run:** the database and the backend of this version started on Windows without a key, and the script reached its question for the key.
+
+**Limits:** the key has to be entered at each start.
+
+**Credentials:** `FUNDPULSE_BHARATSTOCK_API_KEY`, already in `credentials.md` and `backend/.env.example`.
