@@ -698,3 +698,15 @@ The packaged application was run on a temporary database, with accounts made by 
 **Limits:** the key has to be entered at each start.
 
 **Credentials:** `FUNDPULSE_BHARATSTOCK_API_KEY`, already in `credentials.md` and `backend/.env.example`.
+
+## 2026-12-28: Remember the BharatStock key
+
+**Functional:** `start-with-bharatstock.ps1` asks for the key only the first time, as Charvit asked. `-NewKey` replaces it and `-ForgetKey` deletes it. This replaces the limit in the entry before.
+
+**Technical:** Windows encrypts the key for the account on this computer (DPAPI). The file is `.fundpulse\bharatstock-key.txt` in the user folder, outside the repository.
+
+**Checks run:** saving and reading back an invented value gave the same value, and the file did not contain it in plain text.
+
+**Limits:** programs that run under the same Windows account can decrypt the file.
+
+**Credentials:** no new one.
