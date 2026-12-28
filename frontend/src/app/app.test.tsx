@@ -126,7 +126,7 @@ describe('header', () => {
     vi.setSystemTime(new Date('2026-12-24T09:06:00Z'));
     try {
       renderApp();
-      expect(await screen.findByText('Demo data, not real funds')).toBeVisible();
+      expect(await screen.findByText('Simulated stock prices')).toBeVisible();
       expect(
         screen.getByText('Market open. Prices to 14:20 IST, delayed by at least 15 min'),
       ).toBeVisible();
@@ -139,7 +139,7 @@ describe('header', () => {
     stubFetch(() => jsonResponse({}, { status: 404 }));
     renderApp();
     expect(await screen.findByText('Market status is not available')).toBeVisible();
-    expect(screen.queryByText('Demo data, not real funds')).not.toBeInTheDocument();
+    expect(screen.queryByText('Simulated stock prices')).not.toBeInTheDocument();
     await heading('Mutual funds at a glance');
   });
 

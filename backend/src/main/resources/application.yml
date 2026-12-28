@@ -113,7 +113,7 @@ fundpulse:
   fund-data-ingestion:
     enabled: true
     # At most 10 exact fund names, separated by commas
-    funds: ${FUNDPULSE_FUND_DATA_FUNDS:Axis Flexi Cap Fund,ICICI Prudential Large Cap Fund,Parag Parikh Flexi Cap Fund,HDFC Flexi Cap Fund,SBI Small Cap Fund}
+    funds: ${FUNDPULSE_FUND_DATA_FUNDS:Axis Flexi Cap Fund,ICICI Prudential Large Cap Fund (erstwhile Bluechip Fund),Parag Parikh Flexi Cap Fund,HDFC Flexi Cap Fund,SBI Small Cap Fund}
   # Used only when the fund data provider is BHARATSTOCK. A key is free at https://bharatstockapi.com
   bharatstock:
     url: https://bharatstockapi.com

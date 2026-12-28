@@ -134,8 +134,8 @@ describe('Fund Comparison page', () => {
     expect(screen.getByText(/Direct and Regular plans are mixed/)).toBeVisible();
     expect(screen.getByText(/could not be checked/)).toBeVisible();
     expect(screen.getByText(/Fund size \(AUM\) and expense ratios/)).toBeVisible();
-    // In the market status strip and in the page title.
-    expect(screen.getAllByText('Demo data, not real funds')).toHaveLength(2);
+    // In the page title. The market status strip marks only the prices.
+    expect(screen.getAllByText('Demo data, not real funds')).toHaveLength(1);
     expect(screen.queryByText(/best/i)).not.toBeInTheDocument();
   });
 

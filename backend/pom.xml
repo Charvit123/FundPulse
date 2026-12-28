@@ -126,4 +126,20 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- spring-boot:run on Windows trusts the certificates of Windows, like mvnw.cmd. A virus scanner that reads HTTPS,
+             such as Avast, would block every data source otherwise. Certificates are still checked. -->
+        <profile>
+            <id>windows</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <spring-boot.run.jvmArguments>-Djavax.net.ssl.trustStoreType=Windows-ROOT</spring-boot.run.jvmArguments>
+            </properties>
+        </profile>
+    </profiles>
 </project>

@@ -154,9 +154,10 @@ class HoldingsIntegrationTest {
 
     @Test
     void addsNothingWhenTheSamePortfolioComesAgain() {
-        SheetContent sheet = portfolio("ALC", FUND, "30 Nov 2026");
-        upload(sheet);
-        assertThat(upload(sheet).message()).startsWith("Portfolios: 0 new, 0 revised, 1 unchanged");
+        // Made once, because a workbook contains the time at which it was made.
+        byte[] file = xlsx(portfolio("ALC", FUND, "30 Nov 2026"));
+        upload(file);
+        assertThat(upload(file).message()).startsWith("Portfolios: 0 new, 0 revised, 1 unchanged");
         // Another file with the same portfolio.
         assertThat(upload(portfolio("Other", FUND, "November 30, 2026")).message())
                 .startsWith("Portfolios: 0 new, 0 revised, 1 unchanged");

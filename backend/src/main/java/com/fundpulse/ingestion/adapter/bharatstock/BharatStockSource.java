@@ -24,8 +24,10 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -50,6 +52,7 @@ class BharatStockSource implements FundDataSource {
     private static final int MOST_PAGES = 10;
     private static final int SIMILAR_NAMES = 5;
     private static final int CRORE_DIGITS = 7;
+    private static final Pattern FORMER_NAME = Pattern.compile("(?i)\\s*\\((erstwhile|formerly)\\b[^)]*\\)\\s*$");
 
     private final BharatStockSettings settings;
     /** Numbers are read as decimals, so that no NAV is rounded. */
@@ -80,7 +83,7 @@ class BharatStockSource implements FundDataSource {
                     .limit(SIMILAR_NAMES).toList());
         }
         // NAVs cost one request for each plan, and only Growth NAVs show the return of a fund.
-        List<JsonNode> growth = own.stream().filter(row -> "Growth".equalsIgnoreCase(text(row, "option"))).toList();
+        List<JsonNode> growth = own.stream().filter(row -> isGrowth(text(row, "option"))).toList();
         JsonNode first = own.getFirst();
         return new Search(new FundRecord(required(first, "scheme_name"), required(first, "amc_name"),
                 text(first, "category"), (growth.isEmpty() ? own : growth).stream()
@@ -101,9 +104,16 @@ class BharatStockSource implements FundDataSource {
                 schemeCode + " " + row)).toList();
     }
 
+    /** The list of funds adds a former name, as in "Large Cap Fund (erstwhile Bluechip Fund)", and portfolios may not. */
     @Override
     public Optional<Portfolio> latestPortfolio(String fundName) {
-        String path = "/v1/mf/portfolios/" + encode(fundName) + "/holdings?page_size=" + LINES_PER_PAGE + "&page=";
+        Optional<Portfolio> found = portfolio(fundName, fundName);
+        String shortName = FORMER_NAME.matcher(fundName).replaceFirst("");
+        return found.isPresent() || shortName.equals(fundName) ? found : portfolio(fundName, shortName);
+    }
+
+    private Optional<Portfolio> portfolio(String fundName, String nameAtSource) {
+        String path = "/v1/mf/portfolios/" + encode(nameAtSource) + "/holdings?page_size=" + LINES_PER_PAGE + "&page=";
         JsonNode first = get(path + 1);
         String month = text(first, "portfolio_date");
         if (month == null) {
@@ -133,6 +143,11 @@ class BharatStockSource implements FundDataSource {
         String published = text(first, "published_at");
         return Optional.of(new Portfolio(new PortfolioRecord(fundName, List.of(fundName), asOf, null, holdings),
                 json.writeValueAsBytes(pages), published == null ? null : publishedOn(published)));
+    }
+
+    /** The documentation has "Growth", and the real answers of some fund houses have "Growth Option". */
+    private static boolean isGrowth(String option) {
+        return option != null && option.toLowerCase(Locale.ROOT).startsWith("growth");
     }
 
     private static HoldingRecord holding(int row, JsonNode line) {

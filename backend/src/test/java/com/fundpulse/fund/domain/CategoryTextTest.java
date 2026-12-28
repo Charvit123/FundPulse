@@ -10,6 +10,7 @@ class CategoryTextTest {
     @ParameterizedTest
     @CsvSource({
             "Open Ended Schemes(Equity Scheme - Flexi Cap Fund), OPEN_ENDED, Equity Scheme, Flexi Cap Fund",
+            "Open Ended Schemes(Equity Schemes - Flexi Cap Fund), OPEN_ENDED, Equity Scheme, Flexi Cap Fund",
             "Open Ended Schemes ( Debt Scheme - Banking - PSU Fund ), OPEN_ENDED, Debt Scheme, Banking - PSU Fund",
             "Close Ended Schemes(Income), CLOSE_ENDED, , Income",
             "Interval Fund Schemes(Income), INTERVAL, , Income",

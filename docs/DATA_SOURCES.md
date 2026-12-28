@@ -34,7 +34,7 @@ A site with a licence may often show delayed prices without charging its visitor
 
 ## BharatStock on your own computer
 
-Built on 2026-12-27 from its [reference](https://bharatstockapi.com/reference). **It has only been tested on invented data from a local server. No real request has been made**, because that needs a key.
+Built on 2026-12-27 from its [reference](https://bharatstockapi.com/reference). The first real data was loaded on 2026-12-28. The NAVs of four plans were compared with another public source and were the same. **The portfolios have not been compared with the fund houses.**
 
 **Switching it on** (Windows):
 

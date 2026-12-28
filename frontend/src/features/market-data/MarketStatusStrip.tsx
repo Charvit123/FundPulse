@@ -17,7 +17,7 @@ export function MarketStatusStrip() {
   const { text, badge } = describeMarketStatus(data, now, isError);
   return (
     <Strip>
-      {data.demo && <Badge tone="warning">Demo data, not real funds</Badge>}
+      {data.demo && <Badge tone="warning">Simulated stock prices</Badge>}
       {badge && <StatusBadge status={badge} />}
       <span>{text}</span>
     </Strip>

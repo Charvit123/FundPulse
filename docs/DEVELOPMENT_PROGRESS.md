@@ -850,3 +850,11 @@ Structure, decisions and limits are in `frontend/frontend_details.md`.
 - [ ] Accuracy: unknown until estimates were compared with official NAVs
 
 **Next module:** none is named.
+
+## 2026-12-28: Real funds from BharatStock on Charvit's computer
+
+**Status:** the connection works. The details, tests and limits are in `backend/backend_details.md` and `frontend/frontend_details.md`.
+
+**Done:** the start script that keeps the key encrypted, admin passwords from 8 characters in local development, the connection behind Avast, and the corrections after the first real answers.
+
+**Open:** prices from Upstox, which need Charvit's token. Until then there are no estimates.

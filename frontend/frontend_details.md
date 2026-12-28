@@ -558,3 +558,13 @@ Each entry records functional and UI/UX behavior, technical changes, affected fi
 **Checks run:** formatting, lint, types, build and 330 unit tests passed. The browser tests were not run.
 
 **Credentials:** none in the frontend.
+
+## 2026-12-28: Label for simulated prices
+
+**Functional:** the label at the top of every page says "Simulated stock prices" instead of "Demo data, not real funds", because real funds can be loaded while the prices are simulated. Lists and comparisons of invented funds keep the old label.
+
+**Technical:** only the text in `MarketStatusStrip` and its tests changed. No change of the API.
+
+**Tests run** (Windows): formatting, lint, types and build passed, and all 330 unit tests with `npx vitest run --maxWorkers=3`. With the usual number of workers, some tests ran into their time limit on this computer. The browser tests were not run, and `shell.spec.ts` was adapted.
+
+**Accessibility:** no change.

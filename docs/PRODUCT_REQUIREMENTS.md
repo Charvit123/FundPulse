@@ -264,7 +264,7 @@ Built in Module 18, except for these parts: missing fund names and ISINs are ent
 1. Loading, empty, partial, stale, error and unavailable states are designed and tested.
 2. Each value shows units, "as of" date or time, and source.
 3. The page works by keyboard and from a 360 px wide screen upward.
-4. Demo data shows a permanent "Demo data, not real funds" banner on every page.
+4. Simulated prices show a permanent "Simulated stock prices" banner on every page. Lists and comparisons of invented funds say "Demo data, not real funds".
 
 ## 6. Data and calculation requirements
 

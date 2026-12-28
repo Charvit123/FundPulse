@@ -51,15 +51,15 @@ class BharatStockSourceTest {
     @Test
     void findsTheGrowthPlansOfTheFundWithExactlyThisName() {
         server.answer("/v1/mf/schemes?", schemes(
-                scheme("900301", FUND, "Direct Plan", "Growth", "INF000X03014"),
-                scheme("900302", FUND, "Direct Plan", "IDCW", "INF000X03022"),
+                scheme("900301", FUND, "Direct Plan", "Growth Option", "INF000X03014"),
+                scheme("900302", FUND, "Direct Plan", "IDCW Option", "INF000X03022"),
                 scheme("900399", "Gamma Flexi Cap Fund Series 2", "Direct Plan", "Growth", "INF000X03998")));
 
         Search found = source.find("gamma flexi cap fund");
 
         assertThat(found.fund().name()).isEqualTo(FUND);
         assertThat(found.fund().plans()).containsExactly(
-                new PlanRecord("900301", "Direct Plan", "Growth", "INF000X03014", null));
+                new PlanRecord("900301", "Direct Plan", "Growth Option", "INF000X03014", null));
         assertThat(server.requests()).containsExactly("/v1/mf/schemes?limit=500&q=gamma%20flexi%20cap%20fund");
         assertThat(source.find("Gamma Flexi")).isEqualTo(
                 new Search(null, java.util.List.of(FUND, "Gamma Flexi Cap Fund Series 2")));
@@ -109,6 +109,17 @@ class BharatStockSourceTest {
         server.answer("page=1", "{\"scheme_name\":\"x\",\"portfolio_date\":null,\"data\":[]}");
 
         assertThat(source.latestPortfolio("x")).isEmpty();
+    }
+
+    @Test
+    void findsThePortfolioWithoutTheFormerNameOfTheFund() {
+        String name = "Gamma Large Cap Fund (erstwhile Gamma Bluechip Fund)";
+        server.answer("Bluechip", "{\"scheme_name\":\"x\",\"portfolio_date\":null,\"data\":[]}");
+        server.answer("/Gamma%20Large%20Cap%20Fund/holdings",
+                portfolio(1, 1, line("Demo One Limited", "INE000X01010", "EQUITY", "1", "60.5")));
+
+        assertThat(source.latestPortfolio(name).orElseThrow().record().sheet()).isEqualTo(name);
+        assertThat(server.requests()).hasSize(2);
     }
 
     @Test

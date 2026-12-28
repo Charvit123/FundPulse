@@ -720,3 +720,21 @@ The packaged application was run on a temporary database, with accounts made by 
 **Tests run** (Windows): `AdminSettingsTest` and `AdminIntegrationTest`, all passed.
 
 **Credentials:** no new one.
+
+## 2026-12-28: First real data from BharatStock
+
+**Functional:** the backend reaches BharatStock from Charvit's computer, and real funds, NAVs and portfolios are stored. Real answers differ from the documentation in three points, which are corrected:
+
+- Some fund houses have the group "Equity Schemes" instead of "Equity Scheme". That split a category into two and left the fund out of the estimates.
+- Some have the option "Growth Option" instead of "Growth". All plans were followed then, which cost extra requests.
+- The list of funds adds a former name, such as "(erstwhile Bluechip Fund)". The default list has the full name now, and the portfolio is looked for without the former name too.
+
+**Technical:** `pom.xml` lets `spring-boot:run` on Windows trust the certificates of Windows, as `mvnw.cmd` does for downloads. Behind Avast, Java refused every connection of the application before. Changed are `CategoryText`, `BharatStockSource` and `application.yml`. No migration. On Charvit's computer, the category that was stored twice was merged by hand.
+
+**Tests run** (Windows): 756 passed. A run before had 1 failure, in `HoldingsIntegrationTest`: it made the same workbook twice, and a workbook contains its time. It is made once now.
+
+**Checked by hand:** the NAVs of four plans for 2026-12-24 are the same at api.mfapi.in.
+
+**Limits:** plans that were stored before the correction stay stored and cost one request a day each. No estimate is made, because the prices are simulated and belong to invented companies.
+
+**Credentials:** no new one.

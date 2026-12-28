@@ -98,7 +98,7 @@ The server decides the status. The interface only displays it. A badge always ha
 
 ### 3.2 Demo data
 
-While the API returns `demo: true`, an amber label reading "Demo data, not real funds" stays at the top of every page. It cannot be dismissed. The price source also reads "Simulated prices". Demo is separate from the statuses above: simulated data can also be stale or partial.
+While the prices are simulated, an amber label reading "Simulated stock prices" stays at the top of every page. It cannot be dismissed. A list or comparison of invented funds is marked "Demo data, not real funds" itself, because real funds can be loaded while prices are simulated. The price source also reads "Simulated prices". Demo is separate from the statuses above: simulated data can also be stale or partial.
 
 ## 4. Application shell and navigation
 
